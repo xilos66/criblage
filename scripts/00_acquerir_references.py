@@ -262,12 +262,25 @@ def controler(cible: str, actifs: Path, leurres: Path) -> dict[str, Any]:
         )
 
     n_actifs, n_leurres = len(entrees_actifs), len(entrees_leurres)
+    distincts_a, distincts_l = len(set(cles_actifs)), len(set(cles_leurres))
     return {
         "n_actifs": n_actifs,
         "n_leurres": n_leurres,
         "ratio_leurres_par_actif": round(n_leurres / n_actifs, 2),
-        "n_actifs_distincts": len(set(cles_actifs)),
-        "n_leurres_distincts": len(set(cles_leurres)),
+        "n_actifs_distincts": distincts_a,
+        "n_leurres_distincts": distincts_l,
+        "n_doublons_internes": {
+            "actifs": n_actifs - distincts_a,
+            "leurres": n_leurres - distincts_l,
+            "commentaire": (
+                "Doublons à l'intérieur d'un même fichier, détectés par clé d'identité. "
+                "Les métriques se calculent sur les effectifs BRUTS (§5) : n_actifs et "
+                "n_leurres, non les effectifs distincts. L'écart que la déduplication "
+                "produirait sur l'AUC, l'EF et le logAUC est rapporté au verdict comme "
+                "métrique secondaire, et signalé en toutes lettres au-delà de 0,001."
+            ),
+        },
+        "denominateur_metriques": "effectifs_bruts",
         "methode_controle_doublons": methode,
         "controle_doublons_conforme_au_protocole": methode == "inchikey",
     }

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.9.0 |
+| Version | 0.10.0 |
 | Statut | **provisoire** — voir §13 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
-| Gel — version | 0.7.0 |
-| Gel — SHA-256 | `b6194ba4961d8d2c8d2a083bcf0be51d2372c73e4b969e0ffc82d023e4763bab` |
+| Gel — version | 0.8.0 |
+| Gel — SHA-256 | `7905d5e78501536032f72bb6b2e42db6777d5600a0b83df26eaee0599b3b0de9` |
 
 ---
 
@@ -76,9 +76,11 @@ Motif de la règle : une AUC n'est comparable qu'à composition et ratio actifs/
 | 1 — la source distribue le jeu qu'elle a criblé | **satisfait** : DUD-E publie l'AUC sur la page de la cible dont il distribue `actives_final.ism` et `decoys_final.ism` |
 | 2 — programme et version nommés | **satisfait** : DOCK 3.6, désolvatation de ligand SEV |
 | 3 — métrique définie sans ambiguïté | **satisfait** : AUC ROC en pourcentage, le logAUC étant défini dans l'article comme son analogue en espace transformé |
-| 4 — effectifs concordants | **non instruit** : aucun comptage n'a été fait |
+| 4 — effectifs concordants | **satisfait** le 2026-09-25 : 453 / 26 250 comptés sur `aces`, 199 / 10 700 sur `casp3`, écart nul |
 
-Les deux références restent donc `a_verifier`, `opposable: false`, **au seul titre du critère 4**. Ce n'est plus un blocage de principe mais une vérification à exécuter : télécharger, compter, consigner au manifeste.
+**Les deux références sont `opposable: true` depuis le 2026-09-25.** Le comptage a par ailleurs établi la sémantique des colonnes de DUD-E, que la source ne documente pas : `actives_final.ism` contient le nombre de la colonne `Clustered`, `decoys_final.ism` celui de la colonne `Decoys`, concordance exacte sur les trois cibles téléchargées. Les colonnes `Raw` et `Exp.` ne correspondent à aucun fichier distribué.
+
+Ce basculement porte une limite propre, déclarée au **§12.9** : le critère 4 de cette première acquisition n'est pas une vérification indépendante.
 
 **Procédure de vérification**, à exécuter avant le passage au statut `gele` :
 
@@ -93,7 +95,7 @@ Les deux références restent donc `a_verifier`, `opposable: false`, **au seul t
 ## 3. Métriques
 
 - **Primaire : AUC ROC.** Imposée par la forme des références. Une seule métrique décide du verdict.
-- **Secondaires, consignées sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), **logAUC**, AUC pondérée par grappe.
+- **Secondaires, consignées sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), **logAUC**, AUC pondérée par grappe, et les **écarts de déduplication** sur l'AUC, l'EF et le logAUC (§5).
 
 Les secondaires mesurent l'enrichissement précoce, qui est ce qui compte en usage réel. La hiérarchie est figée ici précisément pour interdire de promouvoir après coup la métrique la plus favorable. `promotion_metrique_secondaire_interdite: true`.
 
@@ -119,6 +121,27 @@ Les données de `data/` sont en lecture seule une fois acquises et ne sont pas v
 | Échec d'amarrage | rang le plus mauvais, **jamais exclusion** | exclure avantage ou pénalise selon que l'échec touche actifs ou leurres, et rend l'AUC non comparable |
 | Écart de taux d'échec actifs vs leurres | signalé au-delà de 5 points | indice de biais différentiel |
 | Ex aequo | rang moyen | l'estimateur U de Mann-Whitney les traite correctement, un tri naïf non |
+| **Dénominateur des métriques** | **effectifs bruts, tels que distribués** | voir ci-dessous |
+
+### Dénominateur : effectifs bruts, non dédupliqués
+
+*Décision arrêtée le 2026-09-25, avant tout calcul d'AUC.*
+
+Les fichiers de leurres distribués par DUD-E contiennent des **doublons internes** : molécules distinctes par leur ligne SMILES mais identiques par InChIKey. Relevé à l'acquisition — 21 sur `aces`, 5 sur `casp3`, 27 sur `esr1`. Aucun sur les actifs, aucun recouvrement actifs/leurres.
+
+**Toutes les métriques se calculent sur les effectifs bruts**, tels que distribués : 26 250 leurres pour `aces`, 10 700 pour `casp3`. Pas sur les effectifs dédupliqués (26 229 et 10 695).
+
+**Motif.** C'est le seul choix qui garantit de comparer à la même grandeur que la référence. Rien n'indique que DUD-E ait dédupliqué ses fichiers avant de calculer l'AUC qu'il publie ; calculer sur un effectif dédupliqué comparerait deux grandeurs différentes. Le choix est figé ici, avant les résultats, pour qu'il ne puisse pas être renversé après les avoir vus.
+
+**Obligations qui l'accompagnent.**
+
+1. Le nombre de doublons internes est consigné **au manifeste et au verdict**.
+2. L'écart que la déduplication produirait sur l'**AUC**, l'**EF** et le **logAUC** est calculé et rapporté comme métrique secondaire.
+3. **Si cet écart dépasse un millième (0,001)** sur l'une de ces métriques, il est signalé **en toutes lettres** dans le verdict.
+
+Cette troisième obligation est la contrepartie du choix : elle interdit que la convention retenue masque un effet qui ne serait pas négligeable. Le choix n'est pas révisable au vu du résultat, mais son coût est mesuré et publié.
+
+Noter la tension, assumée : l'unité d'analyse du tableau ci-dessus est la molécule parente, ce qui plaide pour la déduplication, tandis que le dénominateur retient l'effectif brut, ce qui plaide pour la comparabilité. Les deux règles coexistent parce qu'elles servent deux fins distinctes — l'agrégation des états d'une même molécule produite par notre étape 2, et la comparabilité avec un chiffre calculé ailleurs sur un fichier non dédupliqué.
 
 ---
 
@@ -266,17 +289,27 @@ Inscrites ici pour être lues avec le résultat, pas découvertes après.
 
 8. **La barre est haute et l'ECHEC est l'issue la plus probable** (§7). Voir l'estimation portée au journal le 2026-09-25 : franchir les références demande une AUC ponctuelle de l'ordre de 0,83 sur `aces` et 0,76 sur `casp3`, quand un pipeline Vina se situe habituellement autour de 0,55-0,60 sur DUD-E. Cette limite est inscrite **avant** les calculs pour qu'un ECHEC ne puisse pas être relu après coup comme une surprise, ni une REUSSITE comme une confirmation d'un critère facile.
 
+9. **Le critère 4 de la première acquisition n'est pas indépendant.** Les effectifs annoncés ont été inscrits dans la configuration **après** le comptage, en retenant les colonnes qui concordaient — la page de DUD-E publie quatre effectifs (`Raw`, `Clustered`, `Exp.`, `Decoys`) sans les définir. Le « 4/4 » du 2026-09-25 enregistre donc une concordance qui a servi à choisir la colonne, et non une vérification indépendante.
+
+   *Ce qui l'atténue* : la même paire de colonnes concorde **exactement** sur trois cibles de tailles très différentes — 453/26 250, 199/10 700, 383/20 685. Un choix arbitraire parmi quatre colonnes ne produirait pas cela.
+
+   *Ce qui reste ouvert* : rien ne dit qu'un tiers, partant de la page seule et sans faire le comptage, aurait désigné ces mêmes colonnes. La sémantique retenue est inférée, pas documentée par la source.
+
+   *Portée dans le temps* : la limite ne vaut que pour cette première acquisition. Les effectifs sont désormais inscrits au gel et à la configuration ; **à partir du prochain téléchargement, le critère 4 redevient indépendant** et tout écart basculera la référence en `a_verifier`.
+
 ---
 
 ## 13. Points en attente avant passage au statut `gele`
 
-1. Vérification du **critère 4** sur `aces` (§2) — téléchargement, comptage, écart chiffré, manifeste.
-2. Vérification du **critère 4** sur `casp3` (§2) — idem.
-3. Vérification des effectifs du jeu `esr1` et du code PDB de référence (§10).
-4. Régénération de `config/sources_reference.json`, qui nomme encore les cibles abandonnées.
+**Aucun.** Les quatre points sont levés au 2026-09-25 :
+
+~~Vérification du critère 4 sur `aces`~~ — 453 / 26 250 comptés, écart nul, référence `opposable`.
+~~Vérification du critère 4 sur `casp3`~~ — 199 / 10 700 comptés, écart nul, référence `opposable`.
+~~Vérification des effectifs du jeu `esr1`~~ — 383 / 20 685 comptés, PDB 1sj0.
+~~Régénération de `config/sources_reference.json`~~ — régénérée aux noms `aces`, `casp3`, `esr1`.
 
 ~~Critère d'opposabilité d'une référence de la littérature~~ — tranché le 2026-09-25 : règle assouplie à quatre critères vérifiables (§2), résidu déclaré au §12.2.
 ~~Choix de la cible de développement~~ — levé le 2026-09-24 : ESR1.
 ~~Existence d'un jeu cruzaïne~~ — tranché le 2026-09-25 : absent des sources autorisées, cible remplacée par `casp3`.
 
-Tant que les points 1 à 4 ne sont pas levés, `statut` reste `provisoire` et aucun passage sur cible d'étalonnage n'est autorisé par le code.
+Le gel reste néanmoins au statut `provisoire` : le passage à `gele` est une **décision distincte**, à consigner au journal, et non une conséquence automatique de la levée des points. Tant qu'il n'est pas pris, aucun passage sur cible d'étalonnage n'est autorisé par le code.

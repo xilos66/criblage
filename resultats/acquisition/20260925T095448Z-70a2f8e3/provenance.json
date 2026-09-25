@@ -1,0 +1,66 @@
+{
+  "schema": "criblage/provenance/1",
+  "horodatage_utc": "2026-09-25T09:54:48+00:00",
+  "graine": {
+    "valeur": null,
+    "motif_absence": "acquisition déterministe : aucun tirage aléatoire"
+  },
+  "empreintes": {
+    "script": {
+      "chemin": "scripts/00_acquerir_references.py",
+      "sha256": "5e8600b6fbff0d6034313d9d07a3423e5e25fd5cf1a3e25ba55ba2aeb78c6d5a"
+    },
+    "configurations": [
+      {
+        "chemin": "config/sources_reference.json",
+        "sha256": "70a2f8e32485907f9e9e38d8fe418abdb91207eb1e443299f39a6eede567fff8"
+      },
+      {
+        "chemin": "protocoles/07_validation.gel.json",
+        "sha256": "7905d5e78501536032f72bb6b2e42db6777d5600a0b83df26eaee0599b3b0de9"
+      }
+    ],
+    "code": {
+      "racine": "src/criblage",
+      "motif": "*.py",
+      "n_fichiers": 10,
+      "agregat_sha256": "046715086f0e032d8f4472ac18d60c40beb25d1fb3420b31dd764f1af7c9a6b8",
+      "par_fichier": {
+        "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+        "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+        "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+        "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+        "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+        "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+        "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+        "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+        "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+        "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f"
+      }
+    }
+  },
+  "versions": {
+    "python": "3.11.16",
+    "implementation": "CPython",
+    "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "bibliotheques": {
+      "rdkit": "2026.03.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.0.6",
+      "sklearn": "1.9.1",
+      "openbabel": "3.2.1"
+    },
+    "executables": {
+      "vina": "AutoDock Vina f458505-mod",
+      "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+    }
+  },
+  "git": {
+    "commit": "d5fcdf262efdedf6df16fe82799863126ee6c649",
+    "branche": "main",
+    "arbre_propre": false,
+    "n_fichiers_modifies": 6,
+    "avertissement": null
+  }
+}

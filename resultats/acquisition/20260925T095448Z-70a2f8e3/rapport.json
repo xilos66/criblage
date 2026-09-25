@@ -1,0 +1,151 @@
+{
+  "mode": "telechargement",
+  "cibles": {
+    "aces": {
+      "conclu": true,
+      "manifeste": {
+        "schema": "criblage/manifeste-reference/1",
+        "cible": "aces",
+        "role": "etalonnage",
+        "source": "DUD-E",
+        "version": "page de cible consultee le 2026-09-25",
+        "url_actifs": "https://dude.docking.org/targets/aces/actives_final.ism",
+        "url_leurres": "https://dude.docking.org/targets/aces/decoys_final.ism",
+        "pdb_reference": "1e66",
+        "date_telechargement": "2026-09-25",
+        "sha256_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
+        "sha256_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
+        "sha256_telecharge_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
+        "sha256_telecharge_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
+        "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas.",
+        "n_actifs": 453,
+        "n_leurres": 26250,
+        "ratio_leurres_par_actif": 57.95,
+        "n_actifs_distincts": 453,
+        "n_leurres_distincts": 26229,
+        "n_doublons_internes": {
+          "actifs": 0,
+          "leurres": 21,
+          "commentaire": "Doublons à l'intérieur d'un même fichier, détectés par clé d'identité. Les métriques se calculent sur les effectifs BRUTS (§5) : n_actifs et n_leurres, non les effectifs distincts. L'écart que la déduplication produirait sur l'AUC, l'EF et le logAUC est rapporté au verdict comme métrique secondaire, et signalé en toutes lettres au-delà de 0,001."
+        },
+        "denominateur_metriques": "effectifs_bruts",
+        "methode_controle_doublons": "inchikey",
+        "controle_doublons_conforme_au_protocole": true,
+        "criteres_opposabilite": {
+          "1_source_distribue_son_jeu": true,
+          "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+          "3_metrique_definie": "AUC ROC en pourcentage, publiee sur la page de la cible",
+          "4_effectifs_concordants": true,
+          "effectifs": {
+            "actifs_comptes": 453,
+            "actifs_annonces": 453,
+            "ecart_actifs": 0,
+            "leurres_comptes": 26250,
+            "leurres_annonces": 26250,
+            "ecart_leurres": 0
+          },
+          "verdict_provisoire": "criteres_1_a_4_instruits_et_concordants",
+          "commentaire": "Tout écart d'effectif est déclaré, chiffré, et ramène la référence au statut « a_verifier » (§2). Le script instruit les critères ; il ne bascule aucun statut. Ces critères établissent une concordance avec la publication, non une identité du fichier (§12.2)."
+        }
+      }
+    },
+    "casp3": {
+      "conclu": true,
+      "manifeste": {
+        "schema": "criblage/manifeste-reference/1",
+        "cible": "casp3",
+        "role": "etalonnage",
+        "source": "DUD-E",
+        "version": "page de cible consultee le 2026-09-25",
+        "url_actifs": "https://dude.docking.org/targets/casp3/actives_final.ism",
+        "url_leurres": "https://dude.docking.org/targets/casp3/decoys_final.ism",
+        "pdb_reference": "2cnk",
+        "date_telechargement": "2026-09-25",
+        "sha256_actifs": "5adb91ac4ec39e95baada73392168a95c9b88fa8d1e2cde9c6666aea4a798220",
+        "sha256_leurres": "8fcd30d72ade178666ea63e0d1b87246b0095945b48a23dbae5cdb27f9a01f68",
+        "sha256_telecharge_actifs": "5adb91ac4ec39e95baada73392168a95c9b88fa8d1e2cde9c6666aea4a798220",
+        "sha256_telecharge_leurres": "8fcd30d72ade178666ea63e0d1b87246b0095945b48a23dbae5cdb27f9a01f68",
+        "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas.",
+        "n_actifs": 199,
+        "n_leurres": 10700,
+        "ratio_leurres_par_actif": 53.77,
+        "n_actifs_distincts": 199,
+        "n_leurres_distincts": 10695,
+        "n_doublons_internes": {
+          "actifs": 0,
+          "leurres": 5,
+          "commentaire": "Doublons à l'intérieur d'un même fichier, détectés par clé d'identité. Les métriques se calculent sur les effectifs BRUTS (§5) : n_actifs et n_leurres, non les effectifs distincts. L'écart que la déduplication produirait sur l'AUC, l'EF et le logAUC est rapporté au verdict comme métrique secondaire, et signalé en toutes lettres au-delà de 0,001."
+        },
+        "denominateur_metriques": "effectifs_bruts",
+        "methode_controle_doublons": "inchikey",
+        "controle_doublons_conforme_au_protocole": true,
+        "criteres_opposabilite": {
+          "1_source_distribue_son_jeu": true,
+          "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+          "3_metrique_definie": "AUC ROC en pourcentage, publiee sur la page de la cible",
+          "4_effectifs_concordants": true,
+          "effectifs": {
+            "actifs_comptes": 199,
+            "actifs_annonces": 199,
+            "ecart_actifs": 0,
+            "leurres_comptes": 10700,
+            "leurres_annonces": 10700,
+            "ecart_leurres": 0
+          },
+          "verdict_provisoire": "criteres_1_a_4_instruits_et_concordants",
+          "commentaire": "Tout écart d'effectif est déclaré, chiffré, et ramène la référence au statut « a_verifier » (§2). Le script instruit les critères ; il ne bascule aucun statut. Ces critères établissent une concordance avec la publication, non une identité du fichier (§12.2)."
+        }
+      }
+    },
+    "esr1": {
+      "conclu": true,
+      "manifeste": {
+        "schema": "criblage/manifeste-reference/1",
+        "cible": "esr1",
+        "role": "developpement",
+        "source": "DUD-E",
+        "version": "page de cible consultee le 2026-09-25",
+        "url_actifs": "https://dude.docking.org/targets/esr1/actives_final.ism",
+        "url_leurres": "https://dude.docking.org/targets/esr1/decoys_final.ism",
+        "pdb_reference": "1sj0",
+        "date_telechargement": "2026-09-25",
+        "sha256_actifs": "3070ede91de9c838e49e5dcd1656fb675f7b28430d01c4fb801bc9d49689816f",
+        "sha256_leurres": "3d602b9dcc197895fbdceda88e517671338ab459d50713f9b3d1eefc5074fa21",
+        "sha256_telecharge_actifs": "3070ede91de9c838e49e5dcd1656fb675f7b28430d01c4fb801bc9d49689816f",
+        "sha256_telecharge_leurres": "3d602b9dcc197895fbdceda88e517671338ab459d50713f9b3d1eefc5074fa21",
+        "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas.",
+        "n_actifs": 383,
+        "n_leurres": 20685,
+        "ratio_leurres_par_actif": 54.01,
+        "n_actifs_distincts": 383,
+        "n_leurres_distincts": 20658,
+        "n_doublons_internes": {
+          "actifs": 0,
+          "leurres": 27,
+          "commentaire": "Doublons à l'intérieur d'un même fichier, détectés par clé d'identité. Les métriques se calculent sur les effectifs BRUTS (§5) : n_actifs et n_leurres, non les effectifs distincts. L'écart que la déduplication produirait sur l'AUC, l'EF et le logAUC est rapporté au verdict comme métrique secondaire, et signalé en toutes lettres au-delà de 0,001."
+        },
+        "denominateur_metriques": "effectifs_bruts",
+        "methode_controle_doublons": "inchikey",
+        "controle_doublons_conforme_au_protocole": true,
+        "criteres_opposabilite": {
+          "1_source_distribue_son_jeu": true,
+          "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+          "3_metrique_definie": "AUC ROC en pourcentage, publiee sur la page de la cible",
+          "4_effectifs_concordants": true,
+          "effectifs": {
+            "actifs_comptes": 383,
+            "actifs_annonces": 383,
+            "ecart_actifs": 0,
+            "leurres_comptes": 20685,
+            "leurres_annonces": 20685,
+            "ecart_leurres": 0
+          },
+          "verdict_provisoire": "criteres_1_a_4_instruits_et_concordants",
+          "commentaire": "Tout écart d'effectif est déclaré, chiffré, et ramène la référence au statut « a_verifier » (§2). Le script instruit les critères ; il ne bascule aucun statut. Ces critères établissent une concordance avec la publication, non une identité du fichier (§12.2)."
+        }
+      }
+    }
+  },
+  "reserves": [],
+  "code_retour": 0
+}

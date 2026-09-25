@@ -258,3 +258,34 @@ Configuration régénérée aux noms `aces` / `casp3` / `esr1`, renseignée, et 
 **Découverte à trancher — doublons internes aux fichiers de leurres.** Le contrôle par InChIKey révèle des doublons *à l'intérieur* des fichiers de leurres : 21 sur `aces`, 5 sur `casp3`, 27 sur `esr1`. Aucun sur les actifs, et aucun recouvrement actifs/leurres. Le §5 impose comme unité d'analyse la molécule parente, avec agrégation ; le classement portera donc sur 26 229, 10 695 et 20 658 leurres distincts, et non sur les effectifs annoncés. Les deux comptes sont légitimes pour des usages différents — le compte brut pour la concordance du critère 4, le compte dédupliqué pour l'analyse — mais le protocole ne dit pas lequel sert de dénominateur aux métriques d'enrichissement, ni sur quel effectif l'AUC de référence de DUD-E a été calculée. Point ouvert.
 
 **Correction d'un message périmé.** Le script affichait encore « NON OPPOSABLE tant que l'identité du jeu avec celui du pipeline antérieur n'est pas établie », formulation antérieure à la réécriture du §2. Il affiche désormais le décompte des quatre critères et, le cas échéant, l'écart chiffré.
+
+---
+
+## 2026-09-25 — Références opposables, dénominateur figé sur les effectifs bruts
+
+**Version** : `07_validation.md` 0.9.0 → 0.10.0, `07_validation.gel.json` 0.7.0 → 0.8.0
+**SHA-256 du gel** : `b6194ba4…3bab` → `7905d5e78501536032f72bb6b2e42db6777d5600a0b83df26eaee0599b3b0de9`
+
+### Décision 1 — basculement de statut
+
+`aces` et `casp3` passent `statut: "opposable"`, `opposable: true`. Les quatre critères du §2 sont instruits et concordants : la source distribue le jeu qu'elle a criblé ; le programme est DOCK 3.6 avec désolvatation SEV ; la métrique est l'AUC ROC en pourcentage ; les effectifs comptés — 453 / 26 250 et 199 / 10 700 — concordent exactement avec ceux annoncés.
+
+**Limite §12.9 déclarée avec le basculement.** Le critère 4 de cette première acquisition n'est pas une vérification indépendante : les effectifs annoncés ont été inscrits *après* le comptage, en retenant les colonnes qui concordaient, la page de DUD-E publiant quatre effectifs sans les définir. *Ce qui l'atténue* : la même paire de colonnes concorde exactement sur trois cibles de tailles très différentes — 453/26 250, 199/10 700, 383/20 685 — ce qu'un choix arbitraire parmi quatre ne produirait pas. *Ce qui reste ouvert* : rien ne dit qu'un tiers, partant de la page seule, aurait désigné ces colonnes. *Portée* : à partir du prochain téléchargement, le critère redevient indépendant, tout écart basculant la référence en `a_verifier`.
+
+### Décision 2 — dénominateur des métriques
+
+**Les métriques se calculent sur les effectifs bruts, tels que distribués, et non sur les effectifs dédupliqués.** 26 250 leurres pour `aces`, 10 700 pour `casp3` — non 26 229 et 10 695.
+
+**Motif.** Seul choix qui garantisse de comparer à la même grandeur que la référence : rien n'indique que DUD-E ait dédupliqué ses fichiers avant de calculer l'AUC qu'il publie. Calculer sur un effectif dédupliqué comparerait deux grandeurs différentes.
+
+**Figé avant les résultats.** Inscrit au §5 et au gel (`denominateur_metriques`) le 2026-09-25, avant tout calcul d'AUC, pour qu'il ne puisse pas être renversé après avoir vu les résultats.
+
+**Obligations attachées**, inscrites au gel : le nombre de doublons internes est consigné au manifeste **et** au verdict ; l'écart que la déduplication produirait sur l'AUC, l'EF et le logAUC est calculé et rapporté comme métrique secondaire ; **si cet écart dépasse 0,001** sur l'une de ces métriques, il est signalé en toutes lettres au verdict. Cette dernière obligation est la contrepartie du choix : elle interdit que la convention masque un effet non négligeable.
+
+**Tension assumée, écrite au §5.** L'unité d'analyse reste la molécule parente, ce qui plaide pour la déduplication, tandis que le dénominateur retient l'effectif brut, ce qui plaide pour la comparabilité. Les deux règles coexistent parce qu'elles servent deux fins distinctes : agréger les états d'une même molécule produits par notre étape 2, et comparer à un chiffre calculé ailleurs sur un fichier non dédupliqué.
+
+**Mise en œuvre.** Le manifeste porte désormais `n_doublons_internes` (actifs et leurres) et `denominateur_metriques: "effectifs_bruts"`. `sorties.champs` du gel accueille `n_doublons_internes`, `ecart_deduplication` et `denominateur`, que `07_valider.py` devra écrire. Trois métriques secondaires ajoutées : `ecart_deduplication_auc`, `_ef`, `_logauc`.
+
+### État du §13
+
+**Les quatre points sont levés.** Le gel reste cependant au statut `provisoire` : le passage à `gele` est une décision distincte, à consigner ici, et non une conséquence automatique de la levée des points. Tant qu'elle n'est pas prise, aucun passage sur cible d'étalonnage n'est autorisé par le code.

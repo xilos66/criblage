@@ -18,6 +18,12 @@
   "ratio_leurres_par_actif": 54.01,
   "n_actifs_distincts": 383,
   "n_leurres_distincts": 20658,
+  "n_doublons_internes": {
+    "actifs": 0,
+    "leurres": 27,
+    "commentaire": "Doublons à l'intérieur d'un même fichier, détectés par clé d'identité. Les métriques se calculent sur les effectifs BRUTS (§5) : n_actifs et n_leurres, non les effectifs distincts. L'écart que la déduplication produirait sur l'AUC, l'EF et le logAUC est rapporté au verdict comme métrique secondaire, et signalé en toutes lettres au-delà de 0,001."
+  },
+  "denominateur_metriques": "effectifs_bruts",
   "methode_controle_doublons": "inchikey",
   "controle_doublons_conforme_au_protocole": true,
   "criteres_opposabilite": {
