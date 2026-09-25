@@ -1,8 +1,8 @@
-# Registre des passages sur cibles d'étalonnage
+# Registre des passages sur cibles d.'.talonnage
 
-Exigé par le §10 de `protocoles/07_validation.md`. Une ligne par exécution sur `aces` ou `casp3`, portée au registre au moment du passage.
+Exig. par le §10 de `protocoles/07_validation.md`. Une ligne par ex.cution sur `aces` ou `casp3`.
 
 | date | cible | SHA-256 config | SHA-256 code | SHA-256 gel | motif | post_hoc |
 |---|---|---|---|---|---|---|
 
-Aucun passage à ce jour.
+Aucun passage . ce jour.
