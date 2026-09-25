@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.11.0 |
+| Version | 0.12.0 |
 | Statut | **gelé** le 2026-09-25 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
@@ -19,9 +19,10 @@ Les valeurs opérationnelles sont dans `07_validation.gel.json`. Le code de vali
 
 1. recalcule le SHA-256 du fichier de gel et le compare à celui inscrit ci-dessus ; en cas d'écart, il sort en code retour non nul ;
 2. refuse de s'exécuter sur une cible d'étalonnage tant que `statut != "gele"` ;
-3. n'écrit jamais de résultat partiel silencieux.
+3. n'écrit jamais de résultat partiel silencieux ;
+4. recalcule le SHA-256 du **présent document** et le compare à celui inscrit dans `protocoles/07_validation.sha256` ; en cas d'écart, il sort en code retour non nul.
 
-Toute modification du présent document ou du gel est datée dans `journal/decisions.md`, avec incrément de version. Les versions antérieures ne sont pas réécrites.
+Toute modification du présent document ou du gel est datée dans `journal/decisions.md`, avec incrément de version. Les versions antérieures ne sont pas réécrites. Toute modification du présent document s'accompagne de la mise à jour de `protocoles/07_validation.sha256` dans le même commit.
 
 ---
 

@@ -345,3 +345,22 @@ L'entrée de gel ci-dessus comporte deux inexactitudes. Elle n'est pas réécrit
 2. **Portée de `post_hoc`** — l'entrée écrit que « tout résultat postérieur » à une modification du protocole ou du gel portera `post_hoc: true`. Le protocole ne dit pas cela. Le §10.4 attache le drapeau à *tout nouveau passage sur `aces` ou `casp3` après modification d'un paramètre*, et le §0 n'exige d'une modification du protocole ou du gel que sa datation ici, avec incrément de version. La rédaction de l'entrée élargissait la règle au point de rendre disqualifiante la correction d'une coquille ; c'est le §10.4 qui fait foi.
 
 Aucun résultat n'existe à ce jour : ces deux rectifications n'affectent aucun verdict.
+
+---
+
+## 2026-09-25 — Empreinte du protocole vérifiée par le code
+
+**Version** : `07_validation.md` 0.11.0 → 0.12.0
+**SHA-256 du protocole** : `0b207f1ad262100db59145d2c92ed47bda6c9b67823d01161b4b197200f0cfdc` → `6c2cc69a338f5d05feb07a544095e43704af89bec710228ba6f5e6cdb6c26e66`
+
+Le §0 faisait déjà recalculer par le code l'empreinte du **gel**, et sortir en code retour non nul en cas d'écart. L'empreinte du **protocole**, elle, ne vivait que dans une entrée de journal — celle du gel — qu'aucun contrôle ne recalcule jamais.
+
+Le protocole était donc la seule pièce du dispositif dont l'intégrité reposait sur une lecture humaine. Les deux inexactitudes relevées dans l'entrée de gel, rectifiées plus haut, l'ont illustré : un décompte de limites et une portée de `post_hoc` tous deux faux, l'un et l'autre passés inaperçus à la relecture alors qu'ils contredisaient le document qu'ils prétendaient décrire.
+
+Le §0 gagne donc un point 4 : `07_valider.py` recalcule le SHA-256 du présent document et le compare à celui inscrit dans `protocoles/07_validation.sha256`. Le paragraphe sur les modifications gagne l'obligation correspondante — toute modification du protocole s'accompagne de la mise à jour de ce fichier dans le même commit.
+
+**Pas de circularité.** Le fichier compagnon ne contient qu'une empreinte et un chemin ; il ne référence rien. Le protocole porte l'empreinte du gel, le fichier compagnon porte celle du protocole, et rien ne porte celle du fichier compagnon. C'est précisément pour éviter la circularité que l'empreinte du protocole n'avait pas été inscrite dans le gel au moment du gel.
+
+**Le contrôle n'est pour l'instant qu'écrit.** `scripts/07_valider.py` n'existe pas ; il devra implémenter ce point 4 au même titre que les points 1 à 3 du §0, qui ne sont pas davantage implémentés à ce jour. Le protocole décrit ici une obligation faite au code à venir, pas un contrôle actif.
+
+**Aucun `post_hoc` n'en découle.** Il s'agit d'une modification du protocole, non d'un paramètre : le §10.4 attache le drapeau à tout nouveau passage sur `aces` ou `casp3` après modification d'un **paramètre**, ce qui n'est pas le cas ici. Le §0 n'exige d'une modification du protocole que sa datation dans la présente entrée, avec incrément de version — fait.
