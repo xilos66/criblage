@@ -333,3 +333,15 @@ Le gel ne les résout pas et ne prétend pas les résoudre. En particulier : la 
 ### Prochain chantier
 
 Les étapes 1 à 6, réglées sur `esr1` exclusivement.
+
+---
+
+## 2026-09-25 (rectification) — deux écarts dans l'entrée « GEL DU PROTOCOLE DE VALIDATION »
+
+L'entrée de gel ci-dessus comporte deux inexactitudes. Elle n'est pas réécrite (§0) ; elles sont rectifiées ici.
+
+1. **« Les huit limites déclarées »** — le §12 du protocole en porte **neuf**. La neuvième est la non-indépendance du critère 4 de la première acquisition (§12.9), celle-là même que le §2 invoque à l'appui du basculement en `opposable`. Le protocole est juste, c'est le décompte de l'entrée qui est faux. Vérifié sur `07_validation.md` au SHA-256 `0b207f1a…0cfdc`, celui consigné au gel.
+
+2. **Portée de `post_hoc`** — l'entrée écrit que « tout résultat postérieur » à une modification du protocole ou du gel portera `post_hoc: true`. Le protocole ne dit pas cela. Le §10.4 attache le drapeau à *tout nouveau passage sur `aces` ou `casp3` après modification d'un paramètre*, et le §0 n'exige d'une modification du protocole ou du gel que sa datation ici, avec incrément de version. La rédaction de l'entrée élargissait la règle au point de rendre disqualifiante la correction d'une coquille ; c'est le §10.4 qui fait foi.
+
+Aucun résultat n'existe à ce jour : ces deux rectifications n'affectent aucun verdict.
