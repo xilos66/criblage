@@ -100,6 +100,11 @@ def gabarit(gel: dict[str, Any]) -> dict[str, Any]:
             "sha256_attendu_actifs": None,
             "sha256_attendu_leurres": None,
             "pdb_reference": None,
+            # Criteres d'opposabilite du §2. Renseigner d'apres la source elle-meme.
+            "programme_reference": None,
+            "metrique_reference": None,
+            "n_actifs_annonces": None,
+            "n_leurres_annonces": None,
             "note": "",
         }
     return modele
@@ -322,16 +327,50 @@ def acquerir(cible: str, declaration: dict[str, Any], role: str,
         "sha256_telecharge_actifs": telechargees["actifs"],
         "sha256_telecharge_leurres": telechargees["leurres"],
         "note": declaration.get("note", ""),
-        "identite_confrontee_au_pipeline_anterieur": False,
-        "commentaire_identite": (
-            "Le script n'établit pas l'identité du jeu avec celui du pipeline "
-            "antérieur. Tant que ce champ vaut false, la référence externe reste "
-            "non opposable (§2 du protocole)."
-        ),
         **controler(cible, actifs, leurres),
     }
+    manifeste["criteres_opposabilite"] = criteres_opposabilite(declaration, manifeste)
     ecrire_json(dossier / "MANIFESTE.json", manifeste)
     return manifeste
+
+
+def criteres_opposabilite(declaration: dict[str, Any],
+                          manifeste: dict[str, Any]) -> dict[str, Any]:
+    """Les quatre critères du §2, consignés au manifeste.
+
+    Le script instruit les critères ; il ne décide pas de l'opposabilité. Le
+    basculement de `statut` reste une décision consignée au journal.
+    """
+    annonces_a = declaration.get("n_actifs_annonces")
+    annonces_l = declaration.get("n_leurres_annonces")
+    ecart_a = (manifeste["n_actifs"] - annonces_a) if annonces_a is not None else None
+    ecart_l = (manifeste["n_leurres"] - annonces_l) if annonces_l is not None else None
+    concordent = ecart_a == 0 and ecart_l == 0
+
+    return {
+        "1_source_distribue_son_jeu": bool(declaration.get("source")),
+        "2_programme_nomme": declaration.get("programme_reference"),
+        "3_metrique_definie": declaration.get("metrique_reference"),
+        "4_effectifs_concordants": concordent if ecart_a is not None else None,
+        "effectifs": {
+            "actifs_comptes": manifeste["n_actifs"],
+            "actifs_annonces": annonces_a,
+            "ecart_actifs": ecart_a,
+            "leurres_comptes": manifeste["n_leurres"],
+            "leurres_annonces": annonces_l,
+            "ecart_leurres": ecart_l,
+        },
+        "verdict_provisoire": (
+            "criteres_1_a_4_instruits_et_concordants" if concordent
+            else "a_verifier"
+        ),
+        "commentaire": (
+            "Tout écart d'effectif est déclaré, chiffré, et ramène la référence au "
+            "statut « a_verifier » (§2). Le script instruit les critères ; il ne "
+            "bascule aucun statut. Ces critères établissent une concordance avec la "
+            "publication, non une identité du fichier (§12.2)."
+        ),
+    }
 
 
 # --------------------------------------------------------------------------

@@ -206,6 +206,39 @@ def verifier_accord_avec_le_gel(gel: dict[str, Any] | None = None) -> None:
             remede="aligner ORDRE_GRAVITE sur codes_retour.ordre_gravite du gel",
         )
 
+    verifier_references(gel)
+
+
+def verifier_references(gel: dict[str, Any] | None = None) -> None:
+    """Refuse toute référence d'AUC hors de [0, 1].
+
+    DUD-E publie des pourcentages (80,67) là où le gel raisonne en fractions
+    (0,8067). Sans ce contrôle, une transcription oubliée produirait un seuil
+    impossible à franchir et un ECHEC qui ressemblerait à un résultat.
+    """
+    gel = gel if gel is not None else charger_gel()
+    bornes = gel.get("references_externes", {}).get("intervalle_admis", [0.0, 1.0])
+    bas, haut = float(bornes[0]), float(bornes[1])
+
+    for cible, bloc in gel.get("cibles", {}).items():
+        valeur = bloc.get("reference_auc")
+        if valeur is None:
+            continue
+        if not isinstance(valeur, (int, float)) or isinstance(valeur, bool):
+            raise ErreurConfiguration(
+                f"cible « {cible} » : reference_auc n'est pas un nombre "
+                f"({valeur!r})"
+            )
+        if not (bas <= float(valeur) <= haut):
+            raise ErreurConfiguration(
+                f"cible « {cible} » : reference_auc = {valeur} hors de [{bas}, {haut}]",
+                remede=(
+                    "les références sont des fractions, pas des pourcentages : "
+                    f"80,67 s'écrit 0.8067 (ici, {float(valeur) / 100:.4f} ?)"
+                ),
+                details={"cible": cible, "reference_auc": valeur},
+            )
+
 
 def exiger_gel_gele(gel: dict[str, Any], operation: str) -> None:
     """Interdit une opération réservée au gel définitif (§13 du protocole)."""
