@@ -1,0 +1,34 @@
+# Regle generale : les DONNEES ne sont pas versionnees, les EMPREINTES et les
+# VERDICTS le sont. Un jeu de reference se retelecharge ; un manifeste et un
+# verdict, non.
+
+# --- Jeux de reference et structures -------------------------------------
+# Tout est exclu sauf les manifestes et le fichier d'empreintes.
+/data/**
+!/data/**/
+!/data/**/MANIFESTE.json
+!/data/CHECKSUMS.sha256
+
+# --- Resultats d'execution -----------------------------------------------
+# Les sorties volumineuses (poses, classements, journaux) sont reproductibles
+# a partir du code, du gel et de la provenance. Les conclusions et leur
+# provenance restent au depot : le protocole (§11) exige qu'un verdict ECHEC
+# soit livre et versionne au meme titre qu'une reussite.
+/resultats/**
+!/resultats/**/
+!/resultats/**/verdict.json
+!/resultats/**/provenance.json
+!/resultats/**/rapport.json
+!/resultats/**/metriques.json
+
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# --- Environnement --------------------------------------------------------
+.venv/
+env/versions.lock.tmp

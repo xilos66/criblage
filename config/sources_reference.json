@@ -1,0 +1,39 @@
+{
+  "_aide": "Renseigner source, version et URL pour chaque cible. source doit valoir l'une de ['DUD-E', 'LIT-PCBA']. sha256_attendu_* est facultatif : renseigne, il fait echouer le telechargement en cas d'ecart (code INTEGRITE). Laisser null si inconnu.",
+  "schema": "criblage/sources-reference/1",
+  "cibles": {
+    "ache": {
+      "role": "etalonnage",
+      "source": null,
+      "version": null,
+      "url_actifs": null,
+      "url_leurres": null,
+      "sha256_attendu_actifs": null,
+      "sha256_attendu_leurres": null,
+      "pdb_reference": null,
+      "note": ""
+    },
+    "cruzaine": {
+      "role": "etalonnage",
+      "source": null,
+      "version": null,
+      "url_actifs": null,
+      "url_leurres": null,
+      "sha256_attendu_actifs": null,
+      "sha256_attendu_leurres": null,
+      "pdb_reference": null,
+      "note": ""
+    },
+    "esr1_ant": {
+      "role": "developpement",
+      "source": null,
+      "version": null,
+      "url_actifs": null,
+      "url_leurres": null,
+      "sha256_attendu_actifs": null,
+      "sha256_attendu_leurres": null,
+      "pdb_reference": null,
+      "note": ""
+    }
+  }
+}

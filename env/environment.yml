@@ -1,0 +1,43 @@
+# Environnement du projet criblage.
+#
+# Creation :
+#     conda env create -f env/environment.yml
+#     conda activate criblage
+#     pip install -e .
+#
+# Les versions sont bornees, pas figees : le fichier fige est env/versions.lock,
+# produit APRES resolution par
+#     conda list --explicit > env/versions.lock
+# C'est versions.lock qui est opposable pour la reproductibilite, pas ce fichier.
+# Un resultat chiffre produit sans versions.lock a jour n'est pas reproductible.
+
+name: criblage
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  # Interprete
+  - python=3.11
+
+  # Chimie : structures, SMILES, InChIKey, empreintes, conformeres
+  - rdkit>=2024.03
+  - openbabel>=3.1
+
+  # Amarrage
+  - vina>=1.2.5
+
+  # Numerique : metriques, bootstrap, lignes de base
+  - numpy>=1.26
+  - scipy>=1.11
+  - pandas>=2.1
+  - scikit-learn>=1.3
+
+  # Outillage
+  - pytest>=7.4
+  - pyyaml>=6.0
+
+  - pip
+  - pip:
+      - -e ..
