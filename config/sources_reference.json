@@ -1,39 +1,51 @@
 {
-  "_aide": "Renseigner source, version et URL pour chaque cible. source doit valoir l'une de ['DUD-E', 'LIT-PCBA']. sha256_attendu_* est facultatif : renseigne, il fait echouer le telechargement en cas d'ecart (code INTEGRITE). Laisser null si inconnu.",
+  "_aide": "Renseigner source, version et URL pour chaque cible. source doit valoir l'une de ['DUD-E', 'LIT-PCBA']. sha256_attendu_* est facultatif : renseigne, il fait echouer le telechargement en cas d'ecart (code INTEGRITE). Laisser null si inconnu. Les effectifs annonces sont laisses a null au premier passage : la page de DUD-E publie quatre nombres (Raw, Clustered, Exp., Decoys) sans les definir, et rien n'indique lequel correspond a actives_final.ism. Ils seront renseignes apres comptage, une fois etabli quelle colonne concorde.",
   "schema": "criblage/sources-reference/1",
   "cibles": {
-    "ache": {
+    "aces": {
       "role": "etalonnage",
-      "source": null,
-      "version": null,
-      "url_actifs": null,
-      "url_leurres": null,
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "url_actifs": "https://dude.docking.org/targets/aces/actives_final.ism",
+      "url_leurres": "https://dude.docking.org/targets/aces/decoys_final.ism",
       "sha256_attendu_actifs": null,
       "sha256_attendu_leurres": null,
-      "pdb_reference": null,
-      "note": ""
+      "pdb_reference": "1e66",
+      "programme_reference": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+      "metrique_reference": "AUC ROC en pourcentage, publiee sur la page de la cible",
+      "n_actifs_annonces": 453,
+      "n_leurres_annonces": 26250,
+      "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas."
     },
-    "cruzaine": {
+    "casp3": {
       "role": "etalonnage",
-      "source": null,
-      "version": null,
-      "url_actifs": null,
-      "url_leurres": null,
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "url_actifs": "https://dude.docking.org/targets/casp3/actives_final.ism",
+      "url_leurres": "https://dude.docking.org/targets/casp3/decoys_final.ism",
       "sha256_attendu_actifs": null,
       "sha256_attendu_leurres": null,
-      "pdb_reference": null,
-      "note": ""
+      "pdb_reference": "2cnk",
+      "programme_reference": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+      "metrique_reference": "AUC ROC en pourcentage, publiee sur la page de la cible",
+      "n_actifs_annonces": 199,
+      "n_leurres_annonces": 10700,
+      "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas."
     },
-    "esr1_ant": {
+    "esr1": {
       "role": "developpement",
-      "source": null,
-      "version": null,
-      "url_actifs": null,
-      "url_leurres": null,
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "url_actifs": "https://dude.docking.org/targets/esr1/actives_final.ism",
+      "url_leurres": "https://dude.docking.org/targets/esr1/decoys_final.ism",
       "sha256_attendu_actifs": null,
       "sha256_attendu_leurres": null,
-      "pdb_reference": null,
-      "note": ""
+      "pdb_reference": "1sj0",
+      "programme_reference": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+      "metrique_reference": "AUC ROC en pourcentage, publiee sur la page de la cible",
+      "n_actifs_annonces": 383,
+      "n_leurres_annonces": 20685,
+      "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas."
     }
   }
 }

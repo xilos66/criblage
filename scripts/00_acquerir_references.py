@@ -438,8 +438,18 @@ def principal() -> Conclusion:
                        "le §5 exige l'InChIKey")
             reserves.append(reserve)
             print(f"  RÉSERVE : {reserve}")
-        print("  référence externe : NON OPPOSABLE tant que l'identité du jeu avec "
-              "celui du pipeline antérieur n'est pas établie (§2).")
+        criteres = manifeste["criteres_opposabilite"]
+        instruits = sum(1 for c in ("1_source_distribue_son_jeu", "2_programme_nomme",
+                                    "3_metrique_definie", "4_effectifs_concordants")
+                        if criteres[c])
+        print(f"  critères d'opposabilité (§2) : {instruits}/4 — "
+              f"{criteres['verdict_provisoire']}")
+        ecarts = criteres["effectifs"]
+        if ecarts["ecart_actifs"] is None:
+            print("    critère 4 non instruit : effectifs annoncés non déclarés")
+        elif not criteres["4_effectifs_concordants"]:
+            print(f"    ÉCART : {ecarts['ecart_actifs']:+d} actif(s), "
+                  f"{ecarts['ecart_leurres']:+d} leurre(s) — tolérance nulle (§2)")
         rapport["cibles"][cible] = {"conclu": True, "manifeste": manifeste}
 
     code = plus_grave(codes)

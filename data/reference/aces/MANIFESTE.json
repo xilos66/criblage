@@ -1,0 +1,39 @@
+{
+  "schema": "criblage/manifeste-reference/1",
+  "cible": "aces",
+  "role": "etalonnage",
+  "source": "DUD-E",
+  "version": "page de cible consultee le 2026-09-25",
+  "url_actifs": "https://dude.docking.org/targets/aces/actives_final.ism",
+  "url_leurres": "https://dude.docking.org/targets/aces/decoys_final.ism",
+  "pdb_reference": "1e66",
+  "date_telechargement": "2026-09-25",
+  "sha256_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
+  "sha256_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
+  "sha256_telecharge_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
+  "sha256_telecharge_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
+  "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas.",
+  "n_actifs": 453,
+  "n_leurres": 26250,
+  "ratio_leurres_par_actif": 57.95,
+  "n_actifs_distincts": 453,
+  "n_leurres_distincts": 26229,
+  "methode_controle_doublons": "inchikey",
+  "controle_doublons_conforme_au_protocole": true,
+  "criteres_opposabilite": {
+    "1_source_distribue_son_jeu": true,
+    "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",
+    "3_metrique_definie": "AUC ROC en pourcentage, publiee sur la page de la cible",
+    "4_effectifs_concordants": true,
+    "effectifs": {
+      "actifs_comptes": 453,
+      "actifs_annonces": 453,
+      "ecart_actifs": 0,
+      "leurres_comptes": 26250,
+      "leurres_annonces": 26250,
+      "ecart_leurres": 0
+    },
+    "verdict_provisoire": "criteres_1_a_4_instruits_et_concordants",
+    "commentaire": "Tout écart d'effectif est déclaré, chiffré, et ramène la référence au statut « a_verifier » (§2). Le script instruit les critères ; il ne bascule aucun statut. Ces critères établissent une concordance avec la publication, non une identité du fichier (§12.2)."
+  }
+}

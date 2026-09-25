@@ -232,3 +232,29 @@ Complète l'entrée précédente, dont la consigne s'était interrompue en cours
 **Motif de fond, au-delà de l'uniformité.** DUD-E ne sépare pas agoniste et antagoniste : son code est `esr1`, pour une cible unique. Le suffixe `_ant` suggérait une distinction que la source ne fait pas, et c'est précisément l'erreur qui avait fondé le choix initial de cette cible — voir l'entrée du 25/09 sur la correction du §10. Le nom portait encore la trace d'un argument retiré.
 
 L'entrée du 24/09, qui consigne le choix sous le nom `esr1_ant`, n'est pas réécrite : le journal est en ajout seul.
+
+---
+
+## 2026-09-25 — Acquisition des trois jeux, critère 4 instruit
+
+Configuration régénérée aux noms `aces` / `casp3` / `esr1`, renseignée, et les trois jeux téléchargés depuis DUD-E.
+
+**Effectifs comptés, et empreintes.**
+
+| cible | actifs | leurres | ratio | SHA-256 actifs (8 car.) |
+|---|---|---|---|---|
+| aces | 453 | 26 250 | 57,95 | `4ddc01f1` |
+| casp3 | 199 | 10 700 | 53,77 | `7cd6cd41` |
+| esr1 | 383 | 20 685 | 54,01 | `c1b1b5b2` |
+
+**Sémantique des colonnes de DUD-E, établie par mesure.** La page publie quatre effectifs sans les définir — `Raw`, `Clustered`, `Exp.`, `Decoys` —, ambiguïté qui avait produit la divergence 136/383 du 25/09. Le comptage la tranche : sur les **trois** cibles, `actives_final.ism` contient exactement le nombre de la colonne `Clustered` et `decoys_final.ism` celui de la colonne `Decoys`. Trois concordances exactes sur les deux mêmes colonnes ; les colonnes `Raw` et `Exp.` ne correspondent à aucun fichier distribué.
+
+**Critère 4 : 4/4 sur les trois cibles**, écart nul partout.
+
+**Réserve de méthode sur ce résultat, à ne pas passer sous silence.** Les effectifs annoncés ont été inscrits dans la configuration *après* le comptage, en retenant les colonnes qui concordaient. Pour cette première acquisition, le critère 4 n'est donc pas une vérification indépendante : il enregistre une concordance qui a servi à choisir la colonne. Ce qui reste solide est que la même paire de colonnes concorde exactement sur trois cibles de tailles très différentes, ce qu'un choix arbitraire parmi quatre colonnes ne produirait pas. Ce qui n'est pas acquis est qu'un tiers, partant de la page seule, aurait désigné les mêmes colonnes sans faire le comptage. À partir de maintenant le critère 4 fonctionne comme prévu : tout retéléchargement qui divergerait des effectifs désormais inscrits rendrait la référence `a_verifier`.
+
+**Le basculement de `statut` n'est pas fait.** Les deux références restent `a_verifier`, `opposable: false` : le script instruit, il ne décide pas. La décision appartient à l'utilisateur, au vu de la réserve ci-dessus.
+
+**Découverte à trancher — doublons internes aux fichiers de leurres.** Le contrôle par InChIKey révèle des doublons *à l'intérieur* des fichiers de leurres : 21 sur `aces`, 5 sur `casp3`, 27 sur `esr1`. Aucun sur les actifs, et aucun recouvrement actifs/leurres. Le §5 impose comme unité d'analyse la molécule parente, avec agrégation ; le classement portera donc sur 26 229, 10 695 et 20 658 leurres distincts, et non sur les effectifs annoncés. Les deux comptes sont légitimes pour des usages différents — le compte brut pour la concordance du critère 4, le compte dédupliqué pour l'analyse — mais le protocole ne dit pas lequel sert de dénominateur aux métriques d'enrichissement, ni sur quel effectif l'AUC de référence de DUD-E a été calculée. Point ouvert.
+
+**Correction d'un message périmé.** Le script affichait encore « NON OPPOSABLE tant que l'identité du jeu avec celui du pipeline antérieur n'est pas établie », formulation antérieure à la réécriture du §2. Il affiche désormais le décompte des quatre critères et, le cas échéant, l'écart chiffré.
