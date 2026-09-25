@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.4.0 |
+| Version | 0.9.0 |
 | Statut | **provisoire** — voir §13 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
-| Gel — version | 0.3.0 |
-| Gel — SHA-256 | `c50834197753a9d45649ee5a6ec07c0696037623cc234a44023ffaf6fc1a1549` |
+| Gel — version | 0.7.0 |
+| Gel — SHA-256 | `b6194ba4961d8d2c8d2a083bcf0be51d2372c73e4b969e0ffc82d023e4763bab` |
 
 ---
 
@@ -27,30 +27,64 @@ Toute modification du présent document ou du gel est datée dans `journal/decis
 
 ## 1. Question posée
 
-Le classement produit par le pipeline sépare-t-il les actifs des leurres mieux que le pipeline antérieur, sur AChE et sur la cruzaïne ?
+Le classement produit par le pipeline sépare-t-il les actifs des leurres mieux que le criblage DOCK 3.6 publié par DUD-E sur ses propres jeux, sur `aces` (acétylcholinestérase) et sur `casp3` (caspase-3) ?
 
-**Nature de la comparaison, assumée explicitement.** Les deux références (0,695 et 0,490) sont des constantes, pas des distributions. Les scores du pipeline antérieur ne sont pas disponibles ici et ne le seront pas : la règle d'étanchéité de `CLAUDE.md` interdit l'entrée de données d'un autre projet. Aucun test apparié n'est donc possible. On compare un intervalle de confiance à un nombre fixe. C'est structurellement plus faible qu'une comparaison appariée, et le protocole le consigne plutôt que de le masquer.
+**Nature de la comparaison, assumée explicitement.** Les deux références (0,8067 et 0,7194) sont des constantes, pas des distributions. Les scores individuels du criblage DUD-E ne sont pas disponibles : seules les valeurs agrégées sont publiées. Aucun test apparié n'est donc possible. On compare un intervalle de confiance à un nombre fixe. C'est structurellement plus faible qu'une comparaison appariée, et le protocole le consigne plutôt que de le masquer.
+
+**Ce point n'est pas réglé par le changement de référence.** Passer d'une référence héritée à une référence publiée rend le jeu identifiable ; cela ne rend pas la comparaison appariée. La faiblesse décrite ici subsiste intégralement.
+
+**Références héritées.** Les valeurs 0,695 (AChE) et 0,490 (cruzaïne), issues d'un pipeline antérieur distinct de ce projet, sont abandonnées comme critère. Elles sont conservées comme repères historiques : mentionnées au verdict, jamais opposées au résultat.
 
 ---
 
 ## 2. Statut des références externes
 
-**Règle générale.** Une référence externe n'est **opposable** — c'est-à-dire utilisable comme seuil de décision — que si le jeu d'actifs et de leurres ayant servi à la produire est identifié et identique à celui utilisé ici : même source, même version, mêmes empreintes SHA-256 des fichiers. À défaut, elle est **déclassée en repère historique** : mentionnée dans le verdict, jamais opposée au résultat.
+**Règle générale** *(assouplie le 2026-09-25 ; voir §13 point 1 et le journal)*. Une référence externe est **opposable** — c'est-à-dire utilisable comme seuil de décision — si et seulement si les quatre éléments suivants sont établis **et consignés au manifeste** :
 
-Motif : une AUC n'est comparable qu'à composition et ratio actifs/leurres comparables. Deux jeux différents sur la même protéine produisent des AUC qui ne se comparent pas, et l'écart entre eux peut excéder l'écart que l'on cherche à mesurer.
+1. **la source distribue elle-même le jeu qu'elle a criblé** ;
+2. **le programme et sa version sont nommés** ;
+3. **la métrique est définie sans ambiguïté** ;
+4. **les effectifs mesurés par comptage concordent avec ceux que la source annonce**.
 
-**Application aux deux cibles.** L'origine des deux chiffres est la même — un pipeline antérieur, distinct de ce projet, dont l'identité du jeu n'est pas garantie. La règle s'applique donc à `ache` comme à `cruzaine`. Les deux sont au statut `a_verifier`, `opposable: false`, jusqu'à vérification.
+À défaut, la référence est **déclassée en repère historique** : mentionnée dans le verdict, jamais opposée au résultat.
+
+**Écart d'effectif.** Tout écart entre les effectifs comptés et les effectifs annoncés est **déclaré, chiffré, et ramène la référence au statut `a_verifier`**. Il n'est jamais absorbé ni arrondi.
+
+**Conséquence de lecture — le seuil de tolérance est nul.** Si les effectifs comptés divergent de ceux annoncés par la source, la référence n'est pas opposable, **quelle que soit l'ampleur de l'écart**. Un écart de six actifs sur 453 n'est pas un arrondi : il signifie que le fichier téléchargé n'est pas celui que la source décrit, et rien n'indique lequel des deux a servi à produire la valeur de référence. L'écart est consigné au verdict plutôt qu'absorbé.
+
+Mise en œuvre : la concordance est testée par égalité exacte sur les actifs **et** sur les leurres. Aucun seuil, aucune marge relative, aucune tolérance paramétrable — il n'existe pas de réglage par lequel un écart pourrait être toléré.
+
+Motif de la règle : une AUC n'est comparable qu'à composition et ratio actifs/leurres comparables. Deux jeux différents sur la même protéine produisent des AUC qui ne se comparent pas, et l'écart entre eux peut excéder l'écart que l'on cherche à mesurer.
+
+**Pourquoi la règle antérieure a été remplacée.** Elle exigeait des empreintes SHA-256 concordantes. Aucune publication de criblage virtuel ne distribue les empreintes de ses jeux — DUD-E pas davantage. La règle rendait donc inopposable *toute* référence de la littérature, ce qui vidait le critère de réussite de son objet. La nouvelle formulation est plus exigeante sur ce qui est vérifiable — quatre éléments nommés, dont un comptage effectif — et cesse d'exiger ce qui ne l'est pour personne.
+
+**Unités.** Une `reference_auc` est une fraction dans [0, 1]. DUD-E publie des pourcentages : 80,67 se transcrit `0.8067`. `src/criblage/erreurs.py` refuse toute référence hors de cet intervalle et sort en code `CONFIGURATION`, jamais en 0. Le contrôle est appliqué au chargement du gel par tous les scripts.
+
+**Ce que la lecture de l'article établit.** L'article fondateur de DUD-E (Mysinger, Carchia, Irwin, Shoichet, *J. Med. Chem.* 2012) et les pages de cible permettent d'établir :
+
+- les colonnes `AUC` et `Log AUC` proviennent de criblages **DOCK 3.6 avec désolvatation de ligand SEV**, menés par les auteurs sur leurs propres jeux ;
+- `AUC` est l'AUC ROC exprimée en pourcentage — l'article définit le logAUC comme « complètement analogue à l'AUC, dans l'espace transformé » ;
+- `Log AUC` est le logAUC ajusté sur trois décades (borne 0,001), duquel est soustrait le logAUC de la courbe aléatoire (14,462 %), de sorte que le hasard vaut 0 % ;
+- la concordance est vérifiable : l'article annonce un logAUC moyen de 22,8 % sur les 102 cibles, et la moyenne des onze cibles que j'ai relevées vaut 22,4 %.
+
+**Ce que la lecture n'établit pas, et ne pourra pas établir.** DUD-E n'a jamais publié d'empreinte de ses fichiers. L'identité exacte entre le jeu criblé en 2012 et celui distribué aujourd'hui **n'est pas démontrable par empreinte**. Elle ne peut être étayée que par concordance de source, de programme, de métrique et d'effectifs.
+
+**Application des quatre critères aux deux cibles d'étalonnage.**
+
+| Critère | `aces` et `casp3` |
+|---|---|
+| 1 — la source distribue le jeu qu'elle a criblé | **satisfait** : DUD-E publie l'AUC sur la page de la cible dont il distribue `actives_final.ism` et `decoys_final.ism` |
+| 2 — programme et version nommés | **satisfait** : DOCK 3.6, désolvatation de ligand SEV |
+| 3 — métrique définie sans ambiguïté | **satisfait** : AUC ROC en pourcentage, le logAUC étant défini dans l'article comme son analogue en espace transformé |
+| 4 — effectifs concordants | **non instruit** : aucun comptage n'a été fait |
+
+Les deux références restent donc `a_verifier`, `opposable: false`, **au seul titre du critère 4**. Ce n'est plus un blocage de principe mais une vérification à exécuter : télécharger, compter, consigner au manifeste.
 
 **Procédure de vérification**, à exécuter avant le passage au statut `gele` :
 
-1. télécharger le jeu depuis les sources autorisées (DUD-E, LIT-PCBA) et remplir `data/reference/<cible>/MANIFESTE.json` ;
-2. confronter source, version, `n_actifs`, `n_leurres` et ratio à ce qui est documenté du pipeline antérieur ;
-3. inscrire la conclusion dans `journal/decisions.md` et basculer `statut` en `opposable` ou `repere_historique`.
-
-**Points ouverts, non tranchés à ce stade** — je ne les donne pas pour acquis :
-
-- AChE figure à ma connaissance dans DUD-E (cible `aces`), mais cela reste à confirmer par téléchargement effectif.
-- Je ne peux pas affirmer que la cruzaïne figure dans DUD-E ; LIT-PCBA ne la contient pas à ma connaissance. `scripts/00_acquerir_references.py` **sort en code retour non nul** si le jeu n'est pas localisable dans les sources déclarées, au lieu de substituer une autre source. Si le jeu provient d'ailleurs, il ne peut pas être identique à celui du pipeline antérieur sans preuve, et la référence 0,490 devient un repère historique.
+1. télécharger les jeux depuis DUD-E et remplir `data/reference/<cible>/MANIFESTE.json` ;
+2. y consigner les quatre critères, dont les effectifs comptés **et** les effectifs annoncés par la source, avec leur écart chiffré ;
+3. inscrire la conclusion dans `journal/decisions.md` et basculer `statut`.
 
 **Effet d'un déclassement.** Le verdict de la cible concernée devient `SANS_REFERENCE_OPPOSABLE`. La cible ne peut alors pas valoir REUSSITE au titre du critère externe, et le verdict global ne peut pas être REUSSITE. Le pipeline reste évalué — AUC, IC, lignes de base, contrôles de biais sont tous calculés et consignés — mais l'objectif de `CLAUDE.md` (« dépasser ces deux AUC ») n'est pas jugeable. Ce cas est un résultat, pas une panne.
 
@@ -59,9 +93,11 @@ Motif : une AUC n'est comparable qu'à composition et ratio actifs/leurres compa
 ## 3. Métriques
 
 - **Primaire : AUC ROC.** Imposée par la forme des références. Une seule métrique décide du verdict.
-- **Secondaires, consignées sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), logAUC (borne 0,1 %), AUC pondérée par grappe.
+- **Secondaires, consignées sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), **logAUC**, AUC pondérée par grappe.
 
 Les secondaires mesurent l'enrichissement précoce, qui est ce qui compte en usage réel. La hiérarchie est figée ici précisément pour interdire de promouvoir après coup la métrique la plus favorable. `promotion_metrique_secondaire_interdite: true`.
+
+**Sur le logAUC.** Il est calculé selon la définition de DUD-E : logAUC ajusté sur trois décades, borne 0,001, duquel est soustrait le logAUC de la courbe aléatoire (14,462 %), de sorte que **le hasard vaut 0 %**. Cette convention est retenue pour que nos valeurs soient lisibles à côté de celles que DUD-E publie — 24,73 pour `aces`, 16,05 pour `casp3`, moyenne 22,8 sur les 102 cibles. **Aucun pouvoir décisionnel** : le logAUC est consigné au verdict, il n'entre ni dans REUSSITE ni dans ECHEC, et il ne peut pas être promu après coup.
 
 ---
 
@@ -106,7 +142,11 @@ Pour chaque cible d'étalonnage :
 
 **Verdict global : REUSSITE si et seulement si les deux cibles sont en REUSSITE.** Test intersection-union : l'exigence de conjonction contrôle déjà le risque de première espèce. Aucune correction de multiplicité n'est appliquée, et aucune ne sera ajoutée a posteriori.
 
-**Condition de lecture sur la cruzaïne, non bloquante.** La référence 0,490 est sous le niveau du hasard. La dépasser n'établit pas la valeur du pipeline, seulement qu'il fait mieux qu'un prédécesseur défaillant sur cette cible. Le verdict consigne donc séparément si la borne inférieure de l'IC 95 % dépasse 0,5. Si elle ne le dépasse pas, le verdict écrit en toutes lettres que le pipeline n'est pas distinguable du hasard sur cette cible, quelle que soit la comparaison au prédécesseur. Cette condition **n'entre pas** dans REUSSITE/ECHEC : une référence au niveau du hasard ne fait pas un critère de réussite.
+**Condition de lecture sur les propriétés, non bloquante.** Elle remplace la clause « > 0,5 » de la cruzaïne, devenue sans objet : les deux références sont désormais largement au-dessus du hasard.
+
+Le verdict consigne, pour chaque cible, **l'écart entre l'AUC du pipeline et celle de la ligne de base « propriétés seules »** (§8). Si cet écart est inférieur à 0,05, le verdict écrit en toutes lettres que l'avantage du pipeline sur un simple tri physicochimique est faible, et qu'une REUSSITE éventuelle ne peut pas être attribuée à l'amarrage.
+
+Motif, particulièrement aigu sur `casp3` : la poche S1 de la caspase-3 reconnaît un aspartate, ses actifs sont donc acides et souvent peptidomimétiques. Un enrichissement obtenu par tri physicochimique franchirait la barre sans rien démontrer — une REUSSITE par biais de propriétés, c'est-à-dire un faux succès pré-enregistré. La condition **n'entre pas** dans REUSSITE/ECHEC, mais elle se lit au même rang que le verdict.
 
 ---
 
@@ -122,6 +162,8 @@ Calculées sur les mêmes jeux, avec les mêmes IC, **avant** de regarder le ré
 | Propriétés seules (masse, logP, charge nette, donneurs, accepteurs → régression logistique en validation croisée) | le classement n'est-il qu'un tri physicochimique |
 
 La dernière est la plus importante et la plus souvent omise. Les leurres DUD-E sont construits pour ressembler aux actifs en propriétés et différer en topologie ; un enrichissement élevé conjoint à une ligne de base « propriétés seules » élevée signale un biais du jeu, pas une performance du pipeline.
+
+**Elle a cessé d'être seulement diagnostique.** Depuis l'adoption de `casp3` comme cible d'étalonnage, la ligne « propriétés seules » alimente la condition de lecture du §7. Elle n'est plus une information de contexte parmi d'autres : elle conditionne la manière dont une REUSSITE doit être lue.
 
 **Reproductibilité de l'amarrage.** Cinq réexécutions de l'étape 4 à graines distinctes, par cible. L'écart-type de l'AUC entre réexécutions est consigné. S'il dépasse la demi-largeur de l'IC bootstrap, l'exhaustivité de Vina est insuffisante et doit être relevée — décision prise sur ce critère chiffré, pas à l'œil.
 
@@ -142,19 +184,28 @@ Consignés systématiquement comme contexte de lecture de l'AUC, sans effet sur 
 C'est la partie du protocole la plus facile à contourner sans s'en apercevoir, donc la plus explicitement contrainte.
 
 1. **Tout réglage de paramètre se fait sur la seule cible de développement.** Boîte d'amarrage, seuils de filtrage, exhaustivité, choix et poids des fonctions de rescoring, règle de consensus : tout cela se règle sur la cible de développement et sur elle seule.
-2. **AChE et la cruzaïne ne sont calculées qu'une fois les paramètres des étapes 1 à 6 figés et empreintés** (SHA-256 de la configuration et du code consignés avant le passage).
+2. **`aces` et `casp3` ne sont calculées qu'une fois les paramètres des étapes 1 à 6 figés et empreintés** (SHA-256 de la configuration et du code consignés avant le passage).
 3. **Un passage par cible d'étalonnage est prévu.**
-4. **Tout nouveau passage sur AChE ou la cruzaïne après modification d'un paramètre est consigné comme tel** : ligne au registre `journal/evaluations.md` (date, cible, SHA-256 de la config, du code et du gel, motif), et `post_hoc: true` dans `verdict.json`.
+4. **Tout nouveau passage sur `aces` ou `casp3` après modification d'un paramètre est consigné comme tel** : ligne au registre `journal/evaluations.md` (date, cible, SHA-256 de la config, du code et du gel, motif), et `post_hoc: true` dans `verdict.json`.
 5. **Un résultat post-hoc ne peut pas valoir verdict de réussite.** Il est conservé et publié, étiqueté.
 6. `scripts/07_valider.py` refuse de s'exécuter (code retour non nul) si la configuration a changé depuis le passage précédent sans entrée de registre correspondante.
 
-**Cible de développement : ESR1, récepteur des œstrogènes α, mode antagoniste** (`esr1_ant` dans le gel). Choix arrêté le 2026-09-24.
+**Cible de développement : ESR1, récepteur des œstrogènes α** (`esr1` dans le gel). Choix arrêté le 2026-09-24, renommée le 2026-09-25 pour porter le code DUD-E — la source ne séparant pas agoniste et antagoniste, le suffixe `_ant` suggérait une distinction qu'elle ne fait pas.
 
-Motif : seule candidate examinée à figurer dans DUD-E **et** dans LIT-PCBA, ce qui permet de régler les paramètres en voyant la même cible sous deux philosophies opposées de construction des leurres — appariement par propriétés chez DUD-E, actifs et inactifs expérimentaux à ratio réaliste chez LIT-PCBA. Un réglage qui tient dans les deux régimes est moins susceptible d'être un artefact d'un mode de construction des leurres. S'y ajoutent une poche bien délimitée et des structures à haute résolution.
+**Ce que le choix établit réellement.** ESR1 offre un jeu DUD-E de bonne taille — `esr1`, PDB 1sj0 — sur une poche hydrophobe enfouie et bien délimitée, avec des structures à haute résolution.
 
-À vérifier avant le statut `gele`, au même titre que les jeux d'étalonnage : la disponibilité effective d'ESR1 dans les deux sources et le code PDB de référence n'ont pas été confirmés par téléchargement à la date du choix.
+*Effectifs annoncés par DUD-E, non vérifiés.* La page de la cible publie quatre nombres sous les en-têtes `Raw` 1 297, `Clustered` 383, `Exp.` 136, `Decoys` 20 685. **La page ne définit aucune de ces colonnes.** Le nombre d'actifs du fichier `actives_final.ism`, qui est le seul qui compte pour ce protocole, n'est aucun des quatre tant qu'il n'a pas été établi par comptage et empreinte SHA-256. Les mêmes en-têtes pour `aces` donnent 1 581 / 453 / 487 / 26 250. C'est une cible de réglage confortable, et elle appartient à une famille distincte de celle des cibles d'étalonnage. Cela suffit au rôle qu'on lui demande : régler des paramètres ailleurs que sur les cibles jugées.
 
-Critères ayant servi au choix : actifs et leurres disponibles dans DUD-E ou LIT-PCBA, structure expérimentale de bonne résolution, site de liaison bien défini, difficulté intermédiaire — et, ajouté ici, **famille structurale distincte de celles des deux cibles d'étalonnage** (ni protéase à cystéine comme la cruzaïne, ni hydrolase à sérine comme AChE), pour que le réglage ne soit pas de fait un réglage sur un proche voisin des cibles d'évaluation.
+**Ce que le choix n'établit pas.** La justification initiale — « la même cible sous deux philosophies opposées de construction des leurres » — était trop forte et est retirée. Deux raisons :
+
+1. **DUD-E ne sépare pas agoniste et antagoniste.** `esr1` est une cible unique, quand LIT-PCBA distingue `ESR_ago` (13 actifs) de `ESR_antago` (88 actifs / 3 820 inactifs). Les deux jeux ne portent donc pas sur le même ensemble d'actifs, et un réglage qui tiendrait dans les deux ne démontrerait pas ce que j'avançais : la différence observée mélangerait l'effet du mode de construction des leurres et celui du changement de définition des actifs. Les deux facteurs ne sont pas séparables ici.
+2. **LIT-PCBA est indisponible.** Au 25/09/2026, les deux archives publiées par le site (`full_data.tgz`, `AVE_unbiased.tgz`) répondent 404, et LIT-PCBA n'offre aucun téléchargement par cible — seulement ces archives globales. Le versant LIT-PCBA du raisonnement est donc, en pratique, hors d'atteinte.
+
+Le choix d'ESR1 reste valable sur son versant DUD-E seul. Il est simplement moins argumenté qu'annoncé, et cette réduction est consignée plutôt que compensée par un autre argument.
+
+**À vérifier avant le statut `gele`** : l'identité et les effectifs réels du jeu `esr1` par téléchargement et empreinte SHA-256. Les chiffres ci-dessus sont lus sur la page de DUD-E — ce sont des déclarations, pas des mesures.
+
+Critères ayant servi au choix : actifs et leurres disponibles dans DUD-E ou LIT-PCBA, structure expérimentale de bonne résolution, site de liaison bien défini, difficulté intermédiaire — et, ajouté ici, **famille structurale distincte de celles des deux cibles d'étalonnage** (ni protéase à cystéine comme `casp3`, ni hydrolase à sérine comme `aces`), pour que le réglage ne soit pas de fait un réglage sur un proche voisin des cibles d'évaluation.
 
 Ce critère a une contrepartie qui doit être lue avec lui : écarter la proximité de famille crée un écart de famille entre la cible de réglage et les cibles jugées, et cet écart n'est pas résolu par le protocole. Voir §12.6, où il est consigné comme limite déclarée.
 
@@ -189,21 +240,43 @@ Un verdict ECHEC est livré et versionné au même titre qu'une réussite.
 
 Inscrites ici pour être lues avec le résultat, pas découvertes après.
 
-1. **Comparaison non appariée à une constante** (§1). L'écart mesuré dépend de l'identité du jeu, que la règle du §2 cherche à garantir sans pouvoir la prouver au-delà des empreintes.
-2. **Identité des jeux du pipeline antérieur non garantie.** C'est la limite principale. Si elle ne peut pas être levée, les deux références deviennent des repères historiques et le critère de réussite de `CLAUDE.md` n'est pas jugeable en l'état — le pipeline devra alors être évalué sur ses lignes de base et ses contrôles de biais, et le critère contractuel réécrit avec l'utilisateur.
-3. **Référence cruzaïne sous le hasard** (§7). Dépasser 0,490 est une barre basse ; le protocole le dit dans le verdict plutôt que de le laisser lire comme un succès.
-4. **Biais connus de construction des leurres.** Les leurres DUD-E sont appariés en propriétés et dissemblables en topologie, ce qui gonfle les performances apparentes des méthodes sensibles à la topologie. Les contrôles du §9 et la ligne de base « propriétés seules » l'objectivent, ils ne le corrigent pas.
-5. **Une seule cible de développement** limite la généralité des paramètres retenus : rien ne garantit qu'ils transfèrent à AChE et à la cruzaïne. C'est le prix de l'absence de réglage sur les cibles d'évaluation, et c'est le bon prix à payer.
-6. **Écart de famille structurale entre la cible de développement et les cibles d'étalonnage.** ESR1 est un récepteur nucléaire dont le site est une poche hydrophobe enfouie, fermée, sans partenaire catalytique. AChE et la cruzaïne sont des hydrolases à site catalytique : site ouvert ou en gorge, résidus catalytiques définis, reconnaissance gouvernée en partie par des interactions polaires orientées et par l'état de protonation de ces résidus. Les paramètres qui optimisent le criblage sur ESR1 — dimensions et centrage de la boîte, exhaustivité, pondération relative des termes hydrophobes et des liaisons hydrogène dans le rescoring, seuils de filtrage amont — n'ont **aucune raison mécanique** de rester optimaux sur une hydrolase. Le critère de famille distincte posé au §10 écarte le réglage sur un proche voisin des cibles d'évaluation ; il ne garantit pas le transfert, et le fait même d'écarter la proximité crée cet écart. **C'est une limite du protocole, pas un point réglé.** Conséquence de lecture : un ECHEC sur AChE ou sur la cruzaïne ne permet pas de distinguer un pipeline sans valeur d'un pipeline dont les paramètres, réglés hors famille, sont simplement mal transposés. Le protocole n'arbitre pas entre ces deux explications et ne doit pas être lu comme le faisant.
-7. **Le bootstrap ne couvre pas l'incertitude de préparation** (protonation, choix du site, conformère de référence). Ces choix sont figés et empreintés, non échantillonnés.
+1. **Comparaison non appariée à une constante** (§1). Les valeurs publiées par DUD-E sont des agrégats ; les scores individuels du criblage DOCK 3.6 ne sont pas distribués. Le changement de référence n'a rien réglé ici : il a rendu le jeu identifiable, pas la comparaison appariée.
+
+2. **La règle d'opposabilité établit une concordance, pas une identité.** C'est la limite principale.
+
+   Les quatre critères du §2 sont vérifiables et ils sont vérifiés. Ils n'établissent pas pour autant que **le fichier distribué aujourd'hui est celui qui a été criblé à l'époque**. DUD-E n'a jamais publié d'empreinte de ses jeux, et aucune publication de criblage virtuel ne le fait ; rien ne permet donc d'exclure qu'un jeu ait été corrigé, complété ou regénéré entre la publication de 2012 et le téléchargement d'aujourd'hui. Le critère 4 — concordance des effectifs — rend une substitution massive improbable, il ne l'exclut pas, et il ne dit rien d'un remplacement à effectif constant.
+
+   **Ce résidu est déclaré, non levé.** Aucune procédure du protocole ne le réduit, et aucune n'est prévue pour cela. Une REUSSITE comme un ECHEC se lisent sous cette réserve : la comparaison porte sur un jeu concordant avec celui de la publication, non sur un jeu prouvé identique.
+
+3. **Le dispositif est entièrement intérieur à DUD-E.** Les deux cibles d'étalonnage (`aces`, `casp3`), leurs leurres, la barre de référence à franchir et le seul versant accessible de la cible de développement (`esr1`) proviennent tous de la même source. LIT-PCBA, qui aurait fourni une exposition indépendante, est inaccessible depuis le 25/09/2026 et ne figure plus au dispositif que nominalement.
+
+   Conséquences. Une particularité systématique de la construction des jeux DUD-E affecte les deux côtés de la comparaison — ce qui en annule une partie, mais enferme la validation dans les hypothèses d'un unique benchmark. Ce que le protocole mesurera n'est pas « le pipeline est bon », mais « le pipeline se comporte bien sur DUD-E, jugé à l'aune de DUD-E ». Une REUSSITE ne serait pas transposable hors de ce cadre sans validation sur une source indépendante, qui n'est pas prévue.
+
+   **Cette limite n'est pas compensée.** Aucun contrôle du §9, aucune ligne de base du §8 ne la corrige : ils s'exercent tous à l'intérieur du même jeu. Elle est déclarée, et c'est tout ce que le protocole en fait.
+
+4. **Biais connus de construction des leurres.** Les leurres DUD-E sont appariés en propriétés et dissemblables en topologie, ce qui gonfle les performances apparentes des méthodes sensibles à la topologie. Les contrôles du §9 et la ligne de base « propriétés seules » l'objectivent, ils ne le corrigent pas. Le point 3 ci-dessus en aggrave la portée : le biais est désormais présent des deux côtés de la comparaison.
+
+5. **Une seule cible de développement** limite la généralité des paramètres retenus : rien ne garantit qu'ils transfèrent à `aces` et à `casp3`. C'est le prix de l'absence de réglage sur les cibles d'évaluation, et c'est le bon prix à payer.
+
+6. **Écart de famille structurale entre la cible de développement et les cibles d'étalonnage.** ESR1 est un récepteur nucléaire dont le site est une poche hydrophobe enfouie, fermée, sans partenaire catalytique. `aces` et `casp3` sont des hydrolases à site catalytique : site ouvert ou en gorge, résidus catalytiques définis, reconnaissance gouvernée en partie par des interactions polaires orientées et par l'état de protonation de ces résidus. Les paramètres qui optimisent le criblage sur ESR1 — dimensions et centrage de la boîte, exhaustivité, pondération relative des termes hydrophobes et des liaisons hydrogène dans le rescoring, seuils de filtrage amont — n'ont **aucune raison mécanique** de rester optimaux sur une hydrolase. Le critère de famille distincte posé au §10 écarte le réglage sur un proche voisin des cibles d'évaluation ; il ne garantit pas le transfert, et le fait même d'écarter la proximité crée cet écart. **C'est une limite du protocole, pas un point réglé.** Conséquence de lecture : un ECHEC sur `aces` ou sur `casp3` ne permet pas de distinguer un pipeline sans valeur d'un pipeline dont les paramètres, réglés hors famille, sont simplement mal transposés. Le protocole n'arbitre pas entre ces deux explications et ne doit pas être lu comme le faisant.
+
+   L'adoption de `casp3` atténue cet écart sans le supprimer : elle restaure la protéase à cystéine que la cruzaïne apportait, mais la cible de réglage reste un récepteur nucléaire face à deux hydrolases.
+
+7. **Le bootstrap ne couvre pas l'incertitude de préparation** (protonation, choix du site, conformère de référence). Ces choix sont figés et empreintés, non échantillonnés. Cette limite passe au premier plan avec le changement de référence : la comparaison oppose désormais notre préparation d'`aces` et de `casp3` à celle des auteurs de DUD-E sur les mêmes protéines. L'écart de préparation devient une source de différence de premier ordre, et il n'est pas mesuré.
+
+8. **La barre est haute et l'ECHEC est l'issue la plus probable** (§7). Voir l'estimation portée au journal le 2026-09-25 : franchir les références demande une AUC ponctuelle de l'ordre de 0,83 sur `aces` et 0,76 sur `casp3`, quand un pipeline Vina se situe habituellement autour de 0,55-0,60 sur DUD-E. Cette limite est inscrite **avant** les calculs pour qu'un ECHEC ne puisse pas être relu après coup comme une surprise, ni une REUSSITE comme une confirmation d'un critère facile.
 
 ---
 
 ## 13. Points en attente avant passage au statut `gele`
 
-1. ~~Choix de la cible de développement (§10)~~ — **levé le 2026-09-24** : ESR1 antagoniste.
-2. Vérification d'identité du jeu AChE (§2) — téléchargement et manifeste.
-3. Vérification d'existence et d'identité du jeu cruzaïne (§2) — téléchargement et manifeste ; déclassement en repère historique si l'identité n'est pas établie.
-4. Vérification de disponibilité du jeu ESR1 antagoniste dans DUD-E et LIT-PCBA, et du code PDB de référence (§10).
+1. Vérification du **critère 4** sur `aces` (§2) — téléchargement, comptage, écart chiffré, manifeste.
+2. Vérification du **critère 4** sur `casp3` (§2) — idem.
+3. Vérification des effectifs du jeu `esr1` et du code PDB de référence (§10).
+4. Régénération de `config/sources_reference.json`, qui nomme encore les cibles abandonnées.
 
-Tant que les points 2 à 4 ne sont pas levés, `statut` reste `provisoire` et aucun passage sur cible d'étalonnage n'est autorisé par le code.
+~~Critère d'opposabilité d'une référence de la littérature~~ — tranché le 2026-09-25 : règle assouplie à quatre critères vérifiables (§2), résidu déclaré au §12.2.
+~~Choix de la cible de développement~~ — levé le 2026-09-24 : ESR1.
+~~Existence d'un jeu cruzaïne~~ — tranché le 2026-09-25 : absent des sources autorisées, cible remplacée par `casp3`.
+
+Tant que les points 1 à 4 ne sont pas levés, `statut` reste `provisoire` et aucun passage sur cible d'étalonnage n'est autorisé par le code.

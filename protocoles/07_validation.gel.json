@@ -1,14 +1,13 @@
 {
   "schema": "criblage/gel-validation/1",
-  "version": "0.3.0",
+  "version": "0.7.0",
   "statut": "provisoire",
   "date_redaction": "2026-09-24",
   "commentaire_statut": "Tant que statut != 'gele', scripts/07_valider.py refuse de s'executer sur une cible d'etalonnage (code retour non nul). Passage a 'gele' conditionne aux points listes dans 'en_attente'.",
   "en_attente": [
-    "references.ache.statut : verification d'identite du jeu non faite",
-    "references.cruzaine.statut : verification d'identite du jeu non faite, existence du jeu dans les sources declarees non etablie"
+    "cibles.aces et cibles.casp3, critere 4 : effectifs non etablis par comptage. Criteres 1 a 3 satisfaits.",
+    "config/sources_reference.json : nomme encore les anciennes cibles, non regenere."
   ],
-
   "metrique_primaire": "auc_roc",
   "metriques_secondaires": [
     "ef_0.5pct",
@@ -20,49 +19,90 @@
     "auc_ponderee_par_grappe"
   ],
   "promotion_metrique_secondaire_interdite": true,
-
   "references_externes": {
-    "regle": "Une reference externe n'est opposable que si le jeu d'actifs et de leurres ayant servi a la produire est identifie et identique (meme source, meme version, memes empreintes SHA-256) a celui utilise ici. A defaut, elle est declassee en repere historique : mentionnee dans le verdict, jamais utilisee comme seuil de decision.",
-    "statuts_possibles": ["a_verifier", "opposable", "repere_historique"],
-    "effet_repere_historique": "opposable=false ; le verdict de la cible concernee devient 'SANS_REFERENCE_OPPOSABLE' et ne peut pas valoir REUSSITE au titre du critere externe."
-  },
-
-  "cibles": {
-    "ache": {
-      "nom": "acetylcholinesterase",
-      "reference_auc": 0.695,
-      "origine_reference": "pipeline anterieur, distinct de ce projet",
-      "statut": "a_verifier",
-      "opposable": false,
-      "condition_plancher_hasard": null
+    "regle": "Une reference externe est opposable si et seulement si les quatre elements suivants sont etablis et consignes au manifeste. A defaut, elle est declassee en repere historique : mentionnee dans le verdict, jamais utilisee comme seuil de decision.",
+    "statuts_possibles": [
+      "a_verifier",
+      "opposable",
+      "repere_historique"
+    ],
+    "effet_repere_historique": "opposable=false ; le verdict de la cible concernee devient 'SANS_REFERENCE_OPPOSABLE' et ne peut pas valoir REUSSITE au titre du critere externe.",
+    "intervalle_admis": [
+      0.0,
+      1.0
+    ],
+    "regle_intervalle": "Toute reference_auc est une fraction dans [0, 1]. DUD-E publie des pourcentages : 80,67 se transcrit 0.8067. Une reference hors de [0, 1] est une erreur de configuration et sort en code CONFIGURATION, jamais en 0.",
+    "criteres_opposabilite": {
+      "1_source_distribue_son_jeu": "La source distribue elle-meme le jeu qu'elle a crible.",
+      "2_programme_nomme": "Le programme et sa version sont nommes.",
+      "3_metrique_definie": "La metrique est definie sans ambiguite.",
+      "4_effectifs_concordants": "Les effectifs mesures par comptage concordent avec ceux annonces par la source."
     },
-    "cruzaine": {
-      "nom": "cruzaine",
-      "reference_auc": 0.490,
-      "origine_reference": "pipeline anterieur, distinct de ce projet",
+    "regle_ecart_effectifs": "Tout ecart d'effectif est declare, chiffre, et ramene la reference au statut 'a_verifier'. Le seuil de tolerance est NUL : la concordance est testee par egalite exacte sur les actifs et sur les leurres. Un ecart de six actifs sur 453 n'est pas un arrondi ; il signifie que le fichier telecharge n'est pas celui que la source decrit, et rien n'indique lequel des deux a servi a produire la valeur de reference. L'ecart est consigne au verdict, jamais absorbe.",
+    "ce_que_la_regle_n_etablit_pas": "Elle ne prouve pas que le fichier distribue aujourd'hui est celui qui a ete crible a l'epoque. Elle etablit une concordance, pas une identite. Le residu est declare, non leve. Voir 07_validation.md §12.2.",
+    "tolerance_ecart_effectifs": 0
+  },
+  "cibles": {
+    "aces": {
+      "nom": "acetylcholinesterase",
+      "code_dude": "aces",
+      "pdb": "1e66",
+      "famille": "hydrolase a serine, repli alpha/beta-hydrolase, site en gorge",
+      "reference_auc": 0.8067,
+      "reference_auc_publiee_pourcentage": 80.67,
+      "origine_reference": "DUD-E, page de cible. Criblage DOCK 3.6 avec desolvatation SEV (Mysinger et al., J. Med. Chem. 2012). Metrique : AUC ROC en pourcentage.",
       "statut": "a_verifier",
       "opposable": false,
-      "condition_plancher_hasard": {
-        "seuil": 0.5,
-        "comparaison": "borne_inferieure_ic95 > seuil",
-        "bloquant": false,
-        "motif": "Une reference au niveau du hasard ne fait pas un critere de reussite. Condition consignee dans le verdict, sans effet sur REUSSITE/ECHEC."
-      }
+      "condition_lecture_proprietes": true,
+      "criteres_opposabilite": {
+        "1_source_distribue_son_jeu": true,
+        "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV",
+        "3_metrique_definie": "AUC ROC en pourcentage (Mysinger et al. 2012)",
+        "4_effectifs_concordants": null
+      },
+      "motif_a_verifier": "Critere 4 non instruit : effectifs non etablis par comptage."
+    },
+    "casp3": {
+      "nom": "caspase-3",
+      "code_dude": "casp3",
+      "pdb": "2cnk",
+      "famille": "protease a cysteine, dyade Cys-His, poche S1 reconnaissant un aspartate",
+      "reference_auc": 0.7194,
+      "reference_auc_publiee_pourcentage": 71.94,
+      "origine_reference": "DUD-E, page de cible. Criblage DOCK 3.6 avec desolvatation SEV (Mysinger et al., J. Med. Chem. 2012). Metrique : AUC ROC en pourcentage.",
+      "statut": "a_verifier",
+      "opposable": false,
+      "condition_lecture_proprietes": true,
+      "motif_choix": "Remplace la cruzaine, absente de DUD-E et de LIT-PCBA. Conserve une protease a cysteine et le contrepoint structural a la poche fermee d'ESR1.",
+      "criteres_opposabilite": {
+        "1_source_distribue_son_jeu": true,
+        "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV",
+        "3_metrique_definie": "AUC ROC en pourcentage (Mysinger et al. 2012)",
+        "4_effectifs_concordants": null
+      },
+      "motif_a_verifier": "Critere 4 non instruit : effectifs non etablis par comptage."
     }
   },
-
   "jeux": {
-    "sources_autorisees": ["DUD-E", "LIT-PCBA"],
+    "sources_autorisees": [
+      "DUD-E",
+      "LIT-PCBA"
+    ],
     "manifeste_obligatoire": "data/reference/<cible>/MANIFESTE.json",
     "champs_manifeste": [
-      "source", "version", "url", "date_telechargement",
-      "sha256_actifs", "sha256_leurres",
-      "n_actifs", "n_leurres", "ratio"
+      "source",
+      "version",
+      "url",
+      "date_telechargement",
+      "sha256_actifs",
+      "sha256_leurres",
+      "n_actifs",
+      "n_leurres",
+      "ratio"
     ],
     "echec_si_source_introuvable": true,
     "substitution_silencieuse_interdite": true
   },
-
   "traitement": {
     "unite_analyse": "molecule_parente",
     "cle_identite": "inchikey_sans_couche_stereo",
@@ -74,10 +114,12 @@
     "ex_aequo": "rang_moyen",
     "estimateur_auc": "mann_whitney_u"
   },
-
   "incertitude": {
     "methode": "bootstrap_stratifie",
-    "stratification": ["actifs", "leurres"],
+    "stratification": [
+      "actifs",
+      "leurres"
+    ],
     "effectifs": "conserves",
     "n_replicats": 10000,
     "niveau_ic": 0.95,
@@ -87,7 +129,6 @@
     "regle_desaccord": "retenir_la_borne_basse_la_plus_basse_et_signaler",
     "portee": "variabilite d'echantillonnage du jeu uniquement ; la variabilite stochastique de l'amarrage est mesuree separement et ne s'y confond pas"
   },
-
   "regle_decision": {
     "par_cible": "REUSSITE si reference opposable ET borne_inferieure_ic95(auc) > reference_auc ; ECHEC sinon ; SANS_REFERENCE_OPPOSABLE si opposable=false",
     "auc_ponctuelle_insuffisante": true,
@@ -97,72 +138,168 @@
     "motif_absence_correction": "L'exigence de conjonction controle deja le risque de premiere espece. Aucune correction ne sera ajoutee a posteriori.",
     "unilateral": true
   },
-
   "lignes_base": [
-    {"id": "hasard", "description": "AUC = 0.5 analytique", "obligatoire": true},
-    {"id": "vina_brut", "description": "score Vina seul, sans rescoring ni consensus", "obligatoire": true},
-    {"id": "similarite_2d", "description": "Tanimoto ECFP4 max contre le ligand co-cristallise", "obligatoire": true},
-    {"id": "proprietes_seules", "description": "regression logistique sur masse, logP, charge nette, donneurs, accepteurs, en validation croisee", "obligatoire": true, "motif": "Un enrichissement eleve conjoint a une ligne de base 'proprietes seules' elevee signale un biais du jeu, pas une performance du pipeline."}
+    {
+      "id": "hasard",
+      "description": "AUC = 0.5 analytique",
+      "obligatoire": true
+    },
+    {
+      "id": "vina_brut",
+      "description": "score Vina seul, sans rescoring ni consensus",
+      "obligatoire": true
+    },
+    {
+      "id": "similarite_2d",
+      "description": "Tanimoto ECFP4 max contre le ligand co-cristallise",
+      "obligatoire": true
+    },
+    {
+      "id": "proprietes_seules",
+      "description": "regression logistique sur masse, logP, charge nette, donneurs, accepteurs, en validation croisee",
+      "obligatoire": true,
+      "motif": "Un enrichissement eleve conjoint a une ligne de base 'proprietes seules' elevee signale un biais du jeu, pas une performance du pipeline."
+    }
   ],
   "lignes_base_calculees_avant_pipeline_complet": true,
-
   "reproductibilite_amarrage": {
     "n_reexecutions": 5,
     "graines": "distinctes, consignees",
     "mesure": "ecart_type_auc_entre_reexecutions",
     "regle": "si ecart_type > demi_largeur_ic_bootstrap, l'exhaustivite de Vina est insuffisante et doit etre relevee"
   },
-
   "controles_biais": {
     "asymetrie_chimique": "similarite intra-classe vs inter-classe (type AVE / DOE)",
     "redondance_actifs": "regroupement Tanimoto ECFP4 >= 0.7 ; nombre de grappes rapporte a cote du nombre d'actifs",
     "auc_ponderee_par_grappe": "obligatoire, en metrique secondaire"
   },
-
   "discipline_evaluation": {
-    "cible_developpement": "esr1_ant",
+    "cible_developpement": "esr1",
     "cible_developpement_statut": "choisi",
     "cible_developpement_date_choix": "2026-09-24",
     "cible_developpement_nom": "ESR1, recepteur des oestrogenes alpha, mode antagoniste",
-    "cible_developpement_sources": ["DUD-E", "LIT-PCBA"],
+    "cible_developpement_sources": [
+      "DUD-E",
+      "LIT-PCBA"
+    ],
     "cible_developpement_motif": "Seule candidate presente dans les deux jeux : permet de regler les parametres sous deux philosophies opposees de construction des leurres (appariement par proprietes chez DUD-E, actifs et inactifs experimentaux a ratio realiste chez LIT-PCBA). Poche bien delimitee, structures a haute resolution, famille distincte des deux cibles d'etalonnage.",
     "cible_developpement_a_verifier": "disponibilite effective dans DUD-E et LIT-PCBA, et code PDB de reference, non confirmes par telechargement a la date du choix",
     "cible_developpement_limite_declaree": "07_validation.md §12.6 : ecart de famille structurale avec les cibles d'etalonnage (recepteur nucleaire a poche enfouie contre hydrolases a site catalytique). Le transfert des parametres n'est pas garanti. Limite declaree, non resolue.",
     "reglage_parametres_hors_cible_developpement_interdit": true,
-    "cibles_etalonnage_reservees": ["ache", "cruzaine"],
+    "cibles_etalonnage_reservees": [
+      "aces",
+      "casp3"
+    ],
     "condition_execution_etalonnage": "parametres des etapes 1 a 6 figes et empreintes (SHA-256 consigne) avant tout passage",
     "n_passages_prevus": 1,
     "registre": "journal/evaluations.md",
-    "champs_registre": ["date", "cible", "sha256_config", "sha256_code", "sha256_gel", "motif"],
+    "champs_registre": [
+      "date",
+      "cible",
+      "sha256_config",
+      "sha256_code",
+      "sha256_gel",
+      "motif"
+    ],
     "refus_si_config_modifiee_sans_justification": true,
     "etiquetage_post_hoc": "tout passage posterieur a une modification de parametre ou du protocole est ecrit avec post_hoc=true dans verdict.json",
-    "post_hoc_ne_vaut_pas_reussite": true
+    "post_hoc_ne_vaut_pas_reussite": true,
+    "cible_developpement_renommee": "Renommee 'esr1_ant' -> 'esr1' le 2026-09-25. Motif : toutes les cibles portent desormais le code DUD-E de la source. DUD-E ne separe pas agoniste et antagoniste : son code est 'esr1'. Le suffixe '_ant' suggerait une distinction que la source ne fait pas."
   },
-
   "sorties": {
     "fichier": "resultats/<cible>/<horodatage>-<sha-config>/verdict.json",
     "champs": [
-      "auc", "ic95_bas", "ic95_haut", "reference_auc", "reference_opposable",
-      "verdict", "condition_plancher_hasard", "metriques_secondaires",
-      "lignes_base", "controles_biais", "taux_echec_amarrage_par_classe",
-      "ecart_type_auc_reexecutions", "graine", "sha256_code", "sha256_config",
-      "sha256_gel", "versions_logiciels", "post_hoc"
+      "auc",
+      "ic95_bas",
+      "ic95_haut",
+      "reference_auc",
+      "reference_opposable",
+      "verdict",
+      "condition_plancher_hasard",
+      "metriques_secondaires",
+      "lignes_base",
+      "controles_biais",
+      "taux_echec_amarrage_par_classe",
+      "ecart_type_auc_reexecutions",
+      "graine",
+      "sha256_code",
+      "sha256_config",
+      "sha256_gel",
+      "versions_logiciels",
+      "post_hoc",
+      "ecart_effectifs_reference",
+      "criteres_opposabilite"
     ]
   },
-
   "codes_retour": {
     "convention": "0 = le script a CONCLU, quel que soit le sens de la conclusion (REUSSITE, ECHEC, SANS_REFERENCE_OPPOSABLE, verdict negatif). Tout code non nul = le script N'A PAS PU CONCLURE. Un echec silencieux est un bug : aucun script ne sort en 0 sans avoir ecrit sa conclusion.",
     "codes": {
-      "0": {"nom": "CONCLU", "sens": "conclusion rendue et ecrite"},
-      "1": {"nom": "ERREUR_INATTENDUE", "sens": "exception non prevue ; l'etat du resultat est indetermine"},
-      "2": {"nom": "CONFIGURATION", "sens": "configuration ou gel absent, illisible, ou incoherent avec le protocole"},
-      "3": {"nom": "DONNEE_INTROUVABLE", "sens": "jeu, structure ou fichier non localisable dans les sources declarees"},
-      "4": {"nom": "INTEGRITE", "sens": "donnee obtenue mais empreinte SHA-256 attendue non respectee"},
-      "5": {"nom": "CONFORMITE", "sens": "donnee acquise mais non conforme au protocole (effectif nul, doublon actif/leurre, format)"},
-      "6": {"nom": "GEL_PROVISOIRE", "sens": "operation interdite tant que le gel n'est pas au statut 'gele'"},
-      "7": {"nom": "DISCIPLINE", "sens": "regle du §10 enfreinte : passage sur cible d'etalonnage sans entree de registre, ou config modifiee sans justification"}
+      "0": {
+        "nom": "CONCLU",
+        "sens": "conclusion rendue et ecrite"
+      },
+      "1": {
+        "nom": "ERREUR_INATTENDUE",
+        "sens": "exception non prevue ; l'etat du resultat est indetermine"
+      },
+      "2": {
+        "nom": "CONFIGURATION",
+        "sens": "configuration ou gel absent, illisible, ou incoherent avec le protocole"
+      },
+      "3": {
+        "nom": "DONNEE_INTROUVABLE",
+        "sens": "jeu, structure ou fichier non localisable dans les sources declarees"
+      },
+      "4": {
+        "nom": "INTEGRITE",
+        "sens": "donnee obtenue mais empreinte SHA-256 attendue non respectee"
+      },
+      "5": {
+        "nom": "CONFORMITE",
+        "sens": "donnee acquise mais non conforme au protocole (effectif nul, doublon actif/leurre, format)"
+      },
+      "6": {
+        "nom": "GEL_PROVISOIRE",
+        "sens": "operation interdite tant que le gel n'est pas au statut 'gele'"
+      },
+      "7": {
+        "nom": "DISCIPLINE",
+        "sens": "regle du §10 enfreinte : passage sur cible d'etalonnage sans entree de registre, ou config modifiee sans justification"
+      }
     },
-    "ordre_gravite": ["0", "3", "5", "4", "2", "7", "6", "1"],
+    "ordre_gravite": [
+      "0",
+      "3",
+      "5",
+      "4",
+      "2",
+      "7",
+      "6",
+      "1"
+    ],
     "commentaire_ordre": "Du moins au plus grave. Lorsqu'une execution rencontre plusieurs defaillances, le code retenu est le plus grave de l'ordre ci-dessus, jamais 0. Les manques de donnees (3) et de conformite (5) sont rattrapables par une nouvelle acquisition ; les atteintes a la discipline (7) et au gel (6) engagent la validite du protocole ; une erreur inattendue (1) laisse l'etat indetermine et prime sur tout."
+  },
+  "condition_lecture_proprietes": {
+    "description": "Le verdict consigne l'ecart entre l'AUC du pipeline et celle de la ligne de base 'proprietes seules', et ecrit en toutes lettres si cet ecart est faible.",
+    "bloquant": false,
+    "seuil_ecart_faible": 0.05,
+    "motif": "Remplace la clause '> 0.5' de la cruzaine, devenue caduque. Sur casp3, la poche S1 reconnait un aspartate : les actifs sont acides et souvent peptidomimetiques. Un enrichissement obtenu par tri physicochimique serait une REUSSITE par biais de proprietes, c'est-a-dire un faux succes pre-enregistre."
+  },
+  "metriques_secondaires_precisions": {
+    "logauc_0.1pct": "logAUC ajuste sur trois decades, borne 0,001. DUD-E soustrait le logAUC de la courbe aleatoire (14,462 %) de sorte que le hasard vaut 0 %. Consigne sans pouvoir decisionnel."
+  },
+  "references_dude_contexte": {
+    "commentaire": "Valeurs publiees par DUD-E pour les deux cibles d'etalonnage, en pourcentage. Contexte de lecture ; aucune n'est un seuil de decision.",
+    "aces": {
+      "auc": 80.67,
+      "logauc": 24.73,
+      "enrichment": 20.1
+    },
+    "casp3": {
+      "auc": 71.94,
+      "logauc": 16.05,
+      "enrichment": 11.6
+    },
+    "moyenne_logauc_dude_102_cibles": 22.8
   }
 }

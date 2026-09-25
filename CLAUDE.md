@@ -4,12 +4,20 @@
 Pipeline réutilisable de criblage virtuel de petites molécules, automatisé et étalonné. L'objectif est l'outil lui-même, pas un candidat.
 
 ## Cibles d'étalonnage
-- AChE (acétylcholinestérase) — référence à battre : AUC 0,695
-- Cruzaïne — référence à battre : AUC 0,490 (niveau du hasard)
-Actifs et leurres : DUD-E, LIT-PCBA. Ces chiffres viennent d'un pipeline antérieur, distinct de ce projet.
+- `aces` — acétylcholinestérase, PDB 1e66 — référence à battre : AUC 0,8067
+- `casp3` — caspase-3, PDB 2cnk — référence à battre : AUC 0,7194
+
+Actifs et leurres : DUD-E. Les deux références sont les AUC que DUD-E publie pour ces cibles, mesurées par les auteurs en DOCK 3.6 sur les jeux qu'ils distribuent — donc sur un jeu identifiable, ce qui est la condition d'opposabilité du §2 du protocole de validation.
+
+Cible de développement, distincte et réservée au réglage des paramètres : `esr1`.
+
+## Références historiques, non opposables
+Un pipeline antérieur, distinct de ce projet, avait obtenu AUC 0,695 sur AChE et 0,490 sur la cruzaïne. Ces chiffres sont abandonnés comme critère : le jeu sur lequel ils ont été mesurés n'est pas identifiable, et la cruzaïne est absente des sources autorisées. Ils sont mentionnés au verdict à titre de repère, jamais opposés au résultat.
 
 ## Critère de réussite
-Défini avant les calculs : le pipeline doit dépasser ces deux AUC, et l'écart doit être établi avec un intervalle de confiance, pas sur un tirage unique.
+Défini avant les calculs : le pipeline doit dépasser ces deux AUC, et l'écart doit être établi avec un intervalle de confiance, pas sur un tirage unique. La barre est franchie lorsque la borne inférieure de l'IC 95 % dépasse la référence, sur les deux cibles à la fois.
+
+Consigné avant les calculs également : **l'échec est l'issue la plus probable.** Franchir ces barres demande une AUC ponctuelle de l'ordre de 0,83 et 0,76, quand un pipeline fondé sur Vina se situe habituellement autour de 0,55-0,60 sur DUD-E. Le critère est délibérément exigeant ; un verdict négatif documenté est un résultat livrable du projet.
 
 ## Étapes
 1. Préparation de la cible

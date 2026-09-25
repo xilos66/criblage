@@ -73,3 +73,162 @@ Renvoi croisé ajouté au §10, pour que le critère de famille distincte ne se 
 **Mise en œuvre.** `src/criblage/erreurs.py` lit la table du gel au démarrage et refuse de s'initialiser si ses constantes en divergent — nom, code ou ordre. Un code retour ne peut donc pas être redéfini dans le code sans passer par le gel.
 
 **Manquement constaté.** Cette entrée est écrite après coup : la modification du gel et celle du protocole ont précédé l'entrée au journal que le §0 exige, comme lors du passage 0.1.0 → 0.2.0. Deux occurrences du même manquement en trois modifications. Le contrôle est à automatiser — un test qui vérifie qu'une version de gel ou de protocole a son entrée au journal — plutôt qu'à confier à la vigilance.
+
+---
+
+## 2026-09-25 — Recherche des sources : cruzaïne absente, LIT-PCBA indisponible
+
+**Version** : `07_validation.md` 0.4.0 → 0.5.0
+**Gel** : inchangé (0.3.0, SHA-256 `c5083419…1549`)
+
+Recherche des adresses de téléchargement, sur autorisation explicite de l'utilisateur — aucune requête sortante n'avait été faite jusque-là.
+
+**Constat 1 — la cruzaïne est absente des deux sources autorisées.** Vérifié sur la liste des 102 cibles de DUD-E et sur la table des 15 cibles de LIT-PCBA. Aucune cible cruzaïne, cruzipaïne, ni protéase à cystéine de trypanosome. Le point 3 du §13 ne peut donc pas être levé : le jeu n'est pas localisable, `00_acquerir_references.py` sortirait en `DONNEE_INTROUVABLE`, comportement voulu par le §4.
+
+**Constat 2 — les archives de LIT-PCBA sont inaccessibles au 25/09/2026.** Les deux liens publiés par le site lui-même, extraits des `href` de sa page d'accueil, répondent HTTP 404 :
+`http://drugdesign.unistra.fr/LIT-PCBA/Files/full_data.tgz` (404, 226 octets)
+`http://drugdesign.unistra.fr/LIT-PCBA/Files/AVE_unbiased.tgz` (404, 229 octets)
+Testés une fois. Sur consigne, aucune variante d'adresse n'a été essayée au-delà : des liens officiels cassés sont un fait à consigner, pas un obstacle à contourner. S'y ajoute que LIT-PCBA ne propose aucun téléchargement par cible, seulement ces archives globales — ce que le schéma de `config/sources_reference.json` (une URL d'actifs, une URL de leurres par cible) ne sait pas représenter.
+
+**Constat 3 — AChE et ESR1 sont disponibles dans DUD-E.** `aces` (PDB 1e66) et `esr1` (PDB 1sj0). Les six fichiers testés répondent HTTP 200. Aucune URL n'est inscrite dans la configuration à ce stade : une adresse trouvée sur le web est une déclaration, et seule l'empreinte SHA-256 du fichier téléchargé fera foi.
+
+**Décision de l'utilisateur** : la cruzaïne est remplacée comme cible d'étalonnage. Une référence non opposable, au niveau du hasard, sur une cible absente des sources autorisées, ne fournit pas un critère jugeable. Le remplacement n'est pas encore arrêté ; les candidates sont à l'étude. Le gel n'est pas modifié tant que le choix n'est pas fait.
+
+**Correction du §10, demandée par l'utilisateur.** L'argument qui avait motivé le choix d'ESR1 — « la même cible sous deux philosophies opposées de construction des leurres » — est retiré. DUD-E ne sépare pas agoniste et antagoniste : `esr1` est une cible unique de 383 actifs groupés, quand LIT-PCBA distingue `ESR_ago` (13 actifs) de `ESR_antago` (88). Les deux jeux ne portent pas sur le même ensemble d'actifs, et l'effet du mode de construction des leurres n'y est pas séparable de celui du changement de définition des actifs. L'indisponibilité de LIT-PCBA rend de toute façon ce versant hors d'atteinte. Le §10 dit désormais ce que le choix établit — un jeu DUD-E confortable, sur une famille distincte des cibles d'étalonnage — et ce qu'il n'établit pas.
+
+**Erreur de ma part, consignée.** J'avais présenté la double présence dans DUD-E et LIT-PCBA comme l'avantage décisif d'ESR1, sans avoir vérifié ni la disponibilité des archives, ni la manière dont chaque source définit ses actifs. L'argument ne tenait pas. Le choix d'ESR1 survit sur son versant DUD-E, mais il a été arrêté sur une base que je n'avais pas contrôlée.
+
+---
+
+## 2026-09-25 — Correction : effectifs d'ESR1, et AUC publiées par DUD-E
+
+**Version** : `07_validation.md` 0.5.0 → 0.5.1 (correction factuelle, aucune décision nouvelle)
+**Gel** : inchangé (0.3.0)
+
+**Divergence relevée par l'utilisateur.** J'avais écrit 136 actifs pour `esr1` dans un point écrit, puis 383 dans la correction du §10, sans signaler l'écart.
+
+**Origine tracée.** La page de cible de DUD-E publie un tableau à sept colonnes : `Raw`, `Clustered`, `Exp.`, `Decoys`, `AUC`, `Log AUC`, `Enrichment`. Pour `esr1` : 1 297 / 383 / 136 / 20 685 / 67,48 / 17,72 / 15,4. Les deux chiffres que j'avais donnés sont donc deux colonnes différentes du même tableau — `Exp.` et `Clustered`. Aucun des deux n'était faux ; l'erreur est de les avoir cités comme la même grandeur.
+
+**La page ne définit aucune de ces colonnes.** Le §10 ne retient donc plus de chiffre d'actifs : il liste les quatre valeurs annoncées et pose que le nombre qui compte — celui du fichier `actives_final.ism` — reste à établir par comptage et empreinte SHA-256. Mes lectures antérieures venaient d'un résumé automatique de la page, non de son tableau ; c'est ce détour qui a produit l'incohérence.
+
+**Trouvaille annexe, importante.** Ce même tableau publie une **AUC de référence par cible**, en pourcentage. Relevé pour les candidates à l'étude :
+
+| cible | Raw | Clustered | Exp. | Decoys | AUC | logAUC | Enrich. |
+|---|---|---|---|---|---|---|---|
+| aces | 1 581 | 453 | 487 | 26 250 | 80,67 | 24,73 | 20,1 |
+| esr1 | 1 297 | 383 | 136 | 20 685 | 67,48 | 17,72 | 15,4 |
+| hivpr | 1 468 | 536 | 96 | 35 750 | 59,58 | 6,53 | 4,7 |
+| mmp13 | 1 632 | 572 | 26 | 37 200 | 70,56 | 11,97 | 4,9 |
+| casp3 | 470 | 199 | 37 | 10 700 | 71,94 | 16,05 | 11,6 |
+| ada17 | 1 341 | 532 | 31 | 35 900 | 76,89 | 25,65 | 21,8 |
+| bace1 | 595 | 283 | 41 | 18 100 | 65,80 | 10,55 | 8,1 |
+| reni | 391 | 104 | 46 | 6 958 | 66,03 | 20,68 | 19,2 |
+| thrb | 2 109 | 461 | 255 | 27 004 | 81,26 | 31,80 | 30,4 |
+| fa10 | 3 090 | 537 | 176 | 28 325 | 86,64 | 38,98 | 35,6 |
+| dpp4 | 1 939 | 533 | 167 | 40 950 | 87,13 | 41,22 | 40,7 |
+
+Corrige ma réponse précédente, où j'affirmais n'avoir vérifié qu'une seule AUC publiée (HIVPR). DUD-E en publie une pour chaque cible, sur le jeu qu'il distribue lui-même — donc sur un jeu identifiable par empreinte. Le protocole de calcul de ces AUC n'est en revanche pas documenté sur la page, et la limite posée reste entière : jeu identifiable ne vaut pas protocole comparable. Illustration directe : DUD-E annonce 59,58 pour `hivpr` là où un article tiers rapporte 0,71 pour AutoDock Vina sur le même jeu.
+
+**Conséquence à examiner pour AChE.** DUD-E annonce 80,67 pour `aces`, quand la référence du pipeline antérieur est 0,695. Si le jeu est bien le même, le chiffre à battre pourrait être discuté : viser 0,695 serait viser bien en dessous de ce que DUD-E obtient sur son propre jeu. Point à trancher avec l'utilisateur, non tranché ici.
+
+---
+
+## 2026-09-25 — Remplacement de la cruzaïne par casp3, et changement de critère de réussite
+
+**Version** : `07_validation.md` 0.5.1 → 0.6.0, `07_validation.gel.json` 0.3.0 → 0.4.0, `CLAUDE.md` modifié
+**SHA-256 du gel** : `c5083419…1549` → `6bff2e2eb4a42e822a18a9b533f95f2e1fc47232636dec32e79c488a95072c97`
+
+### Décision 1 — casp3 remplace la cruzaïne
+
+**Cible** : `casp3`, caspase-3, PDB 2cnk. **Famille** : protéase à cystéine, dyade catalytique Cys-His, poche S1 reconnaissant un aspartate.
+
+**Motif** : conserver une protéase à cystéine, donc le contrepoint structural à la poche hydrophobe fermée d'ESR1 — c'était la raison d'être de la cruzaïne dans le dispositif. Parmi les hydrolases de DUD-E, `casp3` est la seule protéase à cystéine.
+
+**Candidates écartées.** `hivpr` et `mmp13`, mécaniquement plus éloignées d'`aces` et de plus gros effectifs, mais sans protéase à cystéine. `dpp4` écartée d'office : même repli α/β-hydrolase et même triade à sérine qu'`aces` — les deux cibles d'étalonnage n'auraient plus testé qu'une seule chose.
+
+**Réserve attachée** : les actifs de `casp3` sont acides et souvent peptidomimétiques ; c'est ce qui motive la condition de lecture ci-dessous. C'est aussi le plus petit jeu des candidates (199 actifs groupés annoncés), donc le plus large intervalle de confiance.
+
+### Décision 2 — changement de critère de réussite
+
+Les références héritées 0,695 et 0,490 sont **abandonnées comme critère** et conservées comme repères historiques. Le critère devient les AUC publiées par DUD-E : `aces` 0,8067 et `casp3` 0,7194.
+
+**Lecture de l'article DUD-E** (Mysinger, Carchia, Irwin, Shoichet, *J. Med. Chem.* 2012), faite avant inscription. Établi : les colonnes `AUC` et `Log AUC` proviennent de criblages DOCK 3.6 avec désolvatation SEV menés par les auteurs ; `AUC` est l'AUC ROC en pourcentage ; `Log AUC` est le logAUC ajusté sur trois décades, borne 0,001, dont le logAUC de la courbe aléatoire (14,462 %) est soustrait, de sorte que le hasard vaut 0 %. Vérification de concordance : l'article annonce 22,8 % de logAUC moyen sur 102 cibles, la moyenne des onze cibles relevées vaut 22,4 %.
+
+**Non établi, et non établissable.** DUD-E n'a jamais publié d'empreinte de ses fichiers. L'identité entre le jeu criblé en 2012 et celui distribué aujourd'hui ne peut pas être démontrée par empreinte. **Les deux références restent donc en `a_verifier`, `opposable: false`**, conformément à la consigne.
+
+**Défaut du protocole révélé par là.** La règle du §2 exige « mêmes empreintes SHA-256 ». Aucune publication de criblage virtuel ne distribue d'empreintes. La règle rend donc inopposable toute référence de la littérature, y compris celle que nous venons d'adopter — ce qui viderait le critère de réussite de son objet. Le défaut préexistait ; le changement de référence l'a révélé. Devenu le point 1 du §13, arbitrage utilisateur requis.
+
+### Points tranchés par l'utilisateur, appliqués
+
+1. **Unités** : fractions dans [0, 1]. `erreurs.verifier_references()` refuse toute référence hors intervalle en code `CONFIGURATION`, et le contrôle est appelé au chargement du gel par tous les scripts. Vérifié : injecter 80,67 produit bien un refus, avec le remède « 80,67 s'écrit 0.8067 ».
+2. **Noms** : `ache` → `aces`, `cruzaine` → `casp3`, les codes DUD-E eux-mêmes.
+3. **Condition de lecture sur les propriétés** : adoptée, non bloquante, seuil d'écart faible 0,05. Remplace la clause « > 0,5 » devenue caduque. La ligne de base « propriétés seules » du §8 cesse d'être seulement diagnostique.
+4. **logAUC** : métrique secondaire, convention DUD-E (hasard = 0 %), aucun pouvoir décisionnel.
+
+### Limite nouvelle déclarée, non compensée
+
+§12.3 : **le dispositif est entièrement intérieur à DUD-E.** Cibles, leurres, barre de référence et seul versant accessible de la cible de développement viennent de la même source. LIT-PCBA, qui aurait fourni l'exposition indépendante, est inaccessible depuis le 25/09/2026. Ce que le protocole mesurera n'est pas « le pipeline est bon », mais « le pipeline se comporte bien sur DUD-E, jugé à l'aune de DUD-E ». Aucun contrôle du §9 ni aucune ligne de base du §8 ne corrige cela : ils s'exercent tous à l'intérieur du même jeu.
+
+### Pronostic consigné avant les calculs
+
+§12.8, et repris dans `CLAUDE.md`. Le §7 exige que la **borne inférieure** de l'IC 95 % dépasse la référence. Avec les effectifs annoncés, l'écart-type approché de l'AUC (Hanley-McNeil) donne une demi-largeur d'IC de ±0,022 sur `aces` (453 actifs groupés, 26 250 leurres) et ±0,040 sur `casp3` (199 actifs groupés, 10 700 leurres). Les AUC ponctuelles requises sont donc de l'ordre de **0,83 sur `aces`** et **0,76 sur `casp3`**.
+
+Un pipeline fondé sur AutoDock Vina se situe habituellement autour de **0,55-0,60 d'AUC moyenne sur DUD-E**, avec une minorité de cibles au-dessus de 0,70. La barre d'`aces` correspond en outre à égaler DOCK 3.6 tel que les auteurs de DUD-E l'ont préparé et exécuté sur leur propre benchmark.
+
+**Conclusion la plus vraisemblable du projet : ECHEC sur au moins une des deux cibles, donc ECHEC global** — le §7 exigeant la conjonction. Inscrit avant tout calcul pour qu'un échec ne soit pas relu comme une surprise, ni une réussite comme la confirmation d'un critère facile.
+
+---
+
+## 2026-09-25 — Arbitrage du point 1 du §13 : règle d'opposabilité assouplie
+
+**Version** : `07_validation.md` 0.6.0 → 0.7.0, `07_validation.gel.json` 0.4.0 → 0.5.0
+**SHA-256 du gel** : `6bff2e2e…2c97` → `5f364d8fd4f71de4515fda138e5599b1cd966eafcccf77f68ffc5f23f1889ec0`
+
+**Décision de l'utilisateur.** La règle du §2 est assouplie, avec l'exigence explicite que la nouvelle formulation soit **plus précise que l'ancienne, pas plus laxiste**. Une référence de la littérature est opposable si et seulement si quatre éléments sont établis et consignés au manifeste :
+
+1. la source distribue elle-même le jeu qu'elle a criblé ;
+2. le programme et sa version sont nommés ;
+3. la métrique est définie sans ambiguïté ;
+4. les effectifs mesurés par comptage concordent avec ceux que la source annonce.
+
+Tout écart d'effectif est déclaré, chiffré, et ramène la référence au statut `a_verifier`.
+
+**Ce que remplace cette règle.** L'ancienne exigeait « mêmes empreintes SHA-256 ». Aucune publication de criblage virtuel ne distribue d'empreintes ; la règle rendait donc inopposable toute référence de la littérature, y compris celle que le projet venait d'adopter. La nouvelle est plus exigeante sur ce qui est vérifiable — quatre éléments nommés, dont un comptage effectif — et cesse d'exiger ce qui ne l'est pour personne.
+
+**État des deux cibles d'étalonnage.** Critères 1 à 3 **satisfaits** pour `aces` et `casp3` : DUD-E publie l'AUC sur la page dont il distribue les fichiers ; le programme est DOCK 3.6 avec désolvatation SEV ; la métrique est l'AUC ROC en pourcentage. Critère 4 **non instruit** : aucun comptage n'a été fait. Les deux références restent donc `a_verifier`, `opposable: false`, **au seul titre du critère 4**. Ce n'est plus un blocage de principe mais une vérification à exécuter.
+
+**Limite §12.2 réécrite — ce que la règle n'établit pas.** Les quatre critères établissent une **concordance, pas une identité**. Ils ne prouvent pas que le fichier distribué aujourd'hui est celui qui a été criblé à l'époque : rien n'exclut qu'un jeu ait été corrigé ou regénéré entre 2012 et aujourd'hui. Le critère 4 rend une substitution massive improbable, il ne l'exclut pas, et il ne dit rien d'un remplacement à effectif constant. **Le résidu est déclaré, non levé** : aucune procédure du protocole ne le réduit, et aucune n'est prévue pour cela.
+
+**Mise en œuvre.** `scripts/00_acquerir_references.py` consigne désormais les quatre critères au manifeste, avec les effectifs comptés, les effectifs annoncés et l'écart chiffré pour chacun. Le gabarit de `config/sources_reference.json` accueille les champs `programme_reference`, `metrique_reference`, `n_actifs_annonces`, `n_leurres_annonces`. Le script **instruit** les critères et ne bascule aucun statut : le basculement reste une décision consignée ici. Vérifié : un écart de 6 actifs produit `4_effectifs_concordants: false` et `verdict_provisoire: a_verifier`, avec `ecart_actifs: -6`.
+
+**Non écrit, en attente.** La consigne se terminait par une phrase interrompue — « ajoute enfin au protocole une conséquence de lecture : si les effectifs comptés divergent de ceux annoncés par la ». Cette conséquence de lecture n'est pas rédigée. Je ne l'ai pas devinée.
+
+---
+
+## 2026-09-25 — Conséquence de lecture : tolérance nulle sur l'écart d'effectifs
+
+**Version** : `07_validation.md` 0.7.0 → 0.8.0, `07_validation.gel.json` 0.5.0 → 0.6.0
+**SHA-256 du gel** : `5f364d8f…9ec0` → `d64198ba13bb88a370aaeb7901ff2b6e0d745e45f3ff1bf07beaf39e5eeabf6e`
+
+Complète l'entrée précédente, dont la consigne s'était interrompue en cours de phrase. Texte de l'utilisateur, ajouté au §2 :
+
+> Si les effectifs comptés divergent de ceux annoncés par la source, la référence n'est pas opposable, quelle que soit l'ampleur de l'écart. Un écart de six actifs sur 453 n'est pas un arrondi : il signifie que le fichier téléchargé n'est pas celui que la source décrit, et rien n'indique lequel des deux a servi à produire la valeur de référence. Le seuil de tolérance est donc nul, et l'écart est consigné au verdict plutôt qu'absorbé.
+
+**Deux conséquences mécaniques tirées.**
+
+1. **Tolérance nulle dans le code.** `tolerance_ecart_effectifs: 0` au gel. La concordance est testée par égalité exacte sur les actifs **et** sur les leurres. Aucun seuil, aucune marge relative, aucun paramètre par lequel un écart pourrait être toléré : vérifié par recherche, le code ne contient ni tolérance, ni arrondi, ni comparaison approchée. Vérifié à l'exécution : un écart de −1, +1 ou −1 leurre produit chacun `4_effectifs_concordants: false` et `verdict_provisoire: a_verifier`.
+
+2. **L'écart remonte jusqu'au verdict.** « Consigné au verdict » implique que l'information ne reste pas au manifeste. `sorties.champs` du gel accueille `ecart_effectifs_reference` et `criteres_opposabilite`, que `07_valider.py` devra écrire dans `verdict.json`. Contrainte inscrite avant que ce script n'existe.
+
+---
+
+## 2026-09-25 — Renommage de la cible de développement : esr1_ant → esr1
+
+**Version** : `07_validation.md` 0.8.0 → 0.9.0, `07_validation.gel.json` 0.6.0 → 0.7.0
+**SHA-256 du gel** : `d64198ba…bf6e` → `b6194ba4961d8d2c8d2a083bcf0be51d2372c73e4b969e0ffc82d023e4763bab`
+
+`discipline_evaluation.cible_developpement` passe de `"esr1_ant"` à `"esr1"`, sur décision de l'utilisateur : toutes les cibles portent désormais le code DUD-E de la source, comme `aces` et `casp3` depuis le renommage précédent.
+
+**Motif de fond, au-delà de l'uniformité.** DUD-E ne sépare pas agoniste et antagoniste : son code est `esr1`, pour une cible unique. Le suffixe `_ant` suggérait une distinction que la source ne fait pas, et c'est précisément l'erreur qui avait fondé le choix initial de cette cible — voir l'entrée du 25/09 sur la correction du §10. Le nom portait encore la trace d'un argument retiré.
+
+L'entrée du 24/09, qui consigne le choix sous le nom `esr1_ant`, n'est pas réécrite : le journal est en ajout seul.
