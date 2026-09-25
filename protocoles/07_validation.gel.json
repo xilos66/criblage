@@ -1,12 +1,10 @@
 {
   "schema": "criblage/gel-validation/1",
-  "version": "0.8.0",
-  "statut": "provisoire",
+  "version": "0.9.0",
+  "statut": "gele",
   "date_redaction": "2026-09-24",
-  "commentaire_statut": "Tant que statut != 'gele', scripts/07_valider.py refuse de s'executer sur une cible d'etalonnage (code retour non nul). Passage a 'gele' conditionne aux points listes dans 'en_attente'.",
-  "en_attente": [
-    "aucun : les points 1 a 4 du §13 sont leves. Le passage du statut 'provisoire' a 'gele' reste une decision a consigner au journal."
-  ],
+  "commentaire_statut": "Gele le 2026-09-25, les quatre points du §13 etant leves. A partir de cette date, le protocole de validation est oppose a tout ce qui sera ecrit ensuite : les etapes 1 a 6 sont reglees sur la seule cible de developpement esr1, leurs parametres sont figes et empreintes avant tout passage sur aces ou casp3, et tout passage est consigne au registre journal/evaluations.md.",
+  "en_attente": [],
   "metrique_primaire": "auc_roc",
   "metriques_secondaires": [
     "ef_0.5pct",
@@ -334,5 +332,17 @@
       "Si cet ecart depasse un millieme (0.001) sur l'une de ces metriques, il est signale en toutes lettres dans le verdict."
     ],
     "seuil_signalement": 0.001
-  }
+  },
+  "date_gel": "2026-09-25",
+  "ce_que_le_gel_verrouille": [
+    "La metrique primaire (AUC ROC) et l'interdiction de promouvoir une metrique secondaire.",
+    "Les references opposables : aces 0.8067, casp3 0.7194.",
+    "La regle de decision : borne inferieure de l'IC 95 % > reference, conjonction sur les deux cibles.",
+    "Le denominateur des metriques : effectifs bruts, non dedupliques.",
+    "Les decisions de traitement du §5 : unite d'analyse, echecs d'amarrage, ex aequo.",
+    "La methode d'incertitude : bootstrap stratifie, 10 000 replicats, IC 95 % percentile.",
+    "Les quatre lignes de base obligatoires et la condition de lecture sur les proprietes.",
+    "La discipline d'evaluation du §10 : reglage sur esr1 seule, un passage prevu par cible."
+  ],
+  "ce_que_le_gel_ne_verrouille_pas": "Les parametres des etapes 1 a 6, qui n'existent pas encore et se regleront sur esr1. Le gel porte sur la maniere de juger, pas sur ce qui sera juge."
 }

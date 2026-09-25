@@ -289,3 +289,47 @@ Configuration régénérée aux noms `aces` / `casp3` / `esr1`, renseignée, et 
 ### État du §13
 
 **Les quatre points sont levés.** Le gel reste cependant au statut `provisoire` : le passage à `gele` est une décision distincte, à consigner ici, et non une conséquence automatique de la levée des points. Tant qu'elle n'est pas prise, aucun passage sur cible d'étalonnage n'est autorisé par le code.
+
+---
+
+## 2026-09-25 — GEL DU PROTOCOLE DE VALIDATION
+
+**Version** : `07_validation.md` 0.10.0 → 0.11.0, `07_validation.gel.json` 0.8.0 → 0.9.0
+**Statut** : `provisoire` → **`gele`**
+**SHA-256 du gel** : `7905d5e7…0de9` → `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2`
+**SHA-256 du protocole au moment du gel** : `0b207f1ad262100db59145d2c92ed47bda6c9b67823d01161b4b197200f0cfdc`
+
+Décision de l'utilisateur, les quatre points du §13 étant levés. Le protocole de validation est arrêté **avant l'écriture des étapes 1 à 6**, ce qui était le principe fondateur du projet : le protocole ne doit pas pouvoir être ajusté au vu des résultats qu'il juge.
+
+L'empreinte du protocole est consignée ici, et non dans le gel — le protocole porte déjà celle du gel, et l'inverse créerait une circularité. C'est cette entrée qui permet de vérifier plus tard que le document jugeant les résultats est bien celui qui a été gelé aujourd'hui.
+
+### Ce que le gel verrouille
+
+1. La métrique primaire (AUC ROC) et l'interdiction de promouvoir une métrique secondaire.
+2. Les références opposables : `aces` 0,8067 et `casp3` 0,7194.
+3. La règle de décision : borne inférieure de l'IC 95 % > référence, en conjonction sur les deux cibles.
+4. Le dénominateur des métriques : effectifs bruts, non dédupliqués.
+5. Les décisions de traitement du §5 : unité d'analyse, échecs d'amarrage au pire rang, ex æquo au rang moyen.
+6. La méthode d'incertitude : bootstrap stratifié, 10 000 réplicats, IC 95 % percentile.
+7. Les quatre lignes de base obligatoires et la condition de lecture sur les propriétés.
+8. La discipline d'évaluation du §10 : réglage sur `esr1` seule, un passage prévu par cible d'étalonnage.
+
+### Ce que le gel ne verrouille pas
+
+Les paramètres des étapes 1 à 6, qui n'existent pas encore et se régleront sur `esr1`. **Le gel porte sur la manière de juger, pas sur ce qui sera jugé.**
+
+### Effet immédiat sur le code
+
+`exiger_gel_gele()` cesse de refuser les opérations réservées : vérifié, le verrou est levé. En contrepartie, la discipline du §10 devient opposable — tout passage sur `aces` ou `casp3` exige que les paramètres des étapes 1 à 6 soient figés et empreintés au préalable, et doit être consigné au registre `journal/evaluations.md`, qui n'existe pas encore et devra être créé avant le premier passage.
+
+### Ce qui est désormais irréversible sans trace
+
+Toute modification ultérieure du protocole ou du gel reste possible, mais elle sera datée ici et **tout résultat postérieur portera `post_hoc: true`**, sans pouvoir valoir verdict de réussite (§10). C'est le sens du gel : il ne rend pas le protocole immuable, il rend son évolution visible.
+
+### Les huit limites déclarées restent entières
+
+Le gel ne les résout pas et ne prétend pas les résoudre. En particulier : la comparaison reste non appariée (§12.1), l'opposabilité reste une concordance et non une identité (§12.2), le dispositif reste entièrement intérieur à DUD-E (§12.3), l'écart de famille entre `esr1` et les deux hydrolases persiste (§12.6), et **l'ECHEC demeure l'issue la plus probable** (§12.8).
+
+### Prochain chantier
+
+Les étapes 1 à 6, réglées sur `esr1` exclusivement.

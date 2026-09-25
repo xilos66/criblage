@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.10.0 |
-| Statut | **provisoire** — voir §13 |
+| Version | 0.11.0 |
+| Statut | **gelé** le 2026-09-25 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
-| Gel — version | 0.8.0 |
-| Gel — SHA-256 | `7905d5e78501536032f72bb6b2e42db6777d5600a0b83df26eaee0599b3b0de9` |
+| Gel — version | 0.9.0 |
+| Gel — SHA-256 | `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
 
 ---
 
