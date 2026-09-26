@@ -364,3 +364,60 @@ Le §0 gagne donc un point 4 : `07_valider.py` recalcule le SHA-256 du présent 
 **Le contrôle n'est pour l'instant qu'écrit.** `scripts/07_valider.py` n'existe pas ; il devra implémenter ce point 4 au même titre que les points 1 à 3 du §0, qui ne sont pas davantage implémentés à ce jour. Le protocole décrit ici une obligation faite au code à venir, pas un contrôle actif.
 
 **Aucun `post_hoc` n'en découle.** Il s'agit d'une modification du protocole, non d'un paramètre : le §10.4 attache le drapeau à tout nouveau passage sur `aces` ou `casp3` après modification d'un **paramètre**, ce qui n'est pas le cas ici. Le §0 n'exige d'une modification du protocole que sa datation dans la présente entrée, avec incrément de version — fait.
+
+---
+
+## 2026-09-26 — Interprétation du §8 : portée des cinq réexécutions
+
+**Ce n'est pas une modification du protocole.** Aucune version n'est incrémentée, aucune empreinte ne change : `07_validation.md` reste en 0.12.0, SHA-256 `6c2cc69a…6e66` ; `07_validation.gel.json` reste en 0.9.0, SHA-256 `3b8f94a9…8ca2`. C'est une interprétation datée d'un texte gelé, qui doit pouvoir être contestée plus tard **sur ses motifs**.
+
+### Le texte, intégralement
+
+> **Reproductibilité de l'amarrage.** Cinq réexécutions de l'étape 4 à graines distinctes, par cible. L'écart-type de l'AUC entre réexécutions est consigné. S'il dépasse la demi-largeur de l'IC bootstrap, l'exhaustivité de Vina est insuffisante et doit être relevée — décision prise sur ce critère chiffré, pas à l'œil.
+
+### Ce que le texte impose sans ambiguïté
+
+Cinq réexécutions ; de l'étape 4 seule, c'est-à-dire l'amarrage et non le pipeline entier ; à graines distinctes ; par cible ; la consignation de σ(AUC) ; une règle de décision chiffrée, et non un jugement à l'œil.
+
+### Les quatre silences
+
+1. **La portée.** « Par cible » dit sur quelle cible, non sur combien de molécules de cette cible. Ni « sur le jeu complet », ni « sur un sous-ensemble ».
+2. **Quel IC bootstrap** sert de terme de comparaison. Le §6 en définit un sur le jeu complet ; si σ était mesuré ailleurs, on comparerait deux grandeurs de populations différentes.
+3. **Quelle AUC.** L'étape 4 seule produit un classement par score Vina brut, non le classement consensus des étapes 5 et 6.
+4. **Cinq en tout, ou une exécution plus cinq réexécutions**, soit six.
+
+### Le motif qui tranche le premier silence
+
+Décision de l'utilisateur, et l'argument est structurel : **la clause prescrit un réglage.** Si σ dépasse le seuil, elle commande de relever l'exhaustivité de Vina. Or l'exhaustivité est un paramètre des étapes 1 à 6, et le §10.1 dispose que « tout réglage de paramètre se fait sur la seule cible de développement », en nommant explicitement l'exhaustivité parmi les paramètres concernés.
+
+Une clause qui prescrit un réglage ne peut donc pas s'exercer sur `aces` ou `casp3` sans contredire le §10. **Le §8 est un diagnostic de convergence du chercheur stochastique, il s'exerce sur `esr1`, avant le figeage des paramètres, et son verdict s'applique ensuite aux trois cibles.**
+
+### Portée retenue, à écrire avant tout calcul
+
+| Silence | Comblé par | Motif |
+|---|---|---|
+| 1 — portée | cinq réexécutions sur le **sous-échantillon 3:1 d'`esr1`**, à la valeur de `m` retenue | la clause prescrit un réglage, donc elle s'exerce sur la cible de développement (§10.1) |
+| 2 — quel IC | **IC bootstrap calculé sur ce même sous-échantillon** | les deux grandeurs comparées portent alors sur la même population |
+| 3 — quelle AUC | **AUC du score brut de l'étape 4** | le texte dit « réexécutions de l'étape 4 » ; le consensus relève des étapes 5 et 6 |
+| 4 — combien | **cinq en tout** | — |
+
+### Ce que l'interprétation coûte, et l'aveu qui va avec
+
+Les deux lectures avaient été chiffrées avant que celle-ci ne soit retenue :
+
+| | Amarrages | Cœur-h | Jours à 8 cœurs |
+|---|---|---|---|
+| Lecture A — cinq criblages complets par cible | 203 330 | 8 043 | 41,9 |
+| **Lecture B — diagnostic sur sous-échantillon `esr1`** | 68 242 | 2 699 | 14,1 |
+
+**La lecture retenue est 3,6 fois moins coûteuse que celle qu'elle écarte.** Cela doit être écrit, parce qu'un lecteur ultérieur doit pouvoir juger l'argument en connaissant l'incitation qui l'accompagnait. L'argument tient ou ne tient pas sur sa logique — la contradiction avec le §10.1 — et non sur son prix.
+
+### Ce qui n'a joué aucun rôle dans cette interprétation
+
+Des mesures faites le 2026-09-26 sur 16 molécules d'`esr1` prédisent que σ(AUC) vaudra entre 0,0004 et 0,0034 selon les hypothèses, contre une demi-largeur d'IC de 0,0296 — soit un diagnostic qui ne devrait pas déclencher de relèvement de l'exhaustivité. **Cette prédiction n'entre pas dans le motif de l'interprétation** et est consignée ici séparément pour qu'on ne puisse pas le croire. L'interprétation repose sur la contradiction entre la clause et le §10.1, qui serait la même si σ s'annonçait grand.
+
+### Comment contester cette interprétation
+
+Elle tombe si l'on établit que le §8 ne prescrit pas un réglage mais une simple mesure — auquel cas la contradiction avec le §10.1 disparaît et la portée redevient indéterminée. Elle tombe aussi si l'on tient que « par cible » impose littéralement les trois cibles, la contradiction avec le §10 devant alors être résolue autrement, par exemple en considérant que le relèvement d'exhaustivité prescrit par le §8 ne compte pas comme un réglage au sens du §10.1.
+
+Aucun résultat n'existe à ce jour : cette interprétation n'affecte aucun verdict.
