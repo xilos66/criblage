@@ -421,3 +421,83 @@ Des mesures faites le 2026-09-26 sur 16 molécules d'`esr1` prédisent que σ(AU
 Elle tombe si l'on établit que le §8 ne prescrit pas un réglage mais une simple mesure — auquel cas la contradiction avec le §10.1 disparaît et la portée redevient indéterminée. Elle tombe aussi si l'on tient que « par cible » impose littéralement les trois cibles, la contradiction avec le §10 devant alors être résolue autrement, par exemple en considérant que le relèvement d'exhaustivité prescrit par le §8 ne compte pas comme un réglage au sens du §10.1.
 
 Aucun résultat n'existe à ce jour : cette interprétation n'affecte aucun verdict.
+
+---
+
+## 2026-09-26 — Meeko installée dans l'environnement du projet
+
+**Version** : `meeko` 0.8.0, `pyhd8ed1ab_0`, conda-forge. Ajoutée à `env/environment.yml` sous la forme `meeko>=0.8`, comme les autres dépendances, et épinglée exactement dans `env/versions.lock`, régénéré par la commande que l'en-tête d'`environment.yml` prescrit : `conda list --explicit`.
+
+**Motif.** L'étape 1 en dépend entièrement : Vina exige un récepteur au format PDBQT, et Meeko est la seule voie praticable. `--write_maps` de Vina n'écrit que les types d'atomes présents dans le ligand générateur — six pour le ligand co-cristallisé d'`esr1` — quand la chimiothèque en exige une quinzaine ; un essai échoue sur `ERROR: Affinity map for atom type N_A is not present.` Open Babel type mal les récepteurs. AutoDockTools n'est plus maintenu.
+
+**Comportement vérifié, dans `criblage` et non seulement dans l'environnement d'essai :**
+
+| | DUD-E `receptor.pdb` | après Meeko |
+|---|---|---|
+| Atomes | 2 060 | 2 060 |
+| Hydrogènes | 350 | **350** |
+| Coordonnées identiques | — | **2 060 / 2 060** |
+| His524 | `HND` sur ND1 | **`HD1` sur ND1** |
+| Histidines en tautomère ND1 | 11 / 11 | **11 / 11** |
+
+Meeko **ne re-protone pas** : elle renomme vers la nomenclature PDB standard et attribue les types AutoDock, sans déplacer un seul atome. Le typage le confirme de façon indépendante — 11 azotes de type `NA`, soit un NE2 accepteur par histidine, cohérent avec l'hydrogène porté par ND1.
+
+**Conséquence, et obligation qui en découle.** C'est ce comportement qui rend **sans objet** la décision B du 2026-09-26 sur la protonation : garder celle de DUD-E n'est pas un choix à faire, c'est ce qui se produit. **Ce comportement doit donc être revérifié à toute montée de version de Meeko.** Une version qui re-protonerait rouvrirait la décision B et changerait le motif donneur/accepteur de la poche pour tous les actifs. L'avertissement est également inscrit en commentaire dans `environment.yml`, au plus près de la contrainte de version.
+
+---
+
+## 2026-09-26 — Graine de génération des conformères, figée
+
+L'étape 2 produit **un conformère unique par molécule**, par ETKDG suivi d'une optimisation MMFF. La graine d'embarquement est **figée et consignée** ; sa valeur sera inscrite dans la configuration de l'étape 2 au moment de son écriture.
+
+**Elle n'est pas accompagnée d'une mesure de variabilité**, et le motif tient en deux parties.
+
+La première est le renvoi au §12.7 : le bootstrap ne couvre pas l'incertitude de préparation, et la génération de conformères en relève. C'est une limite déjà déclarée.
+
+La seconde est décisive et propre à ce choix : **mesurer la variabilité conformère-à-conformère exigerait un second jeu complet de conformères — précisément ce que le choix du conformère unique écarte.** On ne peut pas à la fois refuser dix conformères pour raison de budget et en engendrer un second jeu pour mesurer l'effet du premier. Le coût de la mesure est de même nature que le coût qu'on a refusé d'engager.
+
+La graine est donc figée pour que le résultat soit reproductible, non pour que son effet soit quantifié. La distinction est écrite ici afin qu'on ne prenne pas la première pour la seconde.
+
+---
+
+## 2026-09-26 — Limite connue du conformère unique : asymétrie des cycles saturés
+
+Comptage sur le jeu `esr1` complet, cycles saturés non aromatiques de 6 à 8 chaînons, hors macrocycles :
+
+| | Total | ≥ 1 cycle saturé 6–8 | ≥ 2 cycles | Macrocycles |
+|---|---|---|---|---|
+| **Actifs** | 383 | **160 — 41,8 %** | 9 | 0 |
+| **Leurres** | 20 685 | **5 141 — 24,9 %** | 1 063 | 13 |
+
+Tailles : actifs 161 cycles à 6 chaînons, 11 à 7. Leurres 7 183 à 6, 164 à 7, 84 à 8.
+
+Vina échantillonne les liaisons rotables acycliques, et Meeko traite les macrocycles par atomes de collage — vérifié, elle produit bien les types `CG`, `G0`, `G1`. **Ce qui n'est échantillonné par personne, ce sont les conformations des cycles saturés non macrocycliques.** Le cas dominant est le cycle à six chaînons, dont ETKDG produit fiablement la chaise ; le risque réel porte sur les 7 et 8 chaînons — 11 actifs, 248 leurres.
+
+**L'asymétrie est le point à retenir : 41,8 % contre 24,9 %, dix-sept points d'écart.** Le conformère unique pénalise donc les actifs plus que les leurres, et **déprime l'AUC**.
+
+Ce biais est **conservateur** : il joue contre le pipeline et ne peut pas fabriquer une fausse réussite. Il est néanmoins consigné avec ses chiffres pour qu'un éventuel ECHEC sur `aces` ou `casp3` puisse être lu en sachant qu'une part pourrait venir de là, et non du pipeline lui-même.
+
+---
+
+## 2026-09-26 — Rétractation : le diagnostic d'efficacité parallèle était faux
+
+**J'ai annoncé une efficacité parallèle de 42 % à huit cœurs. La mesure correcte est 97,1 %.** Le chiffre faux a circulé dans deux bilans et a fondé une estimation d'infrastructure entière.
+
+**Ce qui a été mesuré.**
+
+| Lot | Travail total | Idéal sur 8 cœurs | Mesuré | Efficacité |
+|---|---|---|---|---|
+| 16 molécules | 1 502 cœur-s | 187,8 s | 264,5 s | 71 % |
+| **400 molécules** | 34 935 cœur-s | 4 366,9 s | 4 497,9 s | **97,1 %** |
+
+**Pourquoi le premier chiffre était faux.** Un lot de 16 molécules réparti sur 8 travailleurs ne peut pas s'exécuter plus vite que sa molécule la plus lente. Dans ce lot, elle prenait 264 s — soit **exactement 100 % du temps de mur mesuré**. Le banc d'essai ne mesurait donc pas de la contention entre cœurs, mais **la queue de la distribution des durées**. Cette distribution est très étalée : sur 400 molécules, de 4,9 s à 382,2 s, écart-type 74,2 s pour une moyenne de 87,3 s. Avec seize molécules, le temps de mur est gouverné par un unique tirage extrême.
+
+La même erreur affecte toute la courbe P = 1, 2, 4, 8 — 100 %, 86 %, 71 %, 42 % — mesurée sur le même lot de seize. La « chute entre 4 et 8 cœurs » n'est que le poids croissant de la molécule la plus lente à mesure que le nombre de vagues diminue.
+
+**Ce que la rétractation emporte.**
+
+- L'hypothèse de saturation du L3, avancée pour expliquer la chute, n'a plus d'objet. Elle était de surcroît déjà affaiblie par une mesure du même jour : quadrupler le volume de la boîte, de `m`=3 à `m`=8, ne coûte que **+14 %** sur la durée médiane par molécule, là où un débordement de cache aurait coûté bien davantage.
+- L'estimation d'infrastructure du 2026-09-26 est fausse. Une machine de classe serveur n'apportera pas 1,3 à 1,8× par cœur-heure : il n'y a **rien à récupérer**. Elle n'apportera que des cœurs, à cœur-heure constant, et même légèrement dégradé par une horloge plus basse.
+- Le budget descend de 37 % : débit **0,0889 mol/s** au lieu de 0,0562, soit **0,0250 cœur-h par molécule**. La lecture B du §8 passe de 14,1 à **8,9 jours** sur cette machine.
+
+**La leçon, écrite pour ne pas la refaire.** Un banc d'essai parallèle dont le nombre de tâches n'excède pas de beaucoup le nombre de travailleurs mesure la queue de distribution, pas le passage à l'échelle. Il faut au moins un ordre de grandeur de tâches de plus que de travailleurs, et vérifier l'efficacité en comparant le travail total au temps de mur — ce que je n'avais pas fait.

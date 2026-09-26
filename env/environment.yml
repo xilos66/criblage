@@ -27,6 +27,12 @@ dependencies:
 
   # Amarrage
   - vina>=1.2.5
+  # Meeko : conversion recepteur et ligands en PDBQT (etapes 1 et 2).
+  # Son traitement des hydrogenes d'entree est verifie et consigne au journal
+  # (2026-09-26) : il preserve ceux du recepteur DUD-E a l'identique, ce qui
+  # rend sans objet la question de la re-protonation. A REVERIFIER a toute
+  # montee de version.
+  - meeko>=0.8
 
   # Numerique : metriques, bootstrap, lignes de base
   - numpy>=1.26
