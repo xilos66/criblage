@@ -1,0 +1,23 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "aces": {
+      "conclu": false,
+      "code_retour": 5,
+      "nom": "CONFORMITE",
+      "message": "rotamère : la conformation déclarée laisse un contact de 1.335 Å, en deçà de 3.0 Å",
+      "remede": "la conformation déclarée n'élimine pas l'interpénétration ; elle est à revoir avant d'être déclarée",
+      "details": {
+        "contact": {
+          "atome": "N",
+          "voisin": "PHE45 C",
+          "distance_angstroms": 1.335
+        }
+      }
+    }
+  },
+  "alertes": [],
+  "code_retour": 5
+}

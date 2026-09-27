@@ -131,6 +131,11 @@ def _lignes(chemin: Path) -> tuple[list[str], str]:
     return brut.decode("utf-8", errors="replace").splitlines(), fin
 
 
+def lignes_et_fin(chemin: str | Path) -> tuple[list[str], str]:
+    """Lignes sans terminaison, et terminaison employée par le fichier source."""
+    return _lignes(Path(chemin))
+
+
 def lire_pdb(chemin: str | Path) -> list[Atome]:
     """Atomes d'un fichier PDB. Refuse plutôt que d'ignorer une ligne fautive."""
     chemin = Path(chemin)

@@ -207,6 +207,7 @@ class CibleDeclaree:
     sha256_attendu_recepteur: str | None
     sha256_attendu_ligand: str | None
     composition_attendue: dict[str, int] | None
+    corrections: list[dict[str, Any]]
     note: str
 
     def en_dict(self) -> dict[str, Any]:
@@ -219,6 +220,7 @@ class CibleDeclaree:
             "url_recepteur": self.url_recepteur,
             "url_ligand_cristallise": self.url_ligand,
             "composition_attendue": self.composition_attendue,
+            "n_corrections_declarees": len(self.corrections),
             "note": self.note,
         }
 
@@ -458,6 +460,7 @@ def _lire_cibles(bloc: dict[str, Any], gel: dict[str, Any],
                                                 "sha256_attendu_recepteur", ou_c),
             sha256_attendu_ligand=_empreinte(declaration, "sha256_attendu_ligand", ou_c),
             composition_attendue=_composition(declaration, ou_c),
+            corrections=_corrections(declaration, ou_c),
             note=declaration.get("note", "") or "",
         )
 
@@ -490,6 +493,36 @@ def _empreinte(declaration: dict[str, Any], cle: str, ou: str) -> str | None:
             f"{ou} : « {cle} » n'est pas une empreinte SHA-256 ({valeur!r})"
         )
     return valeur
+
+
+def _corrections(declaration: dict[str, Any], ou: str) -> list[dict[str, Any]]:
+    """Corrections déclarées pour cette cible.
+
+    Déclarées par cible, et non en paramètre, parce qu'elles nomment des résidus
+    d'une structure précise : elles ne règlent rien et ne se transposent pas.
+    Le §10.1 n'est pas contourné pour autant — le module de correction refuse
+    tout atome situé dans la boîte d'amarrage, donc aucune correction ne peut
+    déplacer ce que Vina évalue.
+    """
+    valeur = declaration.get("corrections")
+    if valeur is None:
+        return []
+    if not isinstance(valeur, list) or not all(isinstance(c, dict) for c in valeur):
+        raise ErreurConfiguration(f"{ou} : « corrections » doit être une liste d'objets")
+    for correction in valeur:
+        if not isinstance(correction.get("type"), str):
+            raise ErreurConfiguration(f"{ou} : correction sans « type »")
+        if not (correction.get("journal") or "").strip():
+            raise ErreurDiscipline(
+                f"{ou} : correction « {correction['type']} » sans renvoi au journal",
+                remede=(
+                    "une modification du récepteur distribué ne se déclare pas sans "
+                    "l'entrée de journal/decisions.md qui la justifie. Sans elle, "
+                    "l'écart au fichier de DUD-E serait dans les données sans être "
+                    "nulle part motivé."
+                ),
+            )
+    return [dict(c) for c in valeur]
 
 
 def _composition(declaration: dict[str, Any], ou: str) -> dict[str, int] | None:

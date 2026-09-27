@@ -1,0 +1,16 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "aces": {
+      "conclu": false,
+      "code_retour": 5,
+      "nom": "CONFORMITE",
+      "message": "rotamère : la géométrie interne du résidu a changé de 0.937 Å",
+      "remede": "une rotation de dièdre est rigide ; un écart signale un bug de détermination de l'axe ou des atomes entraînés"
+    }
+  },
+  "alertes": [],
+  "code_retour": 5
+}

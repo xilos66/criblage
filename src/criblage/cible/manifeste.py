@@ -56,7 +56,8 @@ def empreintes(dossier: Path, noms: Sequence[str]) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 
 def construire(*, cible: Any, mode: str, date_telechargement: str | None,
-               fichiers: dict[str, Any], decisions: dict[str, Any],
+               fichiers: dict[str, Any], corrections: dict[str, Any],
+               decisions: dict[str, Any],
                parametres: dict[str, Any], normalisation: dict[str, Any],
                composition_normalisation: dict[str, Any],
                conversion: dict[str, Any],
@@ -66,7 +67,8 @@ def construire(*, cible: Any, mode: str, date_telechargement: str | None,
                discipline: dict[str, Any],
                provenance: dict[str, Any]) -> dict[str, Any]:
     """Assemble le manifeste. `site.json` y est fondu, il n'a pas de fichier propre."""
-    alertes = rassembler_alertes(controle_autoamarrage, boite, discipline)
+    alertes = rassembler_alertes(controle_autoamarrage, boite, discipline,
+                                 corrections)
     return {
         "schema": SCHEMA,
         "etape": "1 — préparation de la cible",
@@ -80,6 +82,21 @@ def construire(*, cible: Any, mode: str, date_telechargement: str | None,
             "date_telechargement": date_telechargement,
         },
         "fichiers": fichiers,
+        "corrections": {
+            **corrections,
+            "empreinte_avant_correction": (
+                fichiers.get("recepteur_source.pdb", {}).get("sha256")
+            ),
+            "empreinte_apres_correction": (
+                fichiers.get("recepteur_corrige.pdb", {}).get("sha256")
+            ),
+            "commentaire_empreintes": (
+                "Empreintes du fichier distribué et du fichier corrigé, consignées "
+                "pour qu'un tiers puisse mesurer l'écart sans refaire le "
+                "raisonnement. Identiques à null lorsque aucune correction n'est "
+                "appliquée : le récepteur préparé est alors celui de DUD-E."
+            ),
+        },
 
         "decisions_appliquees": decisions,
         "parametres": parametres,
@@ -106,15 +123,31 @@ def construire(*, cible: Any, mode: str, date_telechargement: str | None,
         "alertes": alertes,
         "n_alertes": len(alertes),
 
-        "limites_declarees": limites_declarees(parametres, discipline),
+        "limites_declarees": limites_declarees(parametres, discipline, corrections,
+                                               cible.nom),
         "provenance": provenance,
     }
 
 
 def rassembler_alertes(controle: dict[str, Any], boite: dict[str, Any],
-                       discipline: dict[str, Any]) -> list[dict[str, Any]]:
+                       discipline: dict[str, Any],
+                       corrections: dict[str, Any]) -> list[dict[str, Any]]:
     """Alertes du passage. Aucune n'est bloquante ; toutes sont consignées."""
     alertes: list[dict[str, Any]] = []
+
+    if corrections.get("appliquees"):
+        bilan = corrections.get("bilan_atomique", {})
+        alertes.append({
+            "objet": "recepteur_corrige",
+            "message": (
+                f"Le récepteur a été corrigé : {corrections['n_atomes_retires']} "
+                f"atome(s) retiré(s), {corrections['n_atomes_deplaces']} déplacé(s) "
+                f"({bilan.get('ecart_hydrogenes', '?')} H, "
+                f"{bilan.get('ecart_atomes_lourds', '?')} atome lourd). Il n'est "
+                "plus exactement celui que DUD-E distribue."
+            ),
+            "bloquant": False,
+        })
 
     if controle.get("alerte"):
         alertes.append({
@@ -168,8 +201,8 @@ def rassembler_alertes(controle: dict[str, Any], boite: dict[str, Any],
     return alertes
 
 
-def limites_declarees(parametres: dict[str, Any],
-                      discipline: dict[str, Any]) -> list[str]:
+def limites_declarees(parametres: dict[str, Any], discipline: dict[str, Any],
+                      corrections: dict[str, Any], cible: str) -> list[str]:
     """Ce que cette préparation n'établit pas. Déclaré, non résolu."""
     limites = [
         "Structure DUD-E telle que distribuée : les trous ne sont pas comblés. "
@@ -184,6 +217,22 @@ def limites_declarees(parametres: dict[str, Any],
         "ligand, celui du cristal. Il ne dit rien du comportement du montage sur "
         "les molécules de la chimiothèque.",
     ]
+    if corrections.get("appliquees"):
+        bilan = corrections.get("bilan_atomique", {})
+        limites.append(
+            f"LE RÉCEPTEUR DE « {cible} » N'EST PLUS EXACTEMENT CELUI QUE DUD-E "
+            "DISTRIBUE, alors que la référence opposable de cette cible y a été "
+            f"mesurée. Écart : {corrections['n_atomes_retires']} atome(s) retiré(s) "
+            f"et {corrections['n_atomes_deplaces']} déplacé(s), soit "
+            f"{bilan.get('ecart_hydrogenes', '?')} hydrogène(s) et "
+            f"{bilan.get('ecart_atomes_lourds', '?')} atome lourd. Le §12.7 — "
+            "l'incertitude de préparation, que le bootstrap ne couvre pas — s'en "
+            "trouve AGGRAVÉ POUR CETTE CIBLE SEULE, et de façon non quantifiée : "
+            "rien n'établit que la valeur de référence aurait été la même sur le "
+            "fichier corrigé. Aucun atome corrigé n'est dans la boîte d'amarrage, "
+            "ce qui borne l'effet sans l'annuler : les empreintes d'avant et "
+            "d'après sont consignées pour qu'un tiers mesure l'écart lui-même."
+        )
     if parametres.get("marge_statut") == "provisoire_non_reglee":
         limites.append(
             f"m = {parametres.get('marge_boite_angstroms')} Å est une valeur "

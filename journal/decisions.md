@@ -739,3 +739,71 @@ Une présence de sous-structure n'est enfin pas une preuve de mécanisme covalen
 ### Réserve de méthode
 
 Ce chiffre a été produit par un script de bac à sable. **Il n'est pas reproductible au sens de `CLAUDE.md`** — pas d'empreinte, pas de fichier de provenance. S'il doit entrer au §12 du protocole, il doit d'abord être produit par un script du dépôt, avec sa provenance.
+
+---
+
+## 2026-09-27 — Exception nommée à la décision de protonation : hydrogènes de thiol sur cystéines pontées
+
+Amendement à la décision du 2026-09-26, « protonation de DUD-E conservée telle quelle ». **Décision de l'utilisateur.** L'exception est nommée et bornée ; elle ne rouvre pas la décision générale.
+
+### Ce qui est retiré
+
+Les quatre hydrogènes `HSG` portés par les cystéines engagées dans un pont disulfure — **CYS67/CYS94** (pont à 2,070 Å) et **CYS402/CYS521** (2,293 Å). Une cystéine pontée n'a pas de thiol : ces hydrogènes sont une **impossibilité chimique du fichier distribué**, non un choix de protonation de DUD-E. Il ne s'agit donc pas d'écarter une décision de la source, mais de retirer ce qui ne peut pas exister.
+
+### Ce qui n'est pas retiré
+
+Rien d'autre. L'exception ne vaut que pour un hydrogène de thiol porté par une cystéine dont le soufre est à distance de pont disulfure du soufre d'une autre.
+
+**La condition est écrite dans le code, pas seulement ici.** `src/criblage/cible/corrections.py` vérifie, pour chaque retrait déclaré : que le résidu est une cystéine, que son soufre est à moins de 2,5 Å du soufre d'une autre cystéine, et que l'atome retiré est un hydrogène à moins de 1,6 Å de ce soufre. Après écriture, il revérifie sur le fichier relu que l'ensemble des atomes disparus est exactement l'ensemble validé.
+
+Refus vérifiés à l'exécution :
+
+| tentative | refus |
+|---|---|
+| CYS231, cystéine libre non pontée | `CONFORMITE` — n'est engagée dans aucun pont |
+| ARG46, résidu non cystéine | `CONFORMITE` — n'est pas une cystéine |
+| type de correction inventé | `CONFIGURATION` — type inconnu |
+| rotamère sur un résidu non pris en charge | `CONFIGURATION` — type de résidu non pris en charge |
+
+S'y ajoutent deux verrous non déclaratifs : **aucun atome lourd ne peut être retiré**, et **aucun atome corrigé ne peut se trouver dans la boîte d'amarrage** — ce dernier rend structurellement impossible qu'une correction modifie un score, donc qu'elle serve à régler quoi que ce soit sur une cible d'évaluation.
+
+### Le rotamère d'ARG46
+
+Nécessaire également : les deux corrections ne suffisent qu'ensemble. Conformation retenue et coût, consignés au manifeste :
+
+| | |
+|---|---|
+| χ initiaux | −78,3° / 180,0° / 180,0° / −180,0° |
+| χ retenus | −120° / −180° / −180° / −150° |
+| atomes déplacés | 11 (6 lourds, 5 H) |
+| déplacement maximal | 4,258 Å |
+| contact le plus court | 1,953 Å → 3,133 Å |
+| distance à la boîte | 12,98 Å hors boîte (thiols : 6,08 Å hors boîte) |
+
+### Ce que ça coûte, sans l'atténuer
+
+**Le récepteur d'`aces` n'est plus exactement celui que DUD-E distribue, alors que la barre de 0,8067 y a été mesurée.** Le §12.7 — l'incertitude de préparation, que le bootstrap ne couvre pas — s'en trouve **aggravé pour cette cible seule**, et de façon non quantifiée : rien n'établit que la valeur de référence aurait été la même sur le fichier corrigé. Que les atomes corrigés soient tous hors de la boîte borne l'effet, ne l'annule pas.
+
+Cette limite est écrite dans `limites_declarees` du manifeste d'`aces`, en capitales, et y restera tant que la correction sera appliquée.
+
+Empreintes SHA-256, pour qu'un tiers mesure l'écart sans refaire le raisonnement — elles sont au manifeste sous `corrections.empreinte_avant_correction` et `empreinte_apres_correction`, et portent respectivement sur `recepteur_source.pdb` tel que téléchargé et sur `recepteur_corrige.pdb`.
+
+Bilan atomique : **4 200 → 4 196 atomes, soit −4 hydrogènes et 0 atome lourd.** Contrôlé deux fois par deux voies indépendantes — comparaison d'ensembles d'enregistrements dans le module de correction, comptage par élément dans le script.
+
+### Résultat
+
+`aces` se prépare. Auto-amarrage : **RMSD 0,481 Å**, largement sous le seuil d'alerte de 2 Å — le montage retrouve la pose cristalline. Les trois cibles sont désormais préparées à la même empreinte de configuration.
+
+| cible | atomes | corrections | RMSD auto-amarrage | marge effective min. |
+|---|---|---|---|---|
+| aces | 4 196 | 2 | **0,481 Å** | 2,805 Å |
+| casp3 | 1 895 | 0 | 7,716 Å (ligand covalent) | 3,316 Å |
+| esr1 | 2 060 | 0 | 0,488 Å | 2,974 Å |
+
+### Deux bugs de mon fait, attrapés par les contrôles
+
+Consignés parce qu'ils illustrent ce que les contrôles servent à attraper, y compris contre celui qui les écrit.
+
+Le contrôle de rigidité a d'abord refusé la rotation, sur un écart de 0,937 Å. **Le contrôle était faux, pas la rotation** : je comparais toutes les distances intra-résidu, alors qu'une rotation de dièdre change précisément les distances 1-4 et au-delà. Il ne porte plus que sur les paires à une ou deux liaisons — longueurs de liaison et angles de valence — qui sont les seuls invariants.
+
+Le contrôle de contact a ensuite refusé la conformation, sur 1,335 Å. **Là encore le contrôle était faux** : il mesurait la liaison peptidique entre ARG46 et le résidu 45. Il ne porte plus que sur les atomes effectivement déplacés, qui n'ont aucune liaison inter-résidus.

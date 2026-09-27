@@ -50,7 +50,13 @@ from typing import Any
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "src"))
 
-from criblage.cible import autoamarrage, manifeste as mf, pdbqt, structure  # noqa: E402
+from criblage.cible import (  # noqa: E402
+    autoamarrage,
+    corrections,
+    manifeste as mf,
+    pdbqt,
+    structure,
+)
 from criblage.cible.boite import (  # noqa: E402
     construire_boite,
     lire_ligand_mol2,
@@ -84,6 +90,7 @@ DELAI_RESEAU = 120
 AGENT = "criblage/01_preparer_cible (preparation de structures publiques)"
 
 RECEPTEUR_SOURCE = "recepteur_source.pdb"
+RECEPTEUR_CORRIGE = "recepteur_corrige.pdb"
 RECEPTEUR_NORMALISE = "recepteur_normalise.pdb"
 RECEPTEUR_PDBQT = "recepteur.pdbqt"
 LIGAND_SOURCE = "ligand_cristallise.mol2"
@@ -215,18 +222,43 @@ def preparer(cible: Any, configuration: Any, hors_ligne: bool,
 
     date = obtenir(cible, dossier, hors_ligne)
 
-    # 1. Normalisation, purement additive, vérifiée après écriture sur le disque.
-    releve_normalisation = structure.normaliser(
-        dossier / RECEPTEUR_SOURCE, dossier / RECEPTEUR_NORMALISE
-    )
-    atomes_source = structure.lire_pdb(dossier / RECEPTEUR_SOURCE)
-    atomes_normalises = structure.lire_pdb(dossier / RECEPTEUR_NORMALISE)
-    composition_normalisation = structure.controler_composition(
-        atomes_source, atomes_normalises, cible.composition_attendue,
-        etiquette_source="recepteur_source", etiquette_produit="recepteur_normalise",
+    # 1. Boîte d'abord : elle est le garde-fou des corrections, qui ne peuvent
+    #    toucher aucun atome situé à l'intérieur.
+    atomes_ligand = lire_ligand_mol2(dossier / LIGAND_SOURCE)
+    boite = construire_boite(
+        atomes_ligand, parametres.marge, parametres.atomes_ligand,
+        parametres.dimension_max,
     )
 
-    # 2. Conversion PDBQT, puis même contrôle de conservation sur le produit.
+    # 2. Corrections déclarées, bornées et vérifiées par le code.
+    if cible.corrections:
+        releve_corrections = corrections.appliquer(
+            dossier / RECEPTEUR_SOURCE, dossier / RECEPTEUR_CORRIGE,
+            cible.corrections, boite,
+        )
+        entree_normalisation = dossier / RECEPTEUR_CORRIGE
+    else:
+        releve_corrections = corrections.non_appliquees()
+        entree_normalisation = dossier / RECEPTEUR_SOURCE
+
+    # 3. Normalisation, purement additive, vérifiée après écriture sur le disque.
+    releve_normalisation = structure.normaliser(
+        entree_normalisation, dossier / RECEPTEUR_NORMALISE
+    )
+    atomes_source = structure.lire_pdb(dossier / RECEPTEUR_SOURCE)
+    atomes_corriges = structure.lire_pdb(entree_normalisation)
+    atomes_normalises = structure.lire_pdb(dossier / RECEPTEUR_NORMALISE)
+    composition_normalisation = structure.controler_composition(
+        atomes_corriges, atomes_normalises, cible.composition_attendue,
+        etiquette_source="recepteur_corrige" if cible.corrections
+        else "recepteur_source",
+        etiquette_produit="recepteur_normalise",
+    )
+    releve_corrections["bilan_atomique"] = _bilan_corrections(
+        atomes_source, atomes_corriges, releve_corrections
+    )
+
+    # 4. Conversion PDBQT, puis même contrôle de conservation sur le produit.
     conversion = pdbqt.convertir(
         parametres.commande_recepteur, dossier / RECEPTEUR_NORMALISE,
         dossier / RECEPTEUR_PDBQT, f"{cible.nom} : récepteur",
@@ -243,17 +275,12 @@ def preparer(cible: Any, configuration: Any, hors_ligne: bool,
         "re-protoné. N'établit pas que le typage AutoDock soit correct."
     )
 
-    # 3. Boîte et site.
-    atomes_ligand = lire_ligand_mol2(dossier / LIGAND_SOURCE)
-    boite = construire_boite(
-        atomes_ligand, parametres.marge, parametres.atomes_ligand,
-        parametres.dimension_max,
-    )
+    # 5. Site, relevé sur le récepteur effectivement préparé.
     site = residus_proches(
         atomes_normalises, atomes_ligand, parametres.rayon_site, parametres.atomes_site
     )
 
-    # 4. Contrôle d'auto-amarrage : il signale, il ne décide pas.
+    # 6. Contrôle d'auto-amarrage : il signale, il ne décide pas.
     if parametres.controle.actif:
         pdbqt.convertir(
             parametres.commande_ligand, dossier / LIGAND_SOURCE,
@@ -268,7 +295,7 @@ def preparer(cible: Any, configuration: Any, hors_ligne: bool,
             "désactivé par configuration (parametres.controle_autoamarrage.actif)"
         )
 
-    # 5. Manifeste. Non écrit, il fait échouer le passage.
+    # 7. Manifeste. Non écrit, il fait échouer le passage.
     discipline = evaluer_discipline(cible, parametres)
     graine = parametres.controle.graine if parametres.controle.actif else None
     provenance = Provenance(
@@ -286,8 +313,11 @@ def preparer(cible: Any, configuration: Any, hors_ligne: bool,
         mode="hors_ligne" if hors_ligne else "telechargement",
         date_telechargement=date,
         fichiers=mf.empreintes(dossier, [
-            RECEPTEUR_SOURCE, LIGAND_SOURCE, RECEPTEUR_NORMALISE, RECEPTEUR_PDBQT,
+            RECEPTEUR_SOURCE,
+            *([RECEPTEUR_CORRIGE] if cible.corrections else []),
+            LIGAND_SOURCE, RECEPTEUR_NORMALISE, RECEPTEUR_PDBQT,
         ]),
+        corrections=releve_corrections,
         decisions=configuration.decisions,
         parametres=parametres.en_dict(),
         normalisation=releve_normalisation,
@@ -308,6 +338,39 @@ def preparer(cible: Any, configuration: Any, hors_ligne: bool,
 # Affichage
 # --------------------------------------------------------------------------
 
+def _bilan_corrections(atomes_source: list[Any], atomes_corriges: list[Any],
+                       releve: dict[str, Any]) -> dict[str, Any]:
+    """Écart atomique entre le fichier distribué et le fichier corrigé.
+
+    Contrôle indépendant de celui du module de correction : il compte, là où
+    l'autre compare des ensembles d'enregistrements. Un écart entre les deux
+    signalerait un bug de l'un des deux.
+    """
+    avant = structure.composition(atomes_source)
+    apres = structure.composition(atomes_corriges)
+    ecart_h = apres["n_hydrogenes"] - avant["n_hydrogenes"]
+    ecart_lourds = apres["n_atomes_lourds"] - avant["n_atomes_lourds"]
+
+    if ecart_lourds != 0:
+        raise ErreurConformite(
+            f"correction : {abs(ecart_lourds)} atome(s) lourd(s) d'écart entre le "
+            "fichier distribué et le fichier corrigé",
+            remede="l'exception ne porte que sur des hydrogènes de thiol",
+        )
+    if ecart_h != -releve["n_atomes_retires"]:
+        raise ErreurConformite(
+            f"correction : {-ecart_h} hydrogène(s) disparu(s) pour "
+            f"{releve['n_atomes_retires']} retrait(s) validé(s)",
+            remede="les deux comptes doivent coïncider ; l'écart est un bug",
+        )
+    return {
+        "distribue": avant,
+        "corrige": apres,
+        "ecart_hydrogenes": ecart_h,
+        "ecart_atomes_lourds": ecart_lourds,
+    }
+
+
 def afficher(contenu: dict[str, Any]) -> None:
     composition = contenu["composition"]["recepteur_normalise"]
     boite = contenu["site"]["boite"]
@@ -317,6 +380,15 @@ def afficher(contenu: dict[str, Any]) -> None:
           f"({composition['n_atomes_lourds']} lourds, "
           f"{composition['n_hydrogenes']} H) — conservés après normalisation "
           "et conversion")
+    if contenu["corrections"]["appliquees"]:
+        bilan = contenu["corrections"]["bilan_atomique"]
+        print(f"  CORRIGÉ : {contenu['corrections']['n_atomes_retires']} atome(s) "
+              f"retiré(s), {contenu['corrections']['n_atomes_deplaces']} déplacé(s) "
+              f"— {bilan['ecart_hydrogenes']:+d} H, "
+              f"{bilan['ecart_atomes_lourds']:+d} lourd(s)")
+        for c in contenu["corrections"]["corrections"]:
+            print(f"     {c['type']} — hors boîte d'au moins "
+                  f"{c['distance_minimale_a_la_boite_angstroms']} Å")
     print(f"  colonne élément : {contenu['normalisation']['n_colonnes_element_completees']} "
           f"complétée(s), "
           f"{contenu['normalisation']['n_colonnes_element_deja_renseignees']} "

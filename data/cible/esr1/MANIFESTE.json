@@ -3,7 +3,7 @@
   "etape": "1 — préparation de la cible",
   "cible": "esr1",
   "role": "developpement",
-  "horodatage_utc": "2026-09-27T18:49:53+00:00",
+  "horodatage_utc": "2026-09-27T19:32:21+00:00",
   "source": {
     "cible": "esr1",
     "role": "developpement",
@@ -16,6 +16,7 @@
       "atomes_lourds": 1710,
       "hydrogenes": 350
     },
+    "n_corrections_declarees": 0,
     "note": "Cible de developpement. Seule cible sur laquelle m se regle (§10.1).",
     "mode": "telechargement",
     "date_telechargement": "2026-09-27"
@@ -37,6 +38,45 @@
       "sha256": "a0615cf7eb5414e5377b2ae9286c642c53c02c25249f40d87c0a3de9e9239863",
       "n_octets": 164800
     }
+  },
+  "corrections": {
+    "appliquees": false,
+    "n_corrections": 0,
+    "corrections": [],
+    "n_atomes_retires": 0,
+    "n_atomes_deplaces": 0,
+    "commentaire": "Récepteur DUD-E tel que distribué, aucune correction.",
+    "bilan_atomique": {
+      "distribue": {
+        "n_atomes": 2060,
+        "n_atomes_lourds": 1710,
+        "n_hydrogenes": 350,
+        "par_element": {
+          "C": 1105,
+          "H": 350,
+          "N": 289,
+          "O": 297,
+          "S": 19
+        }
+      },
+      "corrige": {
+        "n_atomes": 2060,
+        "n_atomes_lourds": 1710,
+        "n_hydrogenes": 350,
+        "par_element": {
+          "C": 1105,
+          "H": 350,
+          "N": 289,
+          "O": 297,
+          "S": 19
+        }
+      },
+      "ecart_hydrogenes": 0,
+      "ecart_atomes_lourds": 0
+    },
+    "empreinte_avant_correction": "900a04e0aa62ec66fade6fcdaaa600315ed983d7cbaf6e950445c9d52dc1e275",
+    "empreinte_apres_correction": null,
+    "commentaire_empreintes": "Empreintes du fichier distribué et du fichier corrigé, consignées pour qu'un tiers puisse mesurer l'écart sans refaire le raisonnement. Identiques à null lorsque aucune correction n'est appliquée : le récepteur préparé est alors celui de DUD-E."
   },
   "decisions_appliquees": {
     "_note": "Decisions prises avant ecriture du code, recopiees ici pour que le manifeste les porte a chaque passage. Le script les applique, il ne les rediscute pas. Toute modification de ce bloc est une modification de configuration au sens du §10 : elle se justifie au journal et se consigne au registre.",
@@ -484,9 +524,9 @@
       "--receptor",
       "/home/xilos/criblage/data/cible/esr1/recepteur.pdbqt",
       "--ligand",
-      "/home/xilos/criblage/resultats/preparation_cible/20260927T184858Z-7ec044b9/esr1/ligand_cristallise.pdbqt",
+      "/home/xilos/criblage/resultats/preparation_cible/20260927T193125Z-3bef2e4f/esr1/ligand_cristallise.pdbqt",
       "--out",
-      "/home/xilos/criblage/resultats/preparation_cible/20260927T184858Z-7ec044b9/esr1/autoamarrage_poses.pdbqt",
+      "/home/xilos/criblage/resultats/preparation_cible/20260927T193125Z-3bef2e4f/esr1/autoamarrage_poses.pdbqt",
       "--center_x",
       "31.636",
       "--center_y",
@@ -541,7 +581,7 @@
   ],
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-27T18:49:53+00:00",
+    "horodatage_utc": "2026-09-27T19:32:21+00:00",
     "graine": {
       "valeur": 20260927,
       "motif_absence": null
@@ -549,12 +589,12 @@
     "empreintes": {
       "script": {
         "chemin": "scripts/01_preparer_cible.py",
-        "sha256": "7d03d18210ee897ab92ca67a2d10186ca1b2eda801fdc059be6b37c64e2b2727"
+        "sha256": "b8f3c8be81448bd4669ecaa501bba1a902b1ea55c013281ac62bed1bbb0b5b18"
       },
       "configurations": [
         {
           "chemin": "config/preparation_cible.json",
-          "sha256": "7ec044b91a1c3ae419d92678dc33e641c2ea6866c27c05ef1effcab9138037c7"
+          "sha256": "3bef2e4fc75891ebaac09588e43ebf0a5632fd5d49e88b14cd4ca67f5a75b6ac"
         },
         {
           "chemin": "protocoles/07_validation.gel.json",
@@ -564,18 +604,19 @@
       "code": {
         "racine": "src/criblage",
         "motif": "*.py",
-        "n_fichiers": 16,
-        "agregat_sha256": "9327349b7dbbd8e4d6f27086851ec776820a399016c4740145a04e2b448f0432",
+        "n_fichiers": 17,
+        "agregat_sha256": "a3d10e0fb8cb7a4c9521c150017913844e0a8347bf7cef4ea965579ec75c1781",
         "par_fichier": {
           "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
           "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
           "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
           "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
           "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
-          "cible/configuration.py": "9ac3923af584c648dfa1d79b46868d13603f8ebdabf9edec9e3fc78656165350",
-          "cible/manifeste.py": "8216349279cc00beee0a884977c49a623ea65aea12148cd3648c754e94cdf3a7",
+          "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
+          "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
+          "cible/manifeste.py": "88deea33cebb121fdc5d093fff72c9ec9b40f26758b53f731d3bf12f72198c53",
           "cible/pdbqt.py": "5aa851e4ca1a8b237e2a7dc45d6d4e2a28dc34fe5bc18a9e332af2e6a347a1c0",
-          "cible/structure.py": "a45b1335b84635811f878db8a5053f30caaa0756a1f9b8c76e8a7095c9094b1e",
+          "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
           "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
           "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
           "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
@@ -604,10 +645,10 @@
       }
     },
     "git": {
-      "commit": "d874187e0c6e7cc8506a023ccee04bdbe96ace59",
+      "commit": "899c1a2de303c0621dff9be8f760d0b23df6e50e",
       "branche": "main",
       "arbre_propre": false,
-      "n_fichiers_modifies": 11,
+      "n_fichiers_modifies": 10,
       "avertissement": null
     }
   }

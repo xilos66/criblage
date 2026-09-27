@@ -81,9 +81,30 @@
       "url_ligand_cristallise": "https://dude.docking.org/targets/aces/crystal_ligand.mol2",
       "sha256_attendu_recepteur": null,
       "sha256_attendu_ligand": null,
-      "composition_attendue": null,
-      "_composition_attendue": "null : aucun comptage n'a encore ete fait sur cette cible. Le controle general s'applique malgre tout — le compte apres normalisation est compare au fichier source lui-meme, ce qui ne demande aucune valeur declaree.",
-      "note": ""
+      "composition_attendue": {
+        "atomes_lourds": 3474,
+        "hydrogenes": 722,
+        "_origine": "Apres correction. Le fichier distribue porte 3 474 atomes lourds et 726 hydrogenes ; les quatre hydrogenes de thiol des cysteines pontees sont retires, aucun atome lourd ne l'est. Un ecart a ces valeurs arrete le script."
+      },
+      "corrections": [
+        {
+          "type": "retrait_hydrogene_thiol_ponte",
+          "residus": [67, 94, 402, 521],
+          "motif": "CYS67-CYS94 (pont a 2,070 A) et CYS402-CYS521 (2,293 A) portent chacune un hydrogene de thiol HSG. Une cysteine engagee dans un pont disulfure n'a pas de thiol : ces hydrogenes sont une impossibilite chimique du fichier distribue, non un choix de protonation de DUD-E. Meeko percoit deux liaisons par pont et s'arrete.",
+          "journal": "2026-09-27 — Exception nommee a la decision de protonation : hydrogenes de thiol sur cysteines pontees",
+          "_portee": "L'exception ne vaut que pour un hydrogene de thiol porte par une cysteine dont le soufre est a distance de pont disulfure d'un autre. La condition est verifiee par le code, non deduite de cette declaration, et toute autre suppression d'hydrogene arrete le script."
+        },
+        {
+          "type": "rotamere",
+          "residu": 46,
+          "nom_residu": "ARG",
+          "angles_chi_degres": [-120.0, -180.0, -180.0, -150.0],
+          "motif": "Les chaines laterales d'ARG46 et de GLU163 s'interpenetrent dans le fichier distribue : NE-OE1 a 1,953 A, la ou un pont salin mesure 2,7 a 3,0 A. Meeko y percoit une liaison covalente et l'appariement de template echoue. La conformation retenue est celle, parmi les 581 admissibles d'un balayage au pas de 30 degres, la plus proche de l'originale (ecart angulaire total 72 degres).",
+          "journal": "2026-09-27 — Rectification : le blocage d'aces n'etait pas le clash ARG46/GLU163",
+          "_cout": "11 atomes deplaces (6 lourds, 5 H), deplacement maximal 4,258 A, a 25,4 A du ligand et 13,0 A hors de la boite. Aucun atome evalue par Vina n'est touche ; le code le verifie et refuse sinon."
+        }
+      ],
+      "note": "Seule cible portant des corrections. Le recepteur n'est plus exactement celui que DUD-E distribue, alors que la reference 0,8067 y a ete mesuree : voir limites_declarees du manifeste et §12.7."
     },
     "casp3": {
       "role": "etalonnage",
