@@ -807,3 +807,39 @@ Consignés parce qu'ils illustrent ce que les contrôles servent à attraper, y 
 Le contrôle de rigidité a d'abord refusé la rotation, sur un écart de 0,937 Å. **Le contrôle était faux, pas la rotation** : je comparais toutes les distances intra-résidu, alors qu'une rotation de dièdre change précisément les distances 1-4 et au-delà. Il ne porte plus que sur les paires à une ou deux liaisons — longueurs de liaison et angles de valence — qui sont les seuls invariants.
 
 Le contrôle de contact a ensuite refusé la conformation, sur 1,335 Å. **Là encore le contrôle était faux** : il mesurait la liaison peptidique entre ARG46 et le résidu 45. Il ne porte plus que sur les atomes effectivement déplacés, qui n'ont aucune liaison inter-résidus.
+
+---
+
+## 2026-09-27 — Borne basse du balayage de `m` relevée de 3,0 à 3,5 Å
+
+**Décision de l'utilisateur**, prise avant tout amarrage de balayage.
+
+### Le motif, mesuré
+
+Les trois cibles de l'étape 1, à m = 4 :
+
+| cible | marge effective min. | face | décalage centroïde/milieu |
+|---|---|---|---|
+| **aces** | **2,805 Å** | `y_bas` | **1,195 Å** |
+| esr1 | 2,974 Å | `z_bas` | 1,026 Å |
+| casp3 | 3,316 Å | `z_bas` | 0,684 Å |
+
+La règle de boîte — centre au centroïde, dimensions à l'étendue + 2m — s'applique aux trois cibles avec un `m` unique. La borne basse admissible se lit donc sur la pire des trois, `aces`. À m = 3, sa face `y_bas` offrirait **1,805 Å de dégagement réel**, moins que le rayon de van der Waals d'un carbone : la pose cristalline serait contre la paroi. Le point est connu mauvais sans avoir été amarré.
+
+Le seuil strictement admissible serait m ≥ 3,20 Å pour garantir 2 Å sur la pire face. La borne est portée à **3,5 Å**, au-dessus, pour ne pas placer le premier point du balayage à la limite exacte de l'admissibilité.
+
+### Pourquoi le resserrement d'une plage déclarée ne vaut pas son élargissement
+
+La plage avait été déclarée avant le balayage précisément pour interdire qu'on l'étende ensuite. Elle est ici **resserrée**, et la différence n'est pas de forme.
+
+Ce contre quoi la déclaration préalable protège, c'est l'élargissement après coup : aller chercher, hors du plan annoncé, une valeur qui donne un meilleur résultat. Retirer un point **avant tout amarrage** ne peut pas servir cela — aucune AUC n'existe, et le motif ne dépend d'aucune. Il est de surcroît **vérifiable indépendamment** : les trois valeurs se lisent dans les manifestes de l'étape 1, au champ `site.boite.marge_effective_minimale`, et un tiers peut refaire le calcul sans refaire le raisonnement.
+
+Le résidu est déclaré plutôt que nié : **toute modification d'un plan pré-enregistré affaiblit en principe la garantie qu'il offrait.** Ce qui la remplace ici est la vérifiabilité du motif, non la parole de celui qui le donne. La modification est datée, motivée, et le champ de configuration porte le même raisonnement au plus près de la valeur.
+
+### Effet
+
+`marge_boite_balayage_prevu_angstroms` passe de `[3.0, 8.0]` à `[3.5, 8.0]`. Le chargeur refuse en code CONFIGURATION toute valeur de `marge_boite_angstroms` hors de ces bornes. La valeur courante, 4,0, reste dedans et reste provisoire.
+
+### Note versée au dossier des corrections d'`aces`
+
+L'auto-amarrage d'`aces` après correction rend **0,481 Å**. C'est la meilleure validation qu'on pouvait attendre des deux corrections : un récepteur abîmé ne retrouve pas une pose cristalline à un demi-ångström. Cela ne lève pas la limite du §12.7 consignée le même jour — rien n'établit que la référence 0,8067 aurait été la même sur le fichier corrigé — mais cela établit que la correction n'a pas dégradé le site.
