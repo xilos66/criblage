@@ -538,3 +538,104 @@ Elle tombe si l'on tient que « tout passage » est à prendre au pied de la let
 ### État
 
 Aucun résultat d'évaluation n'existe à ce jour : cette interprétation n'affecte aucun verdict.
+
+---
+
+## 2026-09-27 — Diagnostic : l'auto-amarrage de `casp3` ne peut pas réussir, le ligand cristallin est covalent
+
+Observation sur cible d'étalonnage. **Aucune correction n'en est tirée** : elle est consignée parce qu'elle explique un chiffre du manifeste, non parce qu'elle appelle un réglage.
+
+### Le chiffre
+
+Contrôle d'auto-amarrage de `casp3`, m = 4, exhaustivité 8, graine 20260927, un cœur : **RMSD 7,716 Å** sur la pose classée 1, très au-delà du seuil d'alerte de 2 Å. L'alerte a été consignée sans bloquer, conformément au §10.1.
+
+### Ce que les neuf poses montrent
+
+| rang | score | RMSD | distance des centroïdes |
+|---|---|---|---|
+| 1 | −6,06 | 7,716 | 6,46 |
+| 2 | −5,99 | 7,107 | 5,58 |
+| 3 | −5,78 | 4,412 | 3,26 |
+| **4** | **−5,78** | **3,965** | **2,58** |
+| 5–8 | −5,78 à −5,76 | 6,66 à 7,87 | 4,65 à 5,88 |
+| 9 | −5,63 | 4,589 | 3,18 |
+
+**Aucune pose ne retrouve la pose cristalline.** La meilleure est à 3,965 Å, au rang 4. Ce n'est donc pas un problème de classement : la bonne pose n'est pas dans l'échantillon, et une fonction de score parfaite n'aurait rien à y repêcher.
+
+Deux précisions contre une lecture trop rapide. D'abord, **ce n'est pas un autre site** : la pose 1 partage 7 des 13 résidus de contact du cristal (ARG64, SER120, HIE121, GLN161, TYR204, SER205, ARG207). Elle occupe la même poche, décalée, et laisse vide le sous-site S1 que le cristal engage (GLY122, GLU123, ALA162, CYS163, GLY165, THR166). Ensuite, **les scores ne discriminent pas** : 0,43 kcal/mol séparent les neuf poses, quatre sont à −5,78. Même correctement échantillonnée, la bonne pose serait dans le bruit.
+
+### La cause
+
+Le ligand co-cristallisé de 2CNK (`MY2`) est **lié de façon covalente à la cystéine catalytique** :
+
+```
+CYS163 SG — ligand C7 : 1,816 Å
+```
+
+1,816 Å est une longueur de liaison simple carbone–soufre. La caspase-3 est une protéase à cystéine et son inhibiteur est un covalent, ce que la composition du ligand corrobore (21 atomes lourds, 6 oxygènes, peptidomimétique à 11 liaisons rotables).
+
+**Vina amarre en non covalent.** Il n'existe aucun jeu de paramètres, aucune exhaustivité et aucune boîte pour lesquels un amarrage non covalent reproduirait une pose tenue par une liaison covalente. Le contrôle d'auto-amarrage pose sur `casp3` une question à laquelle la méthode ne peut pas répondre.
+
+### Ce que cela n'invalide pas
+
+Trois choses, et il importe de ne pas surinterpréter.
+
+1. **La boîte reste bien définie.** Elle est construite sur la position du ligand cristallin, qui est le site de liaison de l'inhibiteur, covalence ou non.
+2. **La référence de DUD-E reste opposable.** L'AUC 0,7194 a été obtenue par DOCK 3.6, en amarrage non covalent, sur ce même récepteur. Notre pipeline fait la même chose. La comparaison reste entre grandeurs de même nature ; la covalence est une propriété du jeu d'étalonnage, pas un écart introduit ici.
+3. **Le RMSD de 7,716 Å n'est pas un diagnostic défavorable du montage.** Il mesure autre chose que ce qu'il prétend mesurer sur cette cible.
+
+### Ce qu'il faut en retenir pour la suite, sans le décider ici
+
+La portée du contrôle d'auto-amarrage est plus étroite qu'écrit : il atteste du montage **lorsque le ligand de référence est non covalent**. Sur une cible à ligand covalent, il ne conclut pas. Faut-il alors le désactiver, le remplacer, ou consigner son inapplicabilité au manifeste ? La question est ouverte et **ne se tranche pas au vu de `casp3`** : toute modification du contrôle se réglerait sur `esr1` (§10.1).
+
+Enfin, l'observation confirme le choix d'exhaustivité 8 fait le 2026-09-27. À 32, l'échantillonnage aurait pu paraître meilleur sans rien changer à l'impossibilité de fond, et le diagnostic aurait été plus difficile à lire.
+
+---
+
+## 2026-09-27 — `aces` : préparation bloquée par un défaut de structure et un bug ouvert de Meeko
+
+État : **en suspens**, aucune décision prise. `aces` n'a pas de manifeste et n'est pas préparée.
+
+### Le symptôme
+
+`mk_prepare_receptor.py` signale deux résidus « matched with excess inter-residue bond(s) » — `:46` et `:163` — puis s'arrête sur `KeyError: 6` dans `meeko/polymer.py:1309`, à l'endroit où Meeko retourne sa propre table d'indices d'atomes.
+
+### Le défaut de structure, mesuré
+
+Dans le `receptor.pdb` distribué par DUD-E, les chaînes latérales d'ARG46 et de GLU163 s'interpénètrent :
+
+```
+ARG46 HNE — GLU163 OE1 : 1,152 Å
+ARG46 NE  — GLU163 OE1 : 1,953 Å
+ARG46 CZ  — GLU163 OE1 : 2,371 Å
+```
+
+Un pont salin normal place l'azote et l'oxygène à 2,7–3,0 Å. 1,95 Å est une distance de liaison covalente, et c'est ainsi que la perception de liaisons de Meeko l'interprète.
+
+### L'hypothèse de superposition de chaînes est écartée
+
+Elle avait été avancée parce que certains récepteurs DUD-E fusionnent des sous-unités à numérotations recouvrantes. Vérification sur le fichier :
+
+| contrôle | résultat |
+|---|---|
+| Numéros de résidus dupliqués | **aucun** |
+| Étendue | 432 résidus, 18 à 532, 3 474 atomes lourds — une sous-unité de l'AChE de *Torpedo* |
+| Identifiants de chaîne | tous vides, mais 27 enregistrements TER |
+| Distances Cα–Cα consécutives anormales | **0** |
+| Contacts lourds inter-résidus < 2,2 Å | **4 au total** |
+
+Sur ces quatre contacts, un est un pont disulfure légitime (CYS67 SG — CYS94 SG, 2,07 Å), un est une liaison hydrogène courte (TRP432 NE1 — TYR442 OH, 2,19 Å), et les deux autres sont la paire ARG46/GLU163. **Une superposition de chaînes produirait des centaines de contacts courts, pas quatre.** Le défaut est local : un rotamère fautif dans le fichier distribué, non un artefact de fusion.
+
+Il se situe à **21–24 Å du ligand**, donc hors de la boîte d'amarrage. Il n'affecterait aucun score ; il empêche seulement la préparation.
+
+### Le bug de Meeko
+
+Le comportement est un **bug ouvert**, non un refus délibéré : l'issue [#497](https://github.com/forlilab/Meeko/issues/497) du dépôt `forlilab/Meeko` décrit la même séquence — un résidu apparié avec des liaisons inter-résidus en excès, puis un plantage en aval sur une table d'indices non initialisée. Elle porte sur `polymer.py:1431` et un `TypeError` là où nous avons `polymer.py:1309` et un `KeyError`, mais le déclencheur est identique.
+
+**Aucune version corrective n'existe.** `conda-forge` distribue jusqu'à 0.8.0, qui est la version installée. La voie de la mise à jour est donc fermée à ce jour ; il resterait une installation depuis la branche de développement, ce qui sortirait du versionnage épinglé d'`env/versions.lock`.
+
+Contournements essayés, tous sans effet — même plantage à l'identique : `--forgive_extra_bonds`, lecture par ProDy (`-i`), `--delete_residues :46,:163`, `--delete_residues :163`, `--blunt_ends :46=0`.
+
+### Ce qui reste ouvert
+
+Renoncer à `aces` rendrait le critère de réussite injugeable, la règle de décision exigeant la conjonction sur les deux cibles d'étalonnage. Ce n'est donc pas une option de premier rang. Restent, non départagées : signaler le bug en amont, installer une branche corrective au prix du versionnage épinglé, ou préparer `aces` par une autre voie que Meeko au prix de l'uniformité de traitement entre cibles. Aucune n'est retenue ici.
