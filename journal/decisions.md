@@ -639,3 +639,103 @@ Contournements essayés, tous sans effet — même plantage à l'identique : `--
 ### Ce qui reste ouvert
 
 Renoncer à `aces` rendrait le critère de réussite injugeable, la règle de décision exigeant la conjonction sur les deux cibles d'étalonnage. Ce n'est donc pas une option de premier rang. Restent, non départagées : signaler le bug en amont, installer une branche corrective au prix du versionnage épinglé, ou préparer `aces` par une autre voie que Meeko au prix de l'uniformité de traitement entre cibles. Aucune n'est retenue ici.
+
+---
+
+## 2026-09-27 — Rectification : le blocage d'`aces` n'était pas le clash ARG46/GLU163
+
+**L'entrée précédente du 2026-09-27 attribuait implicitement le plantage de Meeko au rotamère fautif d'ARG46. C'est faux, et la mesure le montre.** Les deux défauts existent, ils sont réels, mais ils sont **indépendants**, et ce n'est pas celui que j'avais identifié qui bloque.
+
+### Comment l'erreur a été mise en évidence
+
+La chaîne latérale d'ARG46 a été repositionnée par rotation de dièdres, sans rien changer d'autre : balayage des quatre angles χ au pas de 30°, 581 rotamères acceptables sur 20 736, celui retenu étant le plus proche de l'original (écart angulaire total 72°). Le contact le plus court passe de **1,953 Å à 3,133 Å** — un pont salin normal avec GLU163 au lieu d'une interpénétration.
+
+Résultat sur Meeko : **les deux avertissements « excess inter-residue bond » disparaissent entièrement, et le plantage persiste, identique.** Le clash n'était donc pas la cause.
+
+(Un premier balayage avait conclu à tort qu'aucun rotamère acceptable n'existait. La contrainte interne que j'avais posée portait sur la paire CD–CB, qui est en 1-3 et donc invariante par rotation de dièdre : aucune conformation ne pouvait la satisfaire. Contrainte fautive, non résultat.)
+
+### La cause réelle
+
+Instrumentation du plantage : la paire de résidus en cause est **`(':67', ':94')`**, et Meeko y perçoit **deux** liaisons, `[(5, 5), (5, 6)]`, là où il n'en existe qu'une.
+
+CYS67 et CYS94 forment un **pont disulfure** (SG–SG à 2,070 Å). Or dans le fichier de DUD-E, **les deux cystéines portent chacune un hydrogène de thiol `HSG`** :
+
+```
+CYS67   N CA C O CB SG HSG HN     pont avec CYS94 à 2,070 Å
+CYS94   N CA C O CB SG HSG HN
+CYS402  N CA C O CB SG HSG HN     pont avec CYS521 à 2,293 Å
+CYS521  N CA C O CB SG HSG HN
+```
+
+**Une cystéine engagée dans un pont disulfure n'a pas d'hydrogène de thiol.** DUD-E a protoné toutes les cystéines en thiols libres, puis conservé la géométrie des ponts. L'hydrogène de l'une se retrouve à distance de liaison du soufre de l'autre : Meeko perçoit SG–SG *et* SG···HSG, soit deux liaisons entre la même paire de résidus, et s'arrête sur une table d'indices qui n'en prévoit qu'une.
+
+C'est le cas que décrit la PR [#341](https://github.com/forlilab/Meeko/pull/341) du dépôt, « multiple bonds between a pair of residues ».
+
+### Test de falsification
+
+Si la thèse est juste, les deux autres cibles ne doivent pas avoir de pont disulfure — sans quoi elles auraient échoué aussi.
+
+| cible | cystéines | ponts disulfure | préparation |
+|---|---|---|---|
+| **aces** | 5 | **2**, tous deux avec HSG | **échec** |
+| casp3 | 6 | 0 | réussie |
+| esr1 | 4 | 0 | réussie |
+
+La thèse survit au test : `aces` est la seule des trois à avoir des ponts, et c'est la seule qui échoue.
+
+### Ce que coûte la réparation, mesuré
+
+| correction | effet sur Meeko |
+|---|---|
+| Rotamère d'ARG46 seul | avertissements levés, **plantage identique** |
+| Retrait des 4 `HSG` pontés seul | plantage levé, **erreur propre** sur `:46`/`:163` |
+| **Les deux ensemble** | **`aces` se prépare**, 4 196 atomes conservés jusqu'au PDBQT |
+
+Les deux corrections sont donc **nécessaires toutes les deux**, et elles suffisent.
+
+Bilan atomique : 4 200 → 4 196 atomes, soit **−4 hydrogènes, 0 atome lourd**. Le rotamère déplace 11 atomes (6 lourds, 5 H), déplacement maximal 4,258 Å, à **25,4 Å du ligand et 13,0 Å hors de la boîte** — aucun atome évalué par Vina n'est touché.
+
+### Ce qui reste à trancher, et n'est pas tranché ici
+
+Le retrait des `HSG` est une **modification de la protonation de DUD-E**, ce que la décision arrêtée du 2026-09-26 exclut. Cette décision devrait donc être amendée pour admettre une exception nommée, ou la correction refusée. Par ailleurs le contrôle de conservation des atomes refuserait le passage en l'état, ce qui est le comportement voulu : il force la décision à être explicite plutôt que silencieuse.
+
+Un argument à verser au débat, sans qu'il décide : aucune des deux corrections n'ajoute de modèle. Une cystéine pontée n'a pas d'hydrogène de thiol, et deux chaînes latérales ne s'interpénètrent pas à 1,95 Å. Il s'agit de retirer des impossibilités chimiques du fichier, non d'enrichir la structure. Ce n'est pas pour autant une décision neutre : le fichier cesse d'être celui que DUD-E distribue.
+
+---
+
+## 2026-09-27 — Comptage : la majorité des actifs de `casp3` sont des inhibiteurs covalents
+
+Comptage chimique par sous-structures SMARTS, **antérieur à tout amarrage**. Aucune correction n'en est tirée.
+
+### Le chiffre
+
+| motif | actifs (199) | leurres (10 700) | enrichissement |
+|---|---|---|---|
+| aldéhyde | 12 — 6,0 % | 13 — 0,1 % | **49,6×** |
+| α-halo cétone | 15 — 7,5 % | 19 — 0,2 % | **42,4×** |
+| α-dicarbonyle | 46 — 23,1 % | 116 — 1,1 % | **21,3×** |
+| époxyde | 5 — 2,5 % | 16 — 0,1 % | **16,8×** |
+| phénoxyméthyl cétone | 23 — 11,6 % | 195 — 1,8 % | 6,3× |
+| **au moins un warhead** | **103 — 51,8 %** | **849 — 7,9 %** | **6,5×** |
+| acide carboxylique (P1 Asp) | 85 — 42,7 % | 1 650 — 15,4 % | 2,8× |
+| **warhead + acide** | **34 — 17,1 %** | **93 — 0,9 %** | **19,7×** |
+
+Un premier comptage donnait 75,9 % contre 47,1 %, sur des patrons trop larges — une cétone à groupe partant générique attrape amides et esters, une énone conjuguée générique attrape chromones et quinones. Les chiffres ci-dessus sont ceux des patrons resserrés aux warheads propres aux protéases à cystéine. L'écart entre les deux comptages est consigné parce qu'il montre à quel point le résultat dépend de la définition retenue.
+
+### Ce que cela établit
+
+**Plus de la moitié des actifs de `casp3` portent un motif électrophile** de la classe qui réagit avec la cystéine catalytique, et la signature classique de l'inhibiteur de caspase — électrophile *plus* acide carboxylique mimant l'aspartate P1 — est 20 fois plus fréquente chez les actifs que chez les leurres. Le contrôle d'auto-amarrage du même jour a montré que le ligand co-cristallisé lui-même est covalent (CYS163 SG — C7 à 1,816 Å).
+
+Le criblage interrogera donc une méthode non covalente sur une population dont l'affinité repose largement sur une liaison chimique que cette méthode ne modélise pas.
+
+### Ce que cela n'établit pas, et qui tempère
+
+**Le handicap n'est pas relatif à la référence.** DOCK 3.6 a obtenu 0,7194 en amarrage non covalent sur exactement cette population. La limite pèse identiquement sur la référence et sur le pipeline ; elle ne place pas ce dernier en position défavorable pour la comparaison.
+
+Ce qu'elle implique réellement est autre : un **plafond absolu** sur ce qu'une méthode non covalente peut atteindre ici, et surtout le risque que l'enrichissement obtenu vienne du **tri physicochimique** — les actifs sont acides à 42,7 % contre 15,4 % des leurres — plutôt que de la modélisation du mode de liaison. Le protocole instrumente déjà ce risque : la ligne de base « propriétés seules » et la `condition_lecture_proprietes` du gel sont faites pour le détecter. Ce comptage donne la raison chimique de s'y attendre sur cette cible.
+
+Une présence de sous-structure n'est enfin pas une preuve de mécanisme covalent : elle en est un indice fort, non une démonstration.
+
+### Réserve de méthode
+
+Ce chiffre a été produit par un script de bac à sable. **Il n'est pas reproductible au sens de `CLAUDE.md`** — pas d'empreinte, pas de fichier de provenance. S'il doit entrer au §12 du protocole, il doit d'abord être produit par un script du dépôt, avec sa provenance.
