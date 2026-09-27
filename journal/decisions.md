@@ -501,3 +501,40 @@ La même erreur affecte toute la courbe P = 1, 2, 4, 8 — 100 %, 86 %, 71 %, 42
 - Le budget descend de 37 % : débit **0,0889 mol/s** au lieu de 0,0562, soit **0,0250 cœur-h par molécule**. La lecture B du §8 passe de 14,1 à **8,9 jours** sur cette machine.
 
 **La leçon, écrite pour ne pas la refaire.** Un banc d'essai parallèle dont le nombre de tâches n'excède pas de beaucoup le nombre de travailleurs mesure la queue de distribution, pas le passage à l'échelle. Il faut au moins un ordre de grandeur de tâches de plus que de travailleurs, et vérifier l'efficacité en comparant le travail total au temps de mur — ce que je n'avais pas fait.
+
+---
+
+## 2026-09-27 — Portée de « tout passage » sur cible d'étalonnage (§10)
+
+Le gel pose que les paramètres des étapes 1 à 6 sont « figés et empreints **avant tout passage** » sur cible d'étalonnage. Il ne dit pas ce qu'est un passage. Le silence est apparu à l'écriture de l'étape 1, qui doit préparer `aces` et `casp3` alors que `m` n'est pas réglée.
+
+### Les deux lectures
+
+1. **« Passage » = exécution produisant un verdict.** Préparer une cible n'en est pas un : l'étape 1 n'écrit aucune AUC, aucun `verdict.json`, et le champ `sorties.fichier` du gel ne désigne que des verdicts.
+2. **« Passage » = toute exécution sur la cible.** Préparer `aces` ou `casp3` avant le réglage de `m` est alors déjà interdit.
+
+### Lecture retenue, et son motif
+
+**Décision de l'utilisateur : la première.** Le §10 protège contre le réglage de paramètres au vu de la performance mesurée sur les cibles d'évaluation. Une exécution qui ne produit ni score, ni classement, ni AUC ne peut pas alimenter ce réglage-là : il n'y a rien à regarder qui soit de la performance.
+
+Le script `01_preparer_cible.py` applique cette lecture, et l'écrit au manifeste de toute cible d'étalonnage préparée avant le figeage (`discipline.a_trancher`), afin que l'interprétation soit lisible sur le résultat lui-même et non seulement ici.
+
+### Ce que l'interprétation coûte, et l'aveu qui va avec
+
+Elle autorise une chose qu'il faut nommer : **la valeur de `m` finalement retenue l'aura été en connaissant la géométrie des poches d'`aces` et de `casp3`.** Ce n'est pas un réglage sur la performance de ces cibles — aucun actif, aucun leurre, aucun score n'entre dans la mesure — mais c'est une information tirée d'elles.
+
+Le motif qui rend ce coût acceptable est que **la règle de boîte s'applique aux trois cibles** : « dimensions = étendue du ligand + 2m » avec un `m` unique. La borne basse admissible de `m` doit donc valoir pour la pire des trois, et la déterminer sur `esr1` seule reviendrait à produire sciemment une boîte trop étroite sur une cible d'étalonnage. La mesure en cause — `marge_effective_minimale`, écart entre centroïde et milieu de l'étendue — est purement géométrique et entièrement déterminée par le fichier du ligand co-cristallisé. Elle est antérieure à toute AUC et ne dépend d'aucun paramètre réglable.
+
+Mesure ayant motivé la question, sur `esr1` à m = 4 : décalage de 1,03 Å sur `z`, marge effective minimale **2,974 Å** au lieu de 4. À m = 3 elle tomberait sous 2 Å, soit moins que le rayon de van der Waals de plusieurs atomes : la pose cristalline serait contre la paroi de la boîte.
+
+### Ce qui reste interdit, et ne bouge pas
+
+Tout réglage au vu d'un score, d'un classement ou d'une métrique mesurée sur `aces` ou `casp3`. L'exhaustivité, les poids de consensus, les seuils de filtrage continuent de se régler sur `esr1` seule (§10.1). La présente interprétation ne concerne que des grandeurs géométriques issues du fichier de structure.
+
+### Comment contester cette interprétation
+
+Elle tombe si l'on tient que « tout passage » est à prendre au pied de la lettre, la contradiction avec la nécessité de connaître la géométrie des trois cibles devant alors être résolue autrement — par exemple en fixant `m` assez grand pour couvrir tout cas concevable sans mesure, au prix d'un volume de boîte inutilement élevé sur les trois cibles. Elle tombe aussi si l'on établit que la géométrie d'une poche est en soi informative sur la performance attendue d'un criblage, ce qui rendrait la mesure non neutre.
+
+### État
+
+Aucun résultat d'évaluation n'existe à ce jour : cette interprétation n'affecte aucun verdict.

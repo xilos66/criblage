@@ -1,0 +1,117 @@
+{
+  "_aide": "Configuration de l'etape 1 (preparation de la cible). Aucune URL n'est codee en dur dans le script : elles se declarent ici, comme pour l'etape 0 (config/sources_reference.json). Les parametres sont globaux et s'appliquent aux trois cibles a l'identique ; voir parametres._portee. sha256_attendu_* est facultatif : renseigne, il fait echouer le telechargement en cas d'ecart (code INTEGRITE). Laisser null si inconnu.",
+  "schema": "criblage/preparation-cible/1",
+
+  "decisions_arretees": {
+    "_note": "Decisions prises avant ecriture du code, recopiees ici pour que le manifeste les porte a chaque passage. Le script les applique, il ne les rediscute pas. Toute modification de ce bloc est une modification de configuration au sens du §10 : elle se justifie au journal et se consigne au registre.",
+    "recepteur": "Recepteur DUD-E tel que distribue. Les trous de la structure ne sont pas combles.",
+    "motif_recepteur": "Combler les trous supposerait une modelisation par homologie ou une reconstruction de boucle, c'est-a-dire une structure qui n'est plus celle sur laquelle DUD-E a mesure l'AUC de reference. La comparabilite avec la reference prime sur la completude du modele.",
+    "normalisation": "Normalisation minimale, limitee a la seule colonne element (caracteres 77-78 du format PDB). Purement additive : aucun caractere existant n'est altere, aucune ligne n'est supprimee ni ajoutee.",
+    "motif_normalisation": "Meeko lit la colonne element ; les fichiers DUD-E la laissent parfois vide. La renseigner par deduction du nom d'atome est la seule intervention necessaire. Toute autre reecriture modifierait la structure.",
+    "controle_normalisation": "Le compte d'atomes par element est recalcule apres ecriture et compare au fichier source. Tout ecart arrete le script en code CONFORMITE. Une normalisation qui perd ou invente un atome est un bug, pas un avertissement.",
+    "protonation": "Protonation de DUD-E conservee telle quelle. Aucune re-protonation, aucun ajustement de tautomere ni d'etat de charge.",
+    "motif_protonation": "journal/decisions.md, 2026-09-26 : Meeko 0.8.0 ne re-protone pas, elle renomme et type. Conserver la protonation de DUD-E n'est pas un choix a faire, c'est ce qui se produit. A REVERIFIER a toute montee de version de Meeko.",
+    "centre_boite": "Centroide geometrique du ligand co-cristallise.",
+    "dimensions_boite": "Etendue du ligand co-cristallise + 2m sur chaque axe, m etant parametres.marge_boite_angstroms.",
+    "consequence_centre_centroide": "Le centroide ne coincide pas avec le milieu de l'etendue des que le ligand est asymetrique. La marge reelle differe donc d'une face a l'autre, leur somme valant 2m sur chaque axe. Les six marges effectives sont calculees et consignees au manifeste ; le script refuse en code CONFORMITE une boite qui ne contiendrait pas entierement le ligand cristallin.",
+    "format_sortie": "PDBQT produit par Meeko.",
+    "arborescence": "data/cible/<cible>/ ; le site de liaison n'a pas de fichier propre, il est fondu dans MANIFESTE.json."
+  },
+
+  "parametres": {
+    "_portee": "Ces parametres s'appliquent aux trois cibles a l'identique. Aucune valeur par cible n'est admise : le §10.1 du protocole reserve tout reglage a la seule cible de developpement esr1, et une valeur par cible serait un reglage sur cible d'evaluation. Le chargeur refuse en code DISCIPLINE toute cle de cette section qui apparaitrait dans un bloc de cible.",
+
+    "marge_boite_angstroms": 4.0,
+    "_marge_boite_angstroms": "m. Seul parametre reglable de l'etape 1. VALEUR PROVISOIRE, ET NON UN CHOIX ARRETE : le reglage sur esr1 n'a pas eu lieu. 4,0 est une valeur de depart pour faire tourner le montage, elle n'est appuyee par aucune mesure. Elle ne devient opposable qu'une fois le balayage effectue, la valeur retenue justifiee au journal, et l'empreinte de ce fichier inscrite au registre journal/evaluations.md — le tout avant tout passage sur aces ou casp3.",
+    "interpretation_passage_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
+    "_interpretation_passage_journal": "Renvoi a l'entree de journal/decisions.md qui tranche ce qu'est un « passage » au sens du §10. Tant que ce champ est null, toute preparation d'une cible d'etalonnage anterieure au reglage de m porte discipline.a_trancher=true et une alerte. Renseigne, le manifeste cite l'entree au lieu de signaler son absence. Ce champ ne tranche rien par lui-meme : il atteste que l'arbitrage est ecrit ailleurs.",
+    "marge_boite_statut": "provisoire",
+    "_marge_boite_statut": "'provisoire' ou 'reglee'. Le passage a 'reglee' est un acte delibere, pas un effet de bord : il exige marge_boite_reglage_journal non vide, et le chargeur refuse en code CONFIGURATION sinon. Tant que le statut vaut 'provisoire', chaque manifeste porte la limite en toutes lettres et la boite produite est declaree a refaire.",
+    "marge_boite_reglage_journal": null,
+    "_marge_boite_reglage_journal": "Renvoi a l'entree de journal/decisions.md qui justifie la valeur retenue, sous la forme 'AAAA-MM-JJ — titre de l'entree'. Rend impossible de declarer m reglee sans avoir ecrit pourquoi.",
+    "marge_boite_balayage_prevu_angstroms": [3.0, 8.0],
+    "_marge_boite_balayage_prevu_angstroms": "Bornes du balayage prevu, sur esr1 seule : de 3 a 8 A. Declarees avant le balayage pour que la plage exploree ne puisse pas etre etendue apres coup au vu des resultats. La borne basse reste susceptible d'etre relevee au vu des marge_effective_minimale des trois cibles : le decalage centroide/milieu d'etendue peut rendre 3 A insuffisant sur un ligand asymetrique, et c'est un motif geometrique, anterieur a toute AUC. Un tel relevement se justifie au journal. Ce champ est declaratif : le script ne balaye pas, il verifie seulement que marge_boite_angstroms tombe dans ces bornes et refuse en code CONFIGURATION sinon.",
+
+    "atomes_ligand_pris_en_compte": "tous",
+    "_atomes_ligand_pris_en_compte": "'tous' ou 'lourds'. Silence comble explicitement : « centroide du ligand co-cristallise » ne dit pas si les hydrogenes comptent, et le crystal_ligand.mol2 de DUD-E en porte. 'tous' retient le fichier tel que distribue, sans tri prealable. Le centroide et l'etendue se calculent sur le meme ensemble.",
+
+    "atomes_site_pris_en_compte": "lourds",
+    "_atomes_site_pris_en_compte": "Atomes retenus pour la recherche des residus du site. 'lourds' : la convention des 4,5 A est definie sur atomes lourds, et inclure les hydrogenes ferait dependre la liste des residus du choix de protonation. Ce parametre ne decrit que la sortie ; il n'a aucun effet sur la boite.",
+
+    "rayon_residus_site_angstroms": 4.5,
+    "_rayon_residus_site_angstroms": "Rayon de listage des residus du site, consigne au manifeste. Descriptif : n'entre dans aucun calcul de boite ni de score.",
+
+    "dimension_max_angstroms": 40.0,
+    "_dimension_max_angstroms": "Garde-fou de lecture, non un reglage. Une dimension superieure ne signale pas une poche large mais un mol2 mal lu : plusieurs molecules dans le fichier, coordonnees aberrantes. Refus en code CONFORMITE.",
+
+    "controle_autoamarrage": {
+      "_objet": "Re-amarrage du ligand co-cristallise dans la boite produite, et RMSD a la pose cristalline. Diagnostic de la preparation, consigne au manifeste.",
+      "actif": true,
+      "graine": 20260927,
+      "_graine": "Amarrage stochastique : graine figee et consignee, sans quoi le RMSD du manifeste ne serait pas reproductible (CLAUDE.md).",
+      "exhaustivite": 8,
+      "_exhaustivite": "CHOIX DELIBERE, contre l'argument oppose. On pourrait soutenir qu'un diagnostic doit chercher au mieux, et le porter a 32 : il n'a pas de budget a tenir. Mais un RMSD obtenu a 32 ne dit pas ce que fera l'etape 4 a 8. Le controle doit attester que le montage retrouve la pose DANS LES CONDITIONS REELLES D'EXECUTION, non dans des conditions plus favorables qu'elles. A exhaustivite 8, le RMSD mesure sur esr1 valait 0,444 A : la marge au seuil d'alerte de 2 A est large, et le diagnostic n'est pas rendu fragile par ce choix. L'exhaustivite employee est consignee au manifeste a cote du RMSD, sans quoi ce dernier ne serait pas interpretable.",
+      "n_poses": 9,
+      "cpu": 1,
+      "_cpu": "Fixe, et pas seulement par sobriete : a graine egale, Vina ne rend un resultat identique qu'a nombre de fils identique. Une graine consignee sans nombre de coeurs consigne ne suffit pas a reproduire le RMSD. 1 coeur correspond en outre aux conditions de l'etape 4, ou le parallelisme porte sur les molecules et non a l'interieur d'un amarrage.",
+      "delai_max_secondes": 1800,
+      "commande_vina": "vina",
+      "commande_obrms": "obrms",
+      "_commande_obrms": "RMSD corrige de la symetrie (Open Babel). Si l'executable est absent ou illisible, le module retombe sur un RMSD apparie par indice, et le manifeste ecrit symetrie_corrigee=false. Le repli ne se dissimule pas : il SURESTIME le RMSD pour les groupes symetriques, donc il peut declencher l'alerte a tort, jamais la masquer.",
+      "seuil_alerte_rmsd_angstroms": 2.0,
+      "_seuil_alerte_rmsd_angstroms": "CRITERE D'ALERTE, JAMAIS BLOQUANT sur les cibles d'etalonnage. Un RMSD superieur est ecrit au manifeste, affiche en console et porte au verdict ; il ne change pas le code retour. Motif : un diagnostic qui arreterait aces ou casp3 deciderait de leur sort au vu d'une mesure faite sur elles, ce qui est un reglage sur cible d'evaluation (§10.1). Il signale, il ne decide pas."
+    },
+
+    "meeko": {
+      "_motif": "La ligne de commande de Meeko n'est pas devinee par le code, elle est declaree ici — meme raison qu'a l'etape 0 pour les URL : une invocation fabriquee par le code, ou un repli automatique d'une variante d'appel sur une autre, serait la substitution silencieuse que le §4 interdit. Declaree, elle est consignee au manifeste, et une invocation fausse echoue en clair. Corriger un drapeau ne demande alors aucune modification de code.",
+      "_jetons": "{entree} et {sortie} sont substitues. Tout autre jeton entre accolades est refuse en code CONFIGURATION.",
+      "_a_verifier": "Ces drapeaux n'ont pas encore ete confrontes a la Meeko 0.8.0 installee. Le premier passage les validera ou echouera en clair sur le code retour de la commande.",
+      "commande_recepteur": ["mk_prepare_receptor.py", "--read_pdb", "{entree}", "--write_pdbqt", "{sortie}"],
+      "commande_ligand": ["mk_prepare_ligand.py", "-i", "{entree}", "-o", "{sortie}"]
+    }
+  },
+
+  "cibles": {
+    "aces": {
+      "role": "etalonnage",
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "pdb_reference": "1e66",
+      "url_recepteur": "https://dude.docking.org/targets/aces/receptor.pdb",
+      "url_ligand_cristallise": "https://dude.docking.org/targets/aces/crystal_ligand.mol2",
+      "sha256_attendu_recepteur": null,
+      "sha256_attendu_ligand": null,
+      "composition_attendue": null,
+      "_composition_attendue": "null : aucun comptage n'a encore ete fait sur cette cible. Le controle general s'applique malgre tout — le compte apres normalisation est compare au fichier source lui-meme, ce qui ne demande aucune valeur declaree.",
+      "note": ""
+    },
+    "casp3": {
+      "role": "etalonnage",
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "pdb_reference": "2cnk",
+      "url_recepteur": "https://dude.docking.org/targets/casp3/receptor.pdb",
+      "url_ligand_cristallise": "https://dude.docking.org/targets/casp3/crystal_ligand.mol2",
+      "sha256_attendu_recepteur": null,
+      "sha256_attendu_ligand": null,
+      "composition_attendue": null,
+      "note": ""
+    },
+    "esr1": {
+      "role": "developpement",
+      "source": "DUD-E",
+      "version": "page de cible consultee le 2026-09-25",
+      "pdb_reference": "1sj0",
+      "url_recepteur": "https://dude.docking.org/targets/esr1/receptor.pdb",
+      "url_ligand_cristallise": "https://dude.docking.org/targets/esr1/crystal_ligand.mol2",
+      "sha256_attendu_recepteur": null,
+      "sha256_attendu_ligand": null,
+      "composition_attendue": {
+        "atomes_lourds": 1710,
+        "hydrogenes": 350,
+        "_origine": "Comptage du 2026-09-26 sur le receptor.pdb telecharge, consigne au journal : 2 060 atomes dont 350 hydrogenes, soit 1 710 atomes lourds. Un ecart a ces valeurs arrete le script en code CONFORMITE."
+      },
+      "note": "Cible de developpement. Seule cible sur laquelle m se regle (§10.1)."
+    }
+  }
+}

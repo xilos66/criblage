@@ -1,0 +1,67 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "esr1": {
+      "conclu": true,
+      "manifeste": "data/cible/esr1/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 31.636,
+          "y": -1.818,
+          "z": 24.429
+        },
+        "dimensions": {
+          "x": 19.774,
+          "y": 15.896,
+          "z": 21.472
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 4.0,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 63,
+        "etendue_ligand": {
+          "x": 11.774,
+          "y": 7.896,
+          "z": 13.472
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 3.255,
+          "x_haut": 4.746,
+          "y_bas": 4.546,
+          "y_haut": 3.454,
+          "z_bas": 2.974,
+          "z_haut": 5.026
+        },
+        "marge_effective_minimale": 2.974,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 6749.24,
+        "vina": {
+          "center_x": 31.636,
+          "center_y": -1.818,
+          "center_z": 24.429,
+          "size_x": 19.774,
+          "size_y": 15.896,
+          "size_z": 21.472
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 21,
+      "rmsd_autoamarrage": 0.488,
+      "alertes": [
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 2.974,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 2.974 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        }
+      ]
+    }
+  },
+  "alertes": [
+    "esr1 : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 2.974 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée."
+  ],
+  "code_retour": 0
+}

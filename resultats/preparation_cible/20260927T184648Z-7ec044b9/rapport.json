@@ -1,0 +1,75 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "casp3": {
+      "conclu": true,
+      "manifeste": "data/cible/casp3/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 35.217,
+          "y": 35.951,
+          "z": 33.225
+        },
+        "dimensions": {
+          "x": 13.062,
+          "y": 20.66,
+          "z": 18.019
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 4.0,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 36,
+        "etendue_ligand": {
+          "x": 5.062,
+          "y": 12.66,
+          "z": 10.019
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 3.892,
+          "x_haut": 4.108,
+          "y_bas": 3.935,
+          "y_haut": 4.065,
+          "z_bas": 4.684,
+          "z_haut": 3.316
+        },
+        "marge_effective_minimale": 3.316,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 4862.624,
+        "vina": {
+          "center_x": 35.217,
+          "center_y": 35.951,
+          "center_z": 33.225,
+          "size_x": 13.062,
+          "size_y": 20.66,
+          "size_z": 18.019
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 13,
+      "rmsd_autoamarrage": 7.716,
+      "alertes": [
+        {
+          "objet": "rmsd_autoamarrage",
+          "mesure": 7.716,
+          "seuil": 2.0,
+          "message": "RMSD de la pose classée 1 = 7.716 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+          "bloquant": false
+        },
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 3.316,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 3.316 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        }
+      ]
+    }
+  },
+  "alertes": [
+    "casp3 : RMSD de la pose classée 1 = 7.716 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+    "casp3 : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 3.316 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée."
+  ],
+  "code_retour": 0
+}

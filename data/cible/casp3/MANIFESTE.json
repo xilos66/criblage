@@ -1,0 +1,554 @@
+{
+  "schema": "criblage/manifeste-cible/1",
+  "etape": "1 — préparation de la cible",
+  "cible": "casp3",
+  "role": "etalonnage",
+  "horodatage_utc": "2026-09-27T18:47:35+00:00",
+  "source": {
+    "cible": "casp3",
+    "role": "etalonnage",
+    "source": "DUD-E",
+    "version": "page de cible consultee le 2026-09-25",
+    "pdb_reference": "2cnk",
+    "url_recepteur": "https://dude.docking.org/targets/casp3/receptor.pdb",
+    "url_ligand_cristallise": "https://dude.docking.org/targets/casp3/crystal_ligand.mol2",
+    "composition_attendue": null,
+    "note": "",
+    "mode": "telechargement",
+    "date_telechargement": "2026-09-27"
+  },
+  "fichiers": {
+    "recepteur_source.pdb": {
+      "sha256": "3e99b27f61a41f4b0fa5a298286061395a3faf7e7ae4750110587d83d385b753",
+      "n_octets": 104225
+    },
+    "ligand_cristallise.mol2": {
+      "sha256": "88ff1179b0ced455b0666ade2f06642122b907e98d7b51bad91ccd65716f013a",
+      "n_octets": 3608
+    },
+    "recepteur_normalise.pdb": {
+      "sha256": "07c1e84809865fce79f0bb0ac8a9c140a5187d2d1b4558348f926a515411e7d9",
+      "n_octets": 149705
+    },
+    "recepteur.pdbqt": {
+      "sha256": "e8df0028614ad5fcd1f73428b60c9a93f73bfe77c4b821efb3fb32f922bb6f01",
+      "n_octets": 151600
+    }
+  },
+  "decisions_appliquees": {
+    "_note": "Decisions prises avant ecriture du code, recopiees ici pour que le manifeste les porte a chaque passage. Le script les applique, il ne les rediscute pas. Toute modification de ce bloc est une modification de configuration au sens du §10 : elle se justifie au journal et se consigne au registre.",
+    "recepteur": "Recepteur DUD-E tel que distribue. Les trous de la structure ne sont pas combles.",
+    "motif_recepteur": "Combler les trous supposerait une modelisation par homologie ou une reconstruction de boucle, c'est-a-dire une structure qui n'est plus celle sur laquelle DUD-E a mesure l'AUC de reference. La comparabilite avec la reference prime sur la completude du modele.",
+    "normalisation": "Normalisation minimale, limitee a la seule colonne element (caracteres 77-78 du format PDB). Purement additive : aucun caractere existant n'est altere, aucune ligne n'est supprimee ni ajoutee.",
+    "motif_normalisation": "Meeko lit la colonne element ; les fichiers DUD-E la laissent parfois vide. La renseigner par deduction du nom d'atome est la seule intervention necessaire. Toute autre reecriture modifierait la structure.",
+    "controle_normalisation": "Le compte d'atomes par element est recalcule apres ecriture et compare au fichier source. Tout ecart arrete le script en code CONFORMITE. Une normalisation qui perd ou invente un atome est un bug, pas un avertissement.",
+    "protonation": "Protonation de DUD-E conservee telle quelle. Aucune re-protonation, aucun ajustement de tautomere ni d'etat de charge.",
+    "motif_protonation": "journal/decisions.md, 2026-09-26 : Meeko 0.8.0 ne re-protone pas, elle renomme et type. Conserver la protonation de DUD-E n'est pas un choix a faire, c'est ce qui se produit. A REVERIFIER a toute montee de version de Meeko.",
+    "centre_boite": "Centroide geometrique du ligand co-cristallise.",
+    "dimensions_boite": "Etendue du ligand co-cristallise + 2m sur chaque axe, m etant parametres.marge_boite_angstroms.",
+    "consequence_centre_centroide": "Le centroide ne coincide pas avec le milieu de l'etendue des que le ligand est asymetrique. La marge reelle differe donc d'une face a l'autre, leur somme valant 2m sur chaque axe. Les six marges effectives sont calculees et consignees au manifeste ; le script refuse en code CONFORMITE une boite qui ne contiendrait pas entierement le ligand cristallin.",
+    "format_sortie": "PDBQT produit par Meeko.",
+    "arborescence": "data/cible/<cible>/ ; le site de liaison n'a pas de fichier propre, il est fondu dans MANIFESTE.json."
+  },
+  "parametres": {
+    "marge_boite_angstroms": 4.0,
+    "marge_statut": "provisoire_non_reglee",
+    "marge_reglage_journal": null,
+    "interpretation_passage_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
+    "marge_balayage_prevu_angstroms": [
+      3.0,
+      8.0
+    ],
+    "atomes_ligand_pris_en_compte": "tous",
+    "atomes_site_pris_en_compte": "lourds",
+    "rayon_residus_site_angstroms": 4.5,
+    "dimension_max_angstroms": 40.0,
+    "controle_autoamarrage": {
+      "actif": true,
+      "graine": 20260927,
+      "exhaustivite": 8,
+      "n_poses": 9,
+      "cpu": 1,
+      "seuil_alerte_rmsd_angstroms": 2.0,
+      "commentaire_exhaustivite": "Exhaustivité du contrôle, égale à celle prévue pour l'étape 4. Un RMSD obtenu à exhaustivité plus élevée n'attesterait pas ce que fait le montage dans ses conditions réelles d'exécution.",
+      "commentaire_reproductibilite": "À graine égale, Vina ne rend un résultat identique qu'à nombre de fils identique. Graine et cpu sont donc consignés ensemble."
+    },
+    "commande_recepteur": [
+      "mk_prepare_receptor.py",
+      "--read_pdb",
+      "{entree}",
+      "--write_pdbqt",
+      "{sortie}"
+    ],
+    "commande_ligand": [
+      "mk_prepare_ligand.py",
+      "-i",
+      "{entree}",
+      "-o",
+      "{sortie}"
+    ]
+  },
+  "normalisation": {
+    "operation": "renseignement de la colonne élément (caractères 77-78)",
+    "additive": true,
+    "n_lignes": 1895,
+    "n_enregistrements_atome": 1895,
+    "n_colonnes_element_deja_renseignees": 0,
+    "n_colonnes_element_completees": 1895,
+    "n_lignes_allongees_jusqu_a_78_caracteres": 1895,
+    "origine_element": {
+      "deduit_du_nom": 1895
+    },
+    "fin_de_ligne_conservee": "LF",
+    "commentaire": "Aucun caractère existant altéré, aucune ligne ajoutée ni supprimée, terminaison de ligne du source conservée. Propriété vérifiée après écriture par relecture du fichier produit, non seulement affirmée."
+  },
+  "composition": {
+    "recepteur_source": {
+      "n_atomes": 1895,
+      "n_atomes_lourds": 1540,
+      "n_hydrogenes": 355,
+      "par_element": {
+        "C": 983,
+        "H": 355,
+        "N": 263,
+        "O": 283,
+        "S": 11
+      }
+    },
+    "recepteur_normalise": {
+      "n_atomes": 1895,
+      "n_atomes_lourds": 1540,
+      "n_hydrogenes": 355,
+      "par_element": {
+        "C": 983,
+        "H": 355,
+        "N": 263,
+        "O": 283,
+        "S": 11
+      }
+    },
+    "identiques": true,
+    "composition_attendue": null
+  },
+  "conversion_pdbqt": {
+    "etiquette": "casp3 : récepteur",
+    "commande": [
+      "mk_prepare_receptor.py",
+      "--read_pdb",
+      "/home/xilos/criblage/data/cible/casp3/recepteur_normalise.pdb",
+      "--write_pdbqt",
+      "/home/xilos/criblage/data/cible/casp3/recepteur.pdbqt"
+    ],
+    "code_retour": 0,
+    "entree": "recepteur_normalise.pdb",
+    "sortie": "recepteur.pdbqt",
+    "avertissements": null,
+    "version_meeko": "0.8.0"
+  },
+  "composition_apres_conversion": {
+    "recepteur_normalise": {
+      "n_atomes": 1895,
+      "n_atomes_lourds": 1540,
+      "n_hydrogenes": 355,
+      "par_element": {
+        "C": 983,
+        "H": 355,
+        "N": 263,
+        "O": 283,
+        "S": 11
+      }
+    },
+    "recepteur_pdbqt": {
+      "n_atomes": 1895,
+      "n_atomes_lourds": 1540,
+      "n_hydrogenes": 355,
+      "par_element": {
+        "C": 983,
+        "H": 355,
+        "N": 263,
+        "O": 283,
+        "S": 11
+      }
+    },
+    "identiques": true,
+    "composition_attendue": null,
+    "pseudo_atomes": null,
+    "portee": "Établit que Meeko n'a ni perdu ni inventé d'atome, donc qu'elle n'a pas re-protoné. N'établit pas que le typage AutoDock soit correct."
+  },
+  "site": {
+    "boite": {
+      "centre": {
+        "x": 35.217,
+        "y": 35.951,
+        "z": 33.225
+      },
+      "dimensions": {
+        "x": 13.062,
+        "y": 20.66,
+        "z": 18.019
+      },
+      "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+      "origine_dimensions": "etendue_du_ligand_plus_2m",
+      "marge_m_angstroms": 4.0,
+      "atomes_ligand_pris_en_compte": "tous",
+      "n_atomes_ligand": 36,
+      "etendue_ligand": {
+        "x": 5.062,
+        "y": 12.66,
+        "z": 10.019
+      },
+      "marges_effectives_par_face": {
+        "x_bas": 3.892,
+        "x_haut": 4.108,
+        "y_bas": 3.935,
+        "y_haut": 4.065,
+        "z_bas": 4.684,
+        "z_haut": 3.316
+      },
+      "marge_effective_minimale": 3.316,
+      "centroide_confondu_avec_milieu_etendue": false,
+      "volume_angstroms_cubes": 4862.624,
+      "vina": {
+        "center_x": 35.217,
+        "center_y": 35.951,
+        "center_z": 33.225,
+        "size_x": 13.062,
+        "size_y": 20.66,
+        "size_z": 18.019
+      },
+      "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+    },
+    "residus": {
+      "rayon_angstroms": 4.5,
+      "atomes_pris_en_compte": "lourds",
+      "n_residus": 13,
+      "residus": [
+        {
+          "chaine": "",
+          "numero": 64,
+          "insertion": "",
+          "residu": "ARG",
+          "n_atomes_en_contact": 6,
+          "distance_min_angstroms": 2.812
+        },
+        {
+          "chaine": "",
+          "numero": 120,
+          "insertion": "",
+          "residu": "SER",
+          "n_atomes_en_contact": 2,
+          "distance_min_angstroms": 3.702
+        },
+        {
+          "chaine": "",
+          "numero": 121,
+          "insertion": "",
+          "residu": "HIE",
+          "n_atomes_en_contact": 7,
+          "distance_min_angstroms": 2.768
+        },
+        {
+          "chaine": "",
+          "numero": 122,
+          "insertion": "",
+          "residu": "GLY",
+          "n_atomes_en_contact": 4,
+          "distance_min_angstroms": 2.984
+        },
+        {
+          "chaine": "",
+          "numero": 123,
+          "insertion": "",
+          "residu": "GLU",
+          "n_atomes_en_contact": 6,
+          "distance_min_angstroms": 3.172
+        },
+        {
+          "chaine": "",
+          "numero": 161,
+          "insertion": "",
+          "residu": "GLN",
+          "n_atomes_en_contact": 3,
+          "distance_min_angstroms": 3.011
+        },
+        {
+          "chaine": "",
+          "numero": 162,
+          "insertion": "",
+          "residu": "ALA",
+          "n_atomes_en_contact": 4,
+          "distance_min_angstroms": 3.587
+        },
+        {
+          "chaine": "",
+          "numero": 163,
+          "insertion": "",
+          "residu": "CYS",
+          "n_atomes_en_contact": 4,
+          "distance_min_angstroms": 1.816
+        },
+        {
+          "chaine": "",
+          "numero": 165,
+          "insertion": "",
+          "residu": "GLY",
+          "n_atomes_en_contact": 4,
+          "distance_min_angstroms": 3.365
+        },
+        {
+          "chaine": "",
+          "numero": 166,
+          "insertion": "",
+          "residu": "THR",
+          "n_atomes_en_contact": 2,
+          "distance_min_angstroms": 3.3
+        },
+        {
+          "chaine": "",
+          "numero": 204,
+          "insertion": "",
+          "residu": "TYR",
+          "n_atomes_en_contact": 2,
+          "distance_min_angstroms": 3.824
+        },
+        {
+          "chaine": "",
+          "numero": 205,
+          "insertion": "",
+          "residu": "SER",
+          "n_atomes_en_contact": 4,
+          "distance_min_angstroms": 2.891
+        },
+        {
+          "chaine": "",
+          "numero": 207,
+          "insertion": "",
+          "residu": "ARG",
+          "n_atomes_en_contact": 6,
+          "distance_min_angstroms": 2.831
+        }
+      ],
+      "etiquettes": [
+        "ARG64",
+        "SER120",
+        "HIE121",
+        "GLY122",
+        "GLU123",
+        "GLN161",
+        "ALA162",
+        "CYS163",
+        "GLY165",
+        "THR166",
+        "TYR204",
+        "SER205",
+        "ARG207"
+      ],
+      "commentaire": "Relevé descriptif. Le rayon et le mode de sélection n'entrent dans aucun calcul de boîte ni de score ; ils ne conditionnent que cette liste. Le mode « lourds » évite que la liste dépende de la protonation."
+    },
+    "commentaire": "Ce bloc tient lieu de site.json : le site de liaison n'a pas de fichier propre. Il ne décrit rien d'autre que cette préparation, avec ces paramètres, et perd son sens séparé d'elle."
+  },
+  "controle_autoamarrage": {
+    "effectue": true,
+    "exhaustivite": 8,
+    "graine": 20260927,
+    "cpu": 1,
+    "n_poses_demandees": 9,
+    "n_poses_obtenues": 9,
+    "methode_rmsd": "obrms_symetrie_corrigee",
+    "symetrie_corrigee": true,
+    "motif_repli_rmsd": null,
+    "rmsd_pose_classee_1_angstroms": 7.716,
+    "rmsd_meilleure_pose_angstroms": 3.965,
+    "rang_meilleure_pose": 4,
+    "rmsd_par_pose_angstroms": [
+      7.716,
+      7.107,
+      4.412,
+      3.965,
+      6.708,
+      6.663,
+      6.826,
+      7.872,
+      4.589
+    ],
+    "rmsd_apparie_par_indice_angstroms": [
+      7.79,
+      7.139,
+      4.534,
+      3.965,
+      6.739,
+      6.749,
+      6.884,
+      7.872,
+      4.687
+    ],
+    "rmsd_symetrie_corrigee_angstroms": [
+      7.716,
+      7.107,
+      4.412,
+      3.965,
+      6.708,
+      6.663,
+      6.826,
+      7.872,
+      4.589
+    ],
+    "score_vina_pose_classee_1": -6.058,
+    "scores_vina_par_pose": [
+      -6.058,
+      -5.993,
+      -5.783,
+      -5.78,
+      -5.779,
+      -5.777,
+      -5.769,
+      -5.764,
+      -5.634
+    ],
+    "seuil_alerte_angstroms": 2.0,
+    "alerte": true,
+    "critere_compare_au_seuil": "rmsd_pose_classee_1_angstroms",
+    "bloquant": false,
+    "n_atomes_lourds_references": 21,
+    "pseudo_atomes_reference": null,
+    "fichier_poses": "autoamarrage_poses.pdbqt",
+    "commande": [
+      "/home/xilos/miniforge3/envs/criblage/bin/vina",
+      "--receptor",
+      "/home/xilos/criblage/data/cible/casp3/recepteur.pdbqt",
+      "--ligand",
+      "/home/xilos/criblage/resultats/preparation_cible/20260927T184648Z-7ec044b9/casp3/ligand_cristallise.pdbqt",
+      "--out",
+      "/home/xilos/criblage/resultats/preparation_cible/20260927T184648Z-7ec044b9/casp3/autoamarrage_poses.pdbqt",
+      "--center_x",
+      "35.217",
+      "--center_y",
+      "35.951",
+      "--center_z",
+      "33.225",
+      "--size_x",
+      "13.062",
+      "--size_y",
+      "20.66",
+      "--size_z",
+      "18.019",
+      "--exhaustiveness",
+      "8",
+      "--num_modes",
+      "9",
+      "--seed",
+      "20260927",
+      "--cpu",
+      "1"
+    ],
+    "commentaire_seuil": "Critère d'alerte, jamais bloquant : un RMSD au-delà du seuil est consigné et porté au verdict, il ne change pas le code retour. Un diagnostic qui arrêterait aces ou casp3 déciderait de leur sort au vu d'une mesure faite sur elles (§10.1). Il signale, il ne décide pas.",
+    "commentaire_exhaustivite": "Exhaustivité égale à celle prévue pour l'étape 4 : le contrôle atteste que le montage retrouve la pose dans ses conditions réelles d'exécution, non dans des conditions plus favorables.",
+    "commentaire_methode": "RMSD corrigé de la symétrie par obrms. La mesure appariée par indice est consignée à côté, à titre de comparaison.",
+    "critere_compare_motif": "La pose classée 1 est celle que l'étape 4 retiendrait ; c'est donc elle qui atteste du montage. Le meilleur RMSD toutes poses confondues est consigné, mais il suppose connue la réponse qu'on cherche."
+  },
+  "discipline": {
+    "role_cible": "etalonnage",
+    "marge_statut": "provisoire_non_reglee",
+    "preparation_anterieure_au_reglage_de_m": true,
+    "a_trancher": false,
+    "interpretation_retenue": "« Passage » désigne une exécution produisant un verdict ; l'étape 1 n'en produit aucun. Une préparation de cible d'étalonnage antérieure au réglage de m est donc admise.",
+    "interpretation_consignee_au_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
+    "question": "",
+    "consequence": "La boîte produite est à refaire une fois m réglé sur esr1."
+  },
+  "alertes": [
+    {
+      "objet": "rmsd_autoamarrage",
+      "mesure": 7.716,
+      "seuil": 2.0,
+      "message": "RMSD de la pose classée 1 = 7.716 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+      "bloquant": false
+    },
+    {
+      "objet": "marge_asymetrique",
+      "mesure": 3.316,
+      "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 3.316 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+      "bloquant": false
+    }
+  ],
+  "n_alertes": 2,
+  "limites_declarees": [
+    "Structure DUD-E telle que distribuée : les trous ne sont pas comblés. Le modèle est incomplet là où la densité l'était.",
+    "Protonation de DUD-E conservée. Elle n'a pas été vérifiée pour le pH ni pour l'état des histidines ; elle est reprise parce que c'est celle sur laquelle la référence a été mesurée.",
+    "La conservation du compte d'atomes établit que rien n'a été perdu ni inventé. Elle n'établit pas que le typage AutoDock soit correct : ce sont deux propriétés distinctes, et seule la première est contrôlée ici.",
+    "Le contrôle d'auto-amarrage atteste que le montage retrouve la pose d'UN ligand, celui du cristal. Il ne dit rien du comportement du montage sur les molécules de la chimiothèque.",
+    "m = 4.0 Å est une valeur provisoire, appuyée par aucune mesure. Le balayage prévu ([3.0, 8.0] Å) n'a pas eu lieu. Toute boîte produite ici est à refaire une fois m réglé."
+  ],
+  "provenance": {
+    "schema": "criblage/provenance/1",
+    "horodatage_utc": "2026-09-27T18:47:34+00:00",
+    "graine": {
+      "valeur": 20260927,
+      "motif_absence": null
+    },
+    "empreintes": {
+      "script": {
+        "chemin": "scripts/01_preparer_cible.py",
+        "sha256": "7d03d18210ee897ab92ca67a2d10186ca1b2eda801fdc059be6b37c64e2b2727"
+      },
+      "configurations": [
+        {
+          "chemin": "config/preparation_cible.json",
+          "sha256": "7ec044b91a1c3ae419d92678dc33e641c2ea6866c27c05ef1effcab9138037c7"
+        },
+        {
+          "chemin": "protocoles/07_validation.gel.json",
+          "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+        }
+      ],
+      "code": {
+        "racine": "src/criblage",
+        "motif": "*.py",
+        "n_fichiers": 16,
+        "agregat_sha256": "9327349b7dbbd8e4d6f27086851ec776820a399016c4740145a04e2b448f0432",
+        "par_fichier": {
+          "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+          "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+          "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+          "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+          "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+          "cible/configuration.py": "9ac3923af584c648dfa1d79b46868d13603f8ebdabf9edec9e3fc78656165350",
+          "cible/manifeste.py": "8216349279cc00beee0a884977c49a623ea65aea12148cd3648c754e94cdf3a7",
+          "cible/pdbqt.py": "5aa851e4ca1a8b237e2a7dc45d6d4e2a28dc34fe5bc18a9e332af2e6a347a1c0",
+          "cible/structure.py": "a45b1335b84635811f878db8a5053f30caaa0756a1f9b8c76e8a7095c9094b1e",
+          "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+          "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+          "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+          "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+          "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+          "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+          "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f"
+        }
+      }
+    },
+    "versions": {
+      "python": "3.11.16",
+      "implementation": "CPython",
+      "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "bibliotheques": {
+        "rdkit": "2026.03.1",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "pandas": "3.0.6",
+        "sklearn": "1.9.1",
+        "openbabel": "3.2.1"
+      },
+      "executables": {
+        "vina": "AutoDock Vina f458505-mod",
+        "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+      }
+    },
+    "git": {
+      "commit": "d874187e0c6e7cc8506a023ccee04bdbe96ace59",
+      "branche": "main",
+      "arbre_propre": false,
+      "n_fichiers_modifies": 11,
+      "avertissement": null
+    }
+  }
+}

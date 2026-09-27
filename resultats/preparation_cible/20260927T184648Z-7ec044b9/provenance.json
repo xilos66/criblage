@@ -1,0 +1,72 @@
+{
+  "schema": "criblage/provenance/1",
+  "horodatage_utc": "2026-09-27T18:47:35+00:00",
+  "graine": {
+    "valeur": 20260927,
+    "motif_absence": null
+  },
+  "empreintes": {
+    "script": {
+      "chemin": "scripts/01_preparer_cible.py",
+      "sha256": "7d03d18210ee897ab92ca67a2d10186ca1b2eda801fdc059be6b37c64e2b2727"
+    },
+    "configurations": [
+      {
+        "chemin": "config/preparation_cible.json",
+        "sha256": "7ec044b91a1c3ae419d92678dc33e641c2ea6866c27c05ef1effcab9138037c7"
+      },
+      {
+        "chemin": "protocoles/07_validation.gel.json",
+        "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+      }
+    ],
+    "code": {
+      "racine": "src/criblage",
+      "motif": "*.py",
+      "n_fichiers": 16,
+      "agregat_sha256": "9327349b7dbbd8e4d6f27086851ec776820a399016c4740145a04e2b448f0432",
+      "par_fichier": {
+        "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+        "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+        "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+        "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+        "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+        "cible/configuration.py": "9ac3923af584c648dfa1d79b46868d13603f8ebdabf9edec9e3fc78656165350",
+        "cible/manifeste.py": "8216349279cc00beee0a884977c49a623ea65aea12148cd3648c754e94cdf3a7",
+        "cible/pdbqt.py": "5aa851e4ca1a8b237e2a7dc45d6d4e2a28dc34fe5bc18a9e332af2e6a347a1c0",
+        "cible/structure.py": "a45b1335b84635811f878db8a5053f30caaa0756a1f9b8c76e8a7095c9094b1e",
+        "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+        "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+        "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+        "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+        "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+        "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+        "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f"
+      }
+    }
+  },
+  "versions": {
+    "python": "3.11.16",
+    "implementation": "CPython",
+    "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "bibliotheques": {
+      "rdkit": "2026.03.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.0.6",
+      "sklearn": "1.9.1",
+      "openbabel": "3.2.1"
+    },
+    "executables": {
+      "vina": "AutoDock Vina f458505-mod",
+      "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+    }
+  },
+  "git": {
+    "commit": "d874187e0c6e7cc8506a023ccee04bdbe96ace59",
+    "branche": "main",
+    "arbre_propre": false,
+    "n_fichiers_modifies": 11,
+    "avertissement": null
+  }
+}

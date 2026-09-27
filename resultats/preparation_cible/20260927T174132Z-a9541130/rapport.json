@@ -1,0 +1,16 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "esr1": {
+      "conclu": false,
+      "code_retour": 2,
+      "nom": "CONFIGURATION",
+      "message": "exécutable introuvable : mk_prepare_receptor.py",
+      "remede": "Meeko est déclarée dans env/environment.yml ; activer l'environnement « criblage », ou corriger la commande déclarée dans config/preparation_cible.json"
+    }
+  },
+  "alertes": [],
+  "code_retour": 2
+}

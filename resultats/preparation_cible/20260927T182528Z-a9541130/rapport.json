@@ -1,0 +1,99 @@
+{
+  "mode": "telechargement",
+  "marge_boite_angstroms": 4.0,
+  "marge_statut": "provisoire_non_reglee",
+  "cibles": {
+    "aces": {
+      "conclu": false,
+      "code_retour": 5,
+      "nom": "CONFORMITE",
+      "message": "aces : récepteur : Meeko sort en code 1",
+      "remede": "les drapeaux sont déclarés dans config/preparation_cible.json (section parametres.meeko) et n'ont pas encore été confrontés à la version installée ; les corriger là, non dans le code",
+      "details": {
+        "commande": [
+          "mk_prepare_receptor.py",
+          "--read_pdb",
+          "/home/xilos/criblage/data/cible/aces/recepteur_normalise.pdb",
+          "--write_pdbqt",
+          "/home/xilos/criblage/data/cible/aces/recepteur.pdbqt"
+        ],
+        "stderr": "e\nARG        heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss=set() bond_excess={16}\nNARG       heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss=set() bond_excess={18, 4}\nCARG       heavy_miss=1 heavy_excess=0 H_excess=[] bond_miss=set() bond_excess={1, 17}\n\nmatched with excess inter-residue bond(s): :46\nNo template matched for residue_key=':163'\ntried 6 templates for residue_key=':163'excess_H_ok=False\nGLU        heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss={4} bond_excess={13}\nNGLU       heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss=set() bond_excess={15}\nCGLU       heavy_miss=1 heavy_excess=0 H_excess=[] bond_miss={5} bond_excess={1, 14}\nGLH        heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss={4} bond_excess={13}\nNGLH       heavy_miss=0 heavy_excess=0 H_excess=[] bond_miss=set() bond_excess={15}\nCGLH       heavy_miss=1 heavy_excess=0 H_excess=[] bond_miss={5} bond_excess={1, 14}\n\nmatched with excess inter-residue bond(s): :163\nTraceback (most recent call last):\n  File \"/home/xilos/miniforge3/envs/criblage/bin/mk_prepare_receptor.py\", line 8, in <module>\n    sys.exit(main())\n             ^^^^^^\n  File \"/home/xilos/miniforge3/envs/criblage/lib/python3.11/site-packages/meeko/cli/mk_prepare_receptor.py\", line 720, in main\n    polymer = Polymer.from_pdb_string(\n              ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/xilos/miniforge3/envs/criblage/lib/python3.11/site-packages/meeko/polymer.py\", line 1696, in from_pdb_string\n    polymer = cls(\n              ^^^^\n  File \"/home/xilos/miniforge3/envs/criblage/lib/python3.11/site-packages/meeko/polymer.py\", line 1309, in __init__\n    _bonds[key] = [(invmap1[b[0]], invmap2[b[1]]) for b in bond_list]\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/xilos/miniforge3/envs/criblage/lib/python3.11/site-packages/meeko/polymer.py\", line 1309, in <listcomp>\n    _bonds[key] = [(invmap1[b[0]], invmap2[b[1]]) for b in bond_list]\n                                   ~~~~~~~^^^^^^\nKeyError: 6",
+        "stdout": "Template padding will be used.\n\u001b[32m gasteiger charges will be read from template file \n \u001b[0m"
+      }
+    },
+    "casp3": {
+      "conclu": true,
+      "manifeste": "data/cible/casp3/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 35.217,
+          "y": 35.951,
+          "z": 33.225
+        },
+        "dimensions": {
+          "x": 13.062,
+          "y": 20.66,
+          "z": 18.019
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 4.0,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 36,
+        "etendue_ligand": {
+          "x": 5.062,
+          "y": 12.66,
+          "z": 10.019
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 3.892,
+          "x_haut": 4.108,
+          "y_bas": 3.935,
+          "y_haut": 4.065,
+          "z_bas": 4.684,
+          "z_haut": 3.316
+        },
+        "marge_effective_minimale": 3.316,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 4862.624,
+        "vina": {
+          "center_x": 35.217,
+          "center_y": 35.951,
+          "center_z": 33.225,
+          "size_x": 13.062,
+          "size_y": 20.66,
+          "size_z": 18.019
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 13,
+      "rmsd_autoamarrage": 7.716,
+      "alertes": [
+        {
+          "objet": "rmsd_autoamarrage",
+          "mesure": 7.716,
+          "seuil": 2.0,
+          "message": "RMSD de la pose classée 1 = 7.716 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+          "bloquant": false
+        },
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 3.316,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 3.316 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        },
+        {
+          "objet": "discipline_a_trancher",
+          "message": "Préparation d'une cible d'étalonnage alors que m n'est pas réglée. Le gel exige des paramètres « figés et empreints avant tout passage » sur cible d'étalonnage ; il ne dit pas si une préparation est un passage. Interprétation retenue ici : non, l'étape 1 ne produit aucun verdict. Cette interprétation N'EST PAS consignée au journal à ce jour.",
+          "bloquant": false
+        }
+      ]
+    }
+  },
+  "alertes": [
+    "casp3 : RMSD de la pose classée 1 = 7.716 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+    "casp3 : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 3.316 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+    "casp3 : Préparation d'une cible d'étalonnage alors que m n'est pas réglée. Le gel exige des paramètres « figés et empreints avant tout passage » sur cible d'étalonnage ; il ne dit pas si une préparation est un passage. Interprétation retenue ici : non, l'étape 1 ne produit aucun verdict. Cette interprétation N'EST PAS consignée au journal à ce jour."
+  ],
+  "code_retour": 5
+}
