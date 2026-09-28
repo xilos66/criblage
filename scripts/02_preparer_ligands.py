@@ -77,6 +77,7 @@ LIGANDS = RACINE / "data" / "ligands"
 GEL = RACINE / "protocoles" / "07_validation.gel.json"
 
 SDF = "conformeres.sdf"
+INDEX = "molecules.json"
 DOSSIER_PDBQT = "pdbqt"
 JEUX = ("complet", "sous-echantillon")
 
@@ -197,6 +198,24 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
             f"{cible} : {len(preparees)} conformère(s) préparé(s), {n_ecrits} écrit(s)"
         )
 
+    # Index des molécules préparées. L'amarrage a besoin de la correspondance
+    # « nom de fichier → identifiant de parente, classe » ; la lire du SDF
+    # obligerait l'étape 4 à dépendre de RDKit, et la reconstruire à partir des
+    # noms de fichier supposerait de savoir défaire le suffixe « __etatN ».
+    ecrire_json(dossier / INDEX, {
+        "schema": "criblage/index-ligands/1",
+        "cible": cible,
+        "jeu": nom_jeu,
+        "n_molecules": len(preparees),
+        "unite_d_agregation": "identifiant",
+        "commentaire": (
+            "« identifiant » est celui de la molécule parente, tel que DUD-E le "
+            "distribue, et c'est lui qui sert à l'agrégation (interprétation du "
+            "2026-09-28). « nom_fichier » ne nomme qu'un fichier."
+        ),
+        "molecules": [p.en_dict() for p in preparees],
+    })
+
     n_retires = _vider_pdbqt(dossier / DOSSIER_PDBQT)
     conversion = pdbqt.convertir(
         parametres.commande_ligands, dossier / SDF, dossier / DOSSIER_PDBQT,
@@ -231,7 +250,7 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
     contenu = mf.construire(
         cible=cible, role=role, jeu=nom_jeu,
         fichiers={
-            **mf.empreintes(dossier, [SDF]),
+            **mf.empreintes(dossier, [SDF, INDEX]),
             DOSSIER_PDBQT: empreinte_arborescence(dossier / DOSSIER_PDBQT, "*.pdbqt"),
         },
         decisions=configuration.decisions,

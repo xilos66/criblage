@@ -1,0 +1,47 @@
+{
+  "_aide": "Configuration de l'etape 4 (amarrage) et du balayage de m. Les cibles ne sont pas declarees ici : elles sont lues du gel. Ce fichier ne porte que des parametres, tous globaux — meme raison qu'a l'etape 2.",
+  "schema": "criblage/amarrage/1",
+
+  "decisions_arretees": {
+    "_note": "Decisions prises avant ecriture du code. Le script les applique, il ne les rediscute pas.",
+    "boite": "La boite est LUE d'un manifeste, jamais recalculee par l'amarrage. Motif : l'amarrage doit porter sur la boite effectivement consignee, et non sur une boite reconstruite qui pourrait differer d'un arrondi ou d'une version de code.",
+    "exhaustivite": "8, valeur arretee de l'etape 4. Le controle d'auto-amarrage de l'etape 1 emploie deliberement la meme, pour attester du montage dans les conditions reelles d'execution.",
+    "echec_amarrage": "Consigne au rang le plus mauvais, JAMAIS exclu (gel, echec_amarrage et exclusion_echecs_interdite).",
+    "convention_de_signe": "Vina rend une affinite en kcal/mol, plus negative signifiant meilleure. Le score de classement est l'OPPOSE de l'affinite, de sorte que plus grand signifie meilleur. L'agregation 'max' du gel porte sur ce score de classement, c'est-a-dire sur la MEILLEURE affinite des etats d'une parente.",
+    "reprise": "Un amarrage deja fait et relu avec succes n'est pas refait. La reprise ne recommence que les molecules manquantes, et le manifeste consigne combien ont ete reprises."
+  },
+
+  "parametres": {
+    "_portee": "Tous globaux. Aucun bloc par cible n'existe dans ce fichier : le §10.1 est structurellement impossible a enfreindre ici.",
+
+    "exhaustivite": 8,
+    "_exhaustivite": "VALEUR ARRETEE. Le chargeur refuse toute autre valeur sans renvoi au journal : changer l'exhaustivite change le cout du criblage entier et la convergence du chercheur stochastique, ce qui se justifie au journal et non en modifiant un chiffre. Le chargeur confronte en outre cette valeur a celle du controle d'auto-amarrage de l'etape 1 et signale un ecart.",
+    "graine": 20260929,
+    "_graine": "Figee et consignee. Passee telle quelle a chaque amarrage, non avancee d'appel en appel : le score d'une molecule ne depend donc ni de l'ordre de traitement ni du nombre de travailleurs. Meme raisonnement qu'a la graine ETKDG de l'etape 2.",
+    "cpu_par_amarrage": 1,
+    "_cpu_par_amarrage": "A graine egale, Vina ne rend un resultat identique qu'a nombre de fils identique. 1 fil par amarrage, le parallelisme portant sur les molecules : le score devient independant du nombre de travailleurs.",
+    "n_travailleurs": 14,
+    "_n_travailleurs": "Nombre d'amarrages menes de front. N'a AUCUN effet sur les scores, par la clause precedente : il ne regle que la duree. 14 sur 16 coeurs laisse la machine utilisable.",
+    "n_poses": 9,
+    "delai_max_secondes": 900,
+    "commande_vina": "vina",
+    "garder_poses": true,
+    "_garder_poses": "Les poses sont conservees : l'etape 5 (rescoring) en aura besoin, et les reproduire couterait un second criblage."
+  },
+
+  "balayage": {
+    "_objet": "Balayage de m sur la seule cible de developpement esr1, sous-echantillon 3:1, critere = AUC du score Vina brut. Voir journal/decisions.md, 2026-09-28.",
+    "cible": "esr1",
+    "jeu": "sous_echantillon_3_1",
+    "grille_angstroms": [3.5, 5.0, 6.5, 8.0],
+    "_grille_angstroms": "Quatre points a espacement regulier de 1,5 A dans la plage declaree [3,5 ; 8,0]. Declaree AVANT tout amarrage.",
+    "clause_raffinement": {
+      "declaree_le": "2026-09-28",
+      "n_passes_max": 2,
+      "si_optimum_interieur": "Une seule passe supplementaire, aux deux milieux adjacents a l'optimum. Pre-declaree pour qu'elle ne soit pas improvisee au vu des quatre premieres valeurs.",
+      "si_optimum_sur_borne_basse": "La borne 3,5 A est RETENUE. On ne descend pas : son motif est geometrique et mesure le 2026-09-27 (marge effective de 1,805 A sur aces a m=3, sous le rayon de van der Waals d'un carbone). L'optimum est alors declare POSSIBLEMENT HORS PLAGE — c'est une limite consignee, non un raffinement a mener.",
+      "si_optimum_sur_borne_haute": "La borne 8,0 A est RETENUE. On n'etend pas : ce serait elargir apres coup un plan pre-declare, precisement ce que la declaration prealable interdit. Meme declaration de limite que pour la borne basse.",
+      "_motif_du_cas_des_bornes": "Un raffinement interieur resserre la grille dans la plage annoncee ; une extension la deplacerait. Les deux ne sont pas de meme nature, et confondre l'un avec l'autre transformerait une clause de precision en une licence d'elargissement."
+    }
+  }
+}
