@@ -1050,3 +1050,35 @@ Mesure du 2026-09-28, par le script du dépôt : **zéro squelette partagé sur 
 ### Ce qui reste à faire de cette interprétation
 
 Elle décide l'unité d'observation ; elle ne dispense pas l'étape 7 de rapporter, comme métrique secondaire, l'écart que produirait l'autre lecture. Le gel l'exige déjà pour la déduplication (`ecart_deduplication_auc` et ses homologues), et le même rapport vaut ici.
+
+---
+
+## 2026-09-28 — Critère de réglage de `m`, et ce que ce critère ne garantit pas
+
+**Décision de l'utilisateur : `m` se règle sur l'AUC du score Vina brut, mesurée sur le sous-échantillon 3:1 d'`esr1`.** Consigné au journal et non au §12 : le protocole est gelé, et la limite ci-dessous est une limite du réglage, non une modification de la manière de juger. La porter au §12 se discutera séparément.
+
+### Le critère géométrique envisagé n'a pas de solution, et serait irrecevable s'il en avait une
+
+Il avait été proposé de retenir le plus petit `m` dont le RMSD d'auto-amarrage reste sous 2 Å sur les trois cibles, au motif qu'il ne consommerait aucune information d'évaluation.
+
+**Il ne désigne aucune valeur.** Le ligand co-cristallisé de `casp3` est lié de façon covalente à la cystéine catalytique (consigné le 2026-09-27, CYS163 SG — C7 à 1,816 Å). Son RMSD vaut 7,716 Å et **aucune valeur de `m` ne l'amènera sous 2 Å**, puisque Vina amarre en non covalent. La condition « sur les trois cibles » est vide.
+
+**Et il serait irrecevable même s'il désignait une valeur.** Il évaluerait `m` sur `aces` et `casp3`. Ne pas produire d'AUC ne suffit pas : choisir un paramètre en regardant le comportement d'une cible d'étalonnage **est** un réglage sur cible d'évaluation, et le §10.1 l'interdit sans distinguer la forme que prend l'observation. L'argument « ce n'est qu'une mesure géométrique » avait déjà été pesé le 2026-09-27 pour les `marge_effective_minimale`, et ce qui l'avait rendu acceptable là était que la règle de boîte s'applique aux trois cibles avec un `m` unique, donc que la borne basse admissible **doit** se lire sur la pire des trois. Ici, rien de tel : choisir la valeur retenue est un réglage, non la détermination d'un domaine d'admissibilité.
+
+### La limite du critère retenu
+
+**Rien ne garantit que le `m` optimal pour le score Vina brut le reste après rescoring et consensus.** L'étape 4 seule produit un classement par score Vina ; le consensus relève des étapes 5 et 6, qui n'existent pas. `m` est donc réglé sur une grandeur qui n'est pas celle que le pipeline complet optimisera.
+
+**Un réglage de `m` postérieur aux étapes 5 et 6 serait un second réglage, et doit être traité comme tel** : justifié au journal, consigné au registre, et son antériorité par rapport à tout passage d'étalonnage établie. Il ne se présenterait pas comme la continuation du premier.
+
+### Deux limites de même nature, apparues en instruisant la question
+
+**Le balayage amarre un jeu non filtré.** L'étape 3 — filtrage amont — n'existe pas. Le sous-échantillon est amarré tel quel. Le `m` retenu le sera donc pour une population que le pipeline complet ne criblera pas à l'identique, puisqu'il filtrera d'abord. Même nature de limite que la précédente, même conséquence : un réglage de `m` postérieur à l'étape 3 serait un second réglage.
+
+**Le sous-échantillon 3:1 n'est pas le jeu du verdict.** Il compte 1 149 parentes leurres contre 20 663 au jeu complet, soit un ratio de 3 contre 54. La valeur d'AUC qu'il produit n'est pas comparable à celle du verdict, et ce n'est pas ce qu'on lui demande — il sert à **ordonner** les valeurs de `m` entre elles. Mais rien n'établit que l'ordre obtenu à 3:1 soit celui qu'on obtiendrait à 54:1.
+
+### Ce qui rend ces limites acceptables, et ce qui ne le rendrait pas
+
+Elles sont acceptables parce qu'elles jouent toutes **avant** l'étalonnage, sur la seule cible de développement, et qu'elles ne peuvent pas fabriquer une réussite : un `m` mal réglé dégrade l'AUC des trois cibles, il ne l'améliore pas sélectivement sur celles qui sont jugées.
+
+Ce qui ne serait pas acceptable serait de les invoquer **après** un échec d'étalonnage pour justifier un nouveau réglage de `m`. C'est la raison pour laquelle elles sont écrites maintenant, avec leur conséquence : tout réglage ultérieur est un second réglage, et `post_hoc = true` au sens du gel.
