@@ -962,3 +962,91 @@ S'y ajoute un quatrième cas, de nature différente : mon compte-rendu affirmait
 **Le sens d'erreur est le bon, et c'est le point.** Un contrôle trop strict refuse à tort : il se voit, il coûte une correction, et l'on repart. Un contrôle trop permissif laisse passer : il ne se voit pas, et ce qu'il a laissé passer se retrouve dans un chiffre qu'on opposera. Les quatre incidents ont coûté du temps ; aucun n'a produit de résultat faux.
 
 Mais la dissymétrie a un revers qu'il faut nommer : **un contrôle qui refuse à tort invite à l'assouplir**, et l'assouplissement se fait sous la pression d'un passage qui échoue, c'est-à-dire au pire moment. Les quatre corrections ci-dessus ont chacune resserré la *définition* du contrôle sans en abaisser l'exigence — l'invariant contrôlé est devenu le bon, non un invariant plus faible. C'est la distinction à tenir, et c'est pour l'avoir sous les yeux que l'observation est consignée.
+
+---
+
+## 2026-09-28 — Interprétation : portée de `unite_analyse`, d'`agregation` et de `denominateur_metriques`
+
+**Décision de l'utilisateur**, sur le modèle de l'interprétation du §8 : aucune version du gel incrémentée, aucune empreinte changée. Prise avant tout amarrage de balayage, donc avant qu'aucune AUC n'existe.
+
+Elle répond à la question ouverte consignée le même jour.
+
+### Les deux clauses, lues à leur portée réelle
+
+`agregation_etats_ionises_et_stereo = max` n'aurait aucun objet si les états multiples n'existaient pas. Le gel a donc prévu ce cas et prescrit de réduire ces états à la parente.
+
+`denominateur_metriques = effectifs_bruts` a un motif écrit le 2026-09-25 : comparer à la même grandeur que DUD-E, qui n'a probablement pas dédupliqué ses fichiers avant de publier son AUC. **Ce motif vise les doublons exacts** — une même molécule comptée deux fois — non deux molécules distinctes distribuées sous un identifiant commun.
+
+**Interprétation retenue : on agrège les états d'une même parente par le maximum, et on ne déduplique pas les doublons exacts.**
+
+### L'unité d'agrégation est l'identifiant DUD-E, non le squelette InChIKey
+
+C'est la condition sans laquelle l'interprétation ne tient pas, et elle avait d'abord été manquée.
+
+Le gel pose `cle_identite = inchikey_sans_couche_stereo`. Si cette clé servait à l'agrégation, l'effet serait tout autre :
+
+| leurres | lignes | par identifiant DUD-E | par squelette InChIKey |
+|---|---|---|---|
+| esr1 | 20 685 | **20 663** | 18 848 |
+| casp3 | 10 700 | **10 692** | 10 184 |
+| aces | 26 250 | **26 234** | 24 243 |
+
+Agréger par squelette ferait perdre **1 837 leurres sur `esr1`**, soit 8,9 % du jeu, contre 22 par identifiant — un facteur 83. Le squelette fusionne des milliers de molécules distinctes, distribuées sous des identifiants différents, qui partagent une constitution.
+
+Et surtout : **un doublon exact partage son squelette.** Agréger par squelette dédupliquerait donc les doublons exacts par la même opération, ce que l'interprétation veut précisément éviter. Les deux clauses se heurteraient de nouveau.
+
+**`cle_identite` est donc rattachée au contrôle de contamination**, non à l'agrégation. Elle a là un objet propre : elle voisine dans le gel avec `doublons_actifs_leurres = erreur_fatale`, et c'est bien la clé dont ce contrôle a besoin.
+
+### Ce que l'interprétation infléchit, écrit sans atténuation
+
+**`denominateur_metriques = effectifs_bruts` est infléchi, non laissé intact.** « Effectifs bruts, tels que distribués par la source » désigne 20 685 lignes ; l'interprétation en fait 20 663. L'écart est de **22 lignes sur 20 685**, soit 0,1 %, et le motif de 2026-09-25 est préservé sur le fond. Mais la clause est restreinte : elle signifie désormais **« aucune déduplication de parentes distinctes »** au lieu de **« une observation par ligne distribuée »**.
+
+Présenter cette inflexion comme une simple cohabitation des deux clauses serait exactement la déformation que ce projet cherche à empêcher. Elle est donc déclarée comme inflexion, datée, et le dénominateur effectif est écrit en clair.
+
+### Dénominateur effectif
+
+| cible | actifs | leurres |
+|---|---|---|
+| aces | 453 | **26 234** |
+| casp3 | 199 | **10 692** |
+| esr1 | 383 | **20 663** |
+
+Les doublons exacts distribués sous des identifiants **différents** survivent comme observations distinctes. Ceux qui partagent un identifiant sont absorbés par l'agrégation.
+
+### Effet sur l'AUC, borné avant tout amarrage
+
+L'effet sur le dénominateur est exact. L'effet sur les scores dépend de l'état qui l'emporte et n'est pas calculable avant amarrage, mais il est **bornable** : seuls les identifiants à plusieurs états changent de score, et un leurre ne déplace l'AUC que d'au plus `1 / n_leurres` par actif.
+
+| cible | identifiants leurres répétés | borne du pire cas |
+|---|---|---|
+| esr1 | 22 | **≤ 0,00106** |
+| casp3 | 8 | ≤ 0,00075 |
+| aces | 16 | ≤ 0,00061 |
+
+Borne supérieure, non estimation. **`esr1` dépasse de justesse le seuil de signalement de 0,001** du gel ; `casp3` et `aces` non. Sur le sous-échantillon 3:1 d'`esr1`, une seule parente porte deux états, borne ≤ 0,00087.
+
+### Exception nommée et dénombrée
+
+Quelques identifiants portent des molécules **constitutionnellement différentes**. L'agrégation par identifiant les fusionne, ce qui va contre son intention.
+
+| cible | identifiants concernés |
+|---|---|
+| esr1 | `C02268321`, `C18068097` |
+| casp3 | `C08836592`, `C19594750`, `C20150150`, `C20219710` |
+| aces | aucun |
+
+**Six cas, acceptés comme exception nommée et non en silence.** L'alternative aurait été une règle mixte — agréger par identifiant sauf quand les squelettes diffèrent — et le motif du refus est que **une règle à exception est plus fragile qu'une règle simple dont on connaît et déclare le défaut.**
+
+`scripts/00_acquerir_references.py` les dénombre et les nomme à chaque passage, au champ `parentes.<classe>.identifiants_a_squelettes_differents` du manifeste. **Si le nombre change, le jeu distribué a changé** et la présente exception ne décrit plus le fichier.
+
+### Contrôle de contamination au squelette, désormais à l'étape 0
+
+L'interprétation crée un risque que l'étape 0 ne contrôlait pas : un actif et un leurre ne différant que par la stéréochimie ou la protonation ont des InChIKey pleines **différentes** et le même squelette. L'agrégation par parente les fusionnerait, et l'un compterait pour l'autre.
+
+Le contrôle est **écrit dans `00_acquerir_references.py`**, et non dans un script ad hoc : zéro squelette partagé aujourd'hui n'engage rien pour un retéléchargement futur, au même titre que le critère 4 du §2 pour les effectifs. Il est fatal en cas de partage, et déclaré non effectué — jamais passé — si RDKit est absent.
+
+Mesure du 2026-09-28, par le script du dépôt : **zéro squelette partagé sur les trois cibles.**
+
+### Ce qui reste à faire de cette interprétation
+
+Elle décide l'unité d'observation ; elle ne dispense pas l'étape 7 de rapporter, comme métrique secondaire, l'écart que produirait l'autre lecture. Le gel l'exige déjà pour la déduplication (`ecart_deduplication_auc` et ses homologues), et le même rapport vaut ici.

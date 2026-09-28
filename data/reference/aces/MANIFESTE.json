@@ -7,11 +7,11 @@
   "url_actifs": "https://dude.docking.org/targets/aces/actives_final.ism",
   "url_leurres": "https://dude.docking.org/targets/aces/decoys_final.ism",
   "pdb_reference": "1e66",
-  "date_telechargement": "2026-09-25",
+  "date_telechargement": null,
   "sha256_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
   "sha256_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
-  "sha256_telecharge_actifs": "d3c04077ab78028fa104a585b91f8b1e80361d71923f66800a9386866a3d1168",
-  "sha256_telecharge_leurres": "da06b6b9d0a4ab51c5dfad2938242dc877ef453c67bc433d10568cd88fd1280d",
+  "sha256_telecharge_actifs": null,
+  "sha256_telecharge_leurres": null,
   "note": "Effectifs annonces : colonnes 'Clustered' (actifs) et 'Decoys' (leurres) de la page de cible DUD-E. La correspondance entre ces colonnes et les fichiers actives_final.ism / decoys_final.ism a ete etablie par comptage concordant sur les trois cibles le 2026-09-25 ; la page ne la documente pas.",
   "n_actifs": 453,
   "n_leurres": 26250,
@@ -26,6 +26,36 @@
   "denominateur_metriques": "effectifs_bruts",
   "methode_controle_doublons": "inchikey",
   "controle_doublons_conforme_au_protocole": true,
+  "contamination_squelette": {
+    "effectue": true,
+    "n_squelettes_partages": 0,
+    "portee": "Contrôle exigé par l'interprétation du 2026-09-28. Il ne double pas le contrôle à l'InChIKey pleine : deux molécules différant seulement par la stéréochimie ou la protonation ont des clés pleines différentes et le même squelette."
+  },
+  "parentes": {
+    "actifs": {
+      "n_lignes": 453,
+      "n_parentes_par_identifiant": 453,
+      "n_identifiants_repetes": 0,
+      "n_etats_surnumeraires": 0,
+      "n_parentes_par_squelette": 453,
+      "identifiants_a_squelettes_differents": [],
+      "n_identifiants_a_squelettes_differents": 0,
+      "exception_nommee": "Ces identifiants portent des molécules constitutionnellement différentes. L'agrégation par identifiant les fusionne, ce qui va contre son intention. L'exception est acceptée et dénombrée plutôt que traitée par une règle mixte : une règle à exception est plus fragile qu'une règle simple dont on connaît et déclare le défaut. Voir journal/decisions.md, 2026-09-28.",
+      "temoin": "Si n_identifiants_a_squelettes_differents change d'un passage à l'autre, le jeu distribué a changé et l'exception consignée au journal ne décrit plus le fichier."
+    },
+    "leurres": {
+      "n_lignes": 26250,
+      "n_parentes_par_identifiant": 26234,
+      "n_identifiants_repetes": 16,
+      "n_etats_surnumeraires": 16,
+      "n_parentes_par_squelette": 24243,
+      "identifiants_a_squelettes_differents": [],
+      "n_identifiants_a_squelettes_differents": 0,
+      "exception_nommee": "Ces identifiants portent des molécules constitutionnellement différentes. L'agrégation par identifiant les fusionne, ce qui va contre son intention. L'exception est acceptée et dénombrée plutôt que traitée par une règle mixte : une règle à exception est plus fragile qu'une règle simple dont on connaît et déclare le défaut. Voir journal/decisions.md, 2026-09-28.",
+      "temoin": "Si n_identifiants_a_squelettes_differents change d'un passage à l'autre, le jeu distribué a changé et l'exception consignée au journal ne décrit plus le fichier."
+    },
+    "renvoi": "Interprétation du 2026-09-28 : l'unité d'agrégation est l'identifiant DUD-E, non le squelette InChIKey. Voir journal/decisions.md."
+  },
   "criteres_opposabilite": {
     "1_source_distribue_son_jeu": true,
     "2_programme_nomme": "DOCK 3.6, desolvatation de ligand SEV (Mysinger et al., J. Med. Chem. 2012)",

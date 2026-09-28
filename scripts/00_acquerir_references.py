@@ -227,18 +227,96 @@ def cles_identite(entrees: list[tuple[str, str]]) -> tuple[list[str], str]:
     consigne la méthode employée : le contrôle dégradé n'est jamais présenté
     comme le contrôle exigé.
     """
+    cles, _, methode = cles_et_squelettes(entrees)
+    return cles, methode
+
+
+def cles_et_squelettes(entrees: list[tuple[str, str]]
+                       ) -> tuple[list[str], list[str] | None, str]:
+    """Clés pleines, squelettes constitutionnels, et méthode employée.
+
+    Le squelette est le premier bloc de l'InChIKey : il ignore la couche stéréo
+    **et** l'état de protonation. C'est donc lui, et non la clé pleine, qui
+    répond à `cle_identite = inchikey_sans_couche_stereo` du gel.
+
+    Sans RDKit il n'y a pas de squelette : le second élément vaut `None` et le
+    contrôle de contamination au squelette est déclaré non effectué, jamais
+    présenté comme passé.
+    """
     try:
         from rdkit import Chem, RDLogger  # type: ignore
 
         RDLogger.DisableLog("rdApp.*")
     except ImportError:
-        return [smiles for smiles, _ in entrees], "smiles_brut"
+        return [smiles for smiles, _ in entrees], None, "smiles_brut"
 
-    cles = []
+    cles: list[str] = []
+    squelettes: list[str] = []
     for smiles, _ in entrees:
         molecule = Chem.MolFromSmiles(smiles)
-        cles.append(Chem.MolToInchiKey(molecule) if molecule is not None else smiles)
-    return cles, "inchikey"
+        cle = Chem.MolToInchiKey(molecule) if molecule is not None else smiles
+        cles.append(cle)
+        squelettes.append(cle.split("-")[0] if "-" in cle else cle)
+    return cles, squelettes, "inchikey"
+
+
+def analyser_parentes(entrees: list[tuple[str, str]],
+                      squelettes: list[str] | None) -> dict[str, Any]:
+    """Compte les molécules parentes et les identifiants portant plusieurs états.
+
+    DUD-E distribue plusieurs états d'ionisation et plusieurs stéréoisomères
+    sous un même identifiant. L'interprétation du 2026-09-28 agrège ces états
+    **par identifiant**, et y déclare une exception : quelques identifiants
+    portent des molécules **constitutionnellement différentes**, que
+    l'agrégation fusionne alors à tort.
+
+    Ces cas sont dénombrés et nommés à chaque passage. Leur nombre est le
+    témoin de l'exception : s'il change, le jeu distribué a changé, et
+    l'exception consignée au journal ne décrit plus le fichier.
+    """
+    par_identifiant: dict[str, list[int]] = {}
+    for rang, (_, identifiant) in enumerate(entrees):
+        par_identifiant.setdefault(identifiant, []).append(rang)
+
+    repetes = {i: r for i, r in par_identifiant.items() if len(r) > 1}
+    releve: dict[str, Any] = {
+        "n_lignes": len(entrees),
+        "n_parentes_par_identifiant": len(par_identifiant),
+        "n_identifiants_repetes": len(repetes),
+        "n_etats_surnumeraires": len(entrees) - len(par_identifiant),
+    }
+
+    if squelettes is None:
+        releve["identifiants_a_squelettes_differents"] = None
+        releve["controle_squelette"] = (
+            "non effectué : RDKit absent, le squelette constitutionnel n'est pas "
+            "calculable"
+        )
+        return releve
+
+    divergents = sorted(
+        identifiant for identifiant, rangs in repetes.items()
+        if len({squelettes[r] for r in rangs}) > 1
+    )
+    releve.update({
+        "n_parentes_par_squelette": len(set(squelettes)),
+        "identifiants_a_squelettes_differents": divergents,
+        "n_identifiants_a_squelettes_differents": len(divergents),
+        "exception_nommee": (
+            "Ces identifiants portent des molécules constitutionnellement "
+            "différentes. L'agrégation par identifiant les fusionne, ce qui va "
+            "contre son intention. L'exception est acceptée et dénombrée plutôt "
+            "que traitée par une règle mixte : une règle à exception est plus "
+            "fragile qu'une règle simple dont on connaît et déclare le défaut. "
+            "Voir journal/decisions.md, 2026-09-28."
+        ),
+        "temoin": (
+            "Si n_identifiants_a_squelettes_differents change d'un passage à "
+            "l'autre, le jeu distribué a changé et l'exception consignée au "
+            "journal ne décrit plus le fichier."
+        ),
+    })
+    return releve
 
 
 def controler(cible: str, actifs: Path, leurres: Path) -> dict[str, Any]:
@@ -250,8 +328,8 @@ def controler(cible: str, actifs: Path, leurres: Path) -> dict[str, Any]:
     if not entrees_leurres:
         raise ErreurConformite(f"{cible} : aucun leurre lu dans {leurres.name}")
 
-    cles_actifs, methode = cles_identite(entrees_actifs)
-    cles_leurres, _ = cles_identite(entrees_leurres)
+    cles_actifs, squelettes_actifs, methode = cles_et_squelettes(entrees_actifs)
+    cles_leurres, squelettes_leurres, _ = cles_et_squelettes(entrees_leurres)
 
     communes = set(cles_actifs) & set(cles_leurres)
     if communes:
@@ -260,6 +338,45 @@ def controler(cible: str, actifs: Path, leurres: Path) -> dict[str, Any]:
             "actifs et dans les leurres — contamination du jeu, erreur fatale (§5)",
             details={"exemples": sorted(communes)[:5]},
         )
+
+    # Contamination au SQUELETTE constitutionnel. Distincte de la précédente, et
+    # non redondante : deux molécules ne différant que par la stéréochimie ou
+    # l'état de protonation ont des InChIKey pleines différentes et le même
+    # squelette. L'interprétation du 2026-09-28 agrégeant les états d'une même
+    # parente, un actif et un leurre au même squelette seraient fusionnés — un
+    # actif compterait comme leurre, ou l'inverse. Le contrôle tourne à chaque
+    # acquisition : zéro aujourd'hui n'engage rien pour un retéléchargement.
+    contamination_squelette: dict[str, Any]
+    if squelettes_actifs is None or squelettes_leurres is None:
+        contamination_squelette = {
+            "effectue": False,
+            "motif": "RDKit absent : le squelette constitutionnel n'est pas calculable",
+        }
+    else:
+        partages = sorted(set(squelettes_actifs) & set(squelettes_leurres))
+        if partages:
+            raise ErreurConformite(
+                f"{cible} : {len(partages)} squelette(s) constitutionnel(s) "
+                "partagé(s) entre actifs et leurres — contamination au sens de "
+                "l'agrégation par parente, erreur fatale",
+                remede=(
+                    "l'interprétation du 2026-09-28 agrège les états d'une même "
+                    "parente par le maximum ; un actif et un leurre au même "
+                    "squelette y seraient fusionnés, et l'un compterait pour "
+                    "l'autre. Le jeu n'est pas exploitable en l'état."
+                ),
+                details={"exemples": partages[:5], "n_squelettes_partages": len(partages)},
+            )
+        contamination_squelette = {
+            "effectue": True,
+            "n_squelettes_partages": 0,
+            "portee": (
+                "Contrôle exigé par l'interprétation du 2026-09-28. Il ne double pas "
+                "le contrôle à l'InChIKey pleine : deux molécules différant seulement "
+                "par la stéréochimie ou la protonation ont des clés pleines "
+                "différentes et le même squelette."
+            ),
+        }
 
     n_actifs, n_leurres = len(entrees_actifs), len(entrees_leurres)
     distincts_a, distincts_l = len(set(cles_actifs)), len(set(cles_leurres))
@@ -283,6 +400,16 @@ def controler(cible: str, actifs: Path, leurres: Path) -> dict[str, Any]:
         "denominateur_metriques": "effectifs_bruts",
         "methode_controle_doublons": methode,
         "controle_doublons_conforme_au_protocole": methode == "inchikey",
+        "contamination_squelette": contamination_squelette,
+        "parentes": {
+            "actifs": analyser_parentes(entrees_actifs, squelettes_actifs),
+            "leurres": analyser_parentes(entrees_leurres, squelettes_leurres),
+            "renvoi": (
+                "Interprétation du 2026-09-28 : l'unité d'agrégation est "
+                "l'identifiant DUD-E, non le squelette InChIKey. Voir "
+                "journal/decisions.md."
+            ),
+        },
     }
 
 
@@ -446,6 +573,23 @@ def principal() -> Conclusion:
               f"({manifeste['n_leurres_distincts']} distincts)")
         print(f"  ratio   : {manifeste['ratio_leurres_par_actif']} leurres/actif")
         print(f"  doublons contrôlés par : {manifeste['methode_controle_doublons']}")
+        squelette = manifeste["contamination_squelette"]
+        if squelette["effectue"]:
+            print("  contamination au squelette constitutionnel : "
+                  f"{squelette['n_squelettes_partages']} squelette(s) partagé(s)")
+        else:
+            print(f"  contamination au squelette : NON EFFECTUÉE — {squelette['motif']}")
+        for classe in ("actifs", "leurres"):
+            bloc = manifeste["parentes"][classe]
+            divergents = bloc.get("n_identifiants_a_squelettes_differents")
+            print(f"  parentes {classe:7s} : {bloc['n_parentes_par_identifiant']} "
+                  f"identifiant(s) pour {bloc['n_lignes']} ligne(s), "
+                  f"{bloc['n_identifiants_repetes']} répété(s)"
+                  + (f", dont {divergents} à squelettes différents"
+                     if divergents is not None else ""))
+            if divergents:
+                print(f"     EXCEPTION NOMMÉE : "
+                      f"{', '.join(bloc['identifiants_a_squelettes_differents'])}")
         if not manifeste["controle_doublons_conforme_au_protocole"]:
             reserve = (f"{cible} : RDKit absent, doublons contrôlés au SMILES brut ; "
                        "le §5 exige l'InChIKey")

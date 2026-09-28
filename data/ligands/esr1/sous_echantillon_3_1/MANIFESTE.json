@@ -4,11 +4,11 @@
   "cible": "esr1",
   "role": "developpement",
   "jeu": "sous_echantillon_3_1",
-  "horodatage_utc": "2026-09-28T09:26:25+00:00",
+  "horodatage_utc": "2026-09-28T10:15:05+00:00",
   "source": {
     "cible": "esr1",
     "jeu_de_reference": "data/reference/esr1",
-    "sha256_manifeste_reference": "b883b25d770996fe6eb67c27b463243ea0dac6aee375b46fe5428d4d44dd7089",
+    "sha256_manifeste_reference": "9eb99b8d3297c8ba54bd71234e3c3a0413b3d6634469ecbffa2a4bc72902da88",
     "sha256_actifs": "3070ede91de9c838e49e5dcd1656fb675f7b28430d01c4fb801bc9d49689816f",
     "sha256_leurres": "3d602b9dcc197895fbdceda88e517671338ab459d50713f9b3d1eefc5074fa21",
     "source": "DUD-E",
@@ -3284,7 +3284,7 @@
   ],
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-28T09:26:25+00:00",
+    "horodatage_utc": "2026-09-28T10:15:04+00:00",
     "graine": {
       "valeur": 20260927,
       "motif_absence": null
@@ -3353,10 +3353,10 @@
       }
     },
     "git": {
-      "commit": "a0c01f9eacb2902f2b6b24f4615804218bac6887",
+      "commit": "b345a103c29814f03c7b16637ebd528b8d2b445f",
       "branche": "main",
       "arbre_propre": false,
-      "n_fichiers_modifies": 8,
+      "n_fichiers_modifies": 5,
       "avertissement": null
     },
     "complements": {
