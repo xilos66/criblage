@@ -843,3 +843,31 @@ Le résidu est déclaré plutôt que nié : **toute modification d'un plan pré-
 ### Note versée au dossier des corrections d'`aces`
 
 L'auto-amarrage d'`aces` après correction rend **0,481 Å**. C'est la meilleure validation qu'on pouvait attendre des deux corrections : un récepteur abîmé ne retrouve pas une pose cristalline à un demi-ångström. Cela ne lève pas la limite du §12.7 consignée le même jour — rien n'établit que la référence 0,8067 aurait été la même sur le fichier corrigé — mais cela établit que la correction n'a pas dégradé le site.
+
+---
+
+## 2026-09-28 — Deux décisions de l'étape 2 qui ne découlaient pas des décisions antérieures
+
+Écrites au journal, et non seulement dans le code et la configuration, parce que l'une comble un manque de la décision du 2026-09-26 et que l'autre risquerait d'être défaite par un lecteur ultérieur qui la prendrait pour un oubli.
+
+### 1. La graine ETKDG est passée à chaque molécule, non avancée d'appel en appel
+
+La décision du 2026-09-26 pose que la graine d'embarquement est **figée et consignée**. Elle ne dit pas comment elle est employée, et le silence porte à conséquence.
+
+Une graine globale, avancée d'un appel au suivant, rend le conformère d'une molécule dépendant de **tout ce qui a été engendré avant elle** : de l'ordre du fichier, donc, et surtout du découpage en tâches dès que le travail est réparti sur plusieurs cœurs. Deux exécutions du même jeu, même graine, même code, sur huit cœurs puis sur quatre, ne produiraient pas les mêmes conformères — et rien ne le signalerait, les deux passages consignant la même graine.
+
+**La même graine est donc passée à chaque embarquement.** Chaque molécule devient indépendante de l'ordre et du parallélisme. Les molécules étant distinctes, partager la graine ne les corrèle pas : ce n'est pas un tirage commun, c'est le même point de départ appliqué à des problèmes différents.
+
+Ce que cela garantit et ce que cela ne garantit pas : le conformère d'une molécule donnée est reproductible à version de RDKit égale. Il ne l'est pas d'une version à l'autre — ETKDG évolue — ce qui relève de `env/versions.lock`, opposable pour la reproductibilité, et du §12.7 déjà déclaré.
+
+### 2. `config/preparation_ligands.json` ne comporte aucun bloc par cible, et c'est délibéré
+
+Les cibles sont lues du **gel**, qui fait foi. Le fichier ne porte que des paramètres, tous globaux.
+
+**Motif, écrit ici pour qu'on ne le « corrige » pas plus tard.** Le §10.1 réserve tout réglage à la seule cible de développement `esr1`. À l'étape 1, la configuration comporte des blocs par cible — il le faut, les URL et les corrections nomment des structures précises — et le §10.1 y est protégé par un **contrôle** : le chargeur refuse en code DISCIPLINE toute clé de `parametres` qui reparaîtrait dans un bloc de cible. Un contrôle peut être contourné, oublié lors d'une refonte, ou affaibli par une exception qui paraîtra raisonnable sur le moment.
+
+À l'étape 2, rien de tel n'est nécessaire : **il n'existe aucun endroit où écrire une valeur par cible.** La faute n'est pas interdite, elle est impossible. C'est un meilleur état de fait qu'un contrôle, et c'est la raison pour laquelle l'absence de blocs par cible n'est pas une lacune à combler.
+
+Le chargeur refuse d'ailleurs explicitement un fichier qui comporterait une section `cibles`, avec pour remède que les déclarer créerait une seconde source de vérité à côté du gel.
+
+**Si une étape ultérieure paraît exiger un paramètre par cible**, ce n'est pas ce fichier qu'il faut modifier en premier : c'est la question de savoir si le paramètre en question est bien un paramètre — auquel cas le §10.1 s'applique et il se règle sur `esr1` — ou une propriété de la structure, comme les corrections d'`aces`, auquel cas elle se déclare là où elle est vérifiable et bornée.
