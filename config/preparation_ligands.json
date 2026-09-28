@@ -1,0 +1,47 @@
+{
+  "_aide": "Configuration de l'etape 2 (preparation des ligands). Les cibles ne sont PAS declarees ici : elles sont lues du gel, comme a l'etape 0. Une cible declaree en double dans deux configurations finirait par diverger. Ce fichier ne porte donc que des parametres, tous globaux.",
+  "schema": "criblage/preparation-ligands/1",
+
+  "decisions_arretees": {
+    "_note": "Decisions prises avant ecriture du code, recopiees ici pour que le manifeste les porte a chaque passage. Le script les applique, il ne les rediscute pas.",
+    "n_conformeres": "Un conformere unique par molecule.",
+    "motif_n_conformeres": "journal/decisions.md, 2026-09-26. Le budget d'amarrage ne permet pas dix conformeres par molecule. La graine est figee pour que le resultat soit reproductible, NON pour que l'effet du choix soit quantifie : mesurer la variabilite conformere-a-conformere exigerait un second jeu complet de conformeres, c'est-a-dire precisement ce que le choix du conformere unique ecarte.",
+    "engendrement": "ETKDG, puis optimisation par champ de force MMFF.",
+    "protonation": "Etat d'ionisation de DUD-E conserve tel quel, tel que le SMILES le porte. AddHs ne complete que les hydrogenes implicites de la valence ; ce n'est pas une re-protonation. Meme decision qu'au recepteur.",
+    "echecs": "Un echec d'engendrement n'est JAMAIS une exclusion. La molecule est consignee avec son motif, elle compte dans les effectifs, et l'etape 7 lui attribuera le rang le plus mauvais (gel, exclusion_echecs_interdite).",
+    "deduplication": "Aucune. Les cles d'identite (InChIKey et son squelette) sont calculees et consignees par molecule pour que l'etape 7 puisse agreger, mais aucune molecule n'est retiree : le gel fixe le denominateur des metriques aux effectifs bruts.",
+    "format_sortie": "SDF multi-molecules, puis PDBQT par Meeko, un fichier par molecule.",
+    "arborescence": "data/ligands/<cible>/<jeu>/ ; <jeu> vaut 'complet' ou 'sous_echantillon_3_1'."
+  },
+
+  "parametres": {
+    "_portee": "Tous globaux, appliques aux trois cibles a l'identique. Le §10.1 reserve tout reglage a la seule cible de developpement esr1 ; une valeur par cible serait un reglage sur cible d'evaluation. Aucun bloc par cible n'existe dans ce fichier, ce qui rend la faute impossible plutot qu'interdite.",
+
+    "n_conformeres": 1,
+    "version_etkdg": "ETKDGv3",
+    "graine_etkdg": 20260927,
+    "_graine_etkdg": "Figee et consignee, comme le prescrit le journal du 2026-09-26. La valeur est arbitraire ; ce qui compte est qu'elle ne change plus. Elle est passee A CHAQUE molecule, et non avancee d'appel en appel : une graine globale rendrait le resultat dependant de l'ordre de traitement, donc de toute parallelisation ulterieure.",
+    "max_iterations_etkdg": 1000,
+    "n_tentatives_embarquement": 3,
+    "_n_tentatives_embarquement": "La premiere tentative part des coordonnees deterministes d'ETKDG ; les suivantes activent useRandomCoords. A graine egale, la suite des tentatives est elle-meme deterministe.",
+
+    "champ_de_force": "MMFF94s",
+    "max_iterations_mmff": 500,
+    "si_optimisation_impossible": "consigner_sans_optimiser",
+    "_si_optimisation_impossible": "'consigner_sans_optimiser' ou 'echec'. Lorsque MMFF n'a pas de parametres pour une molecule, ou ne converge pas, la geometrie ETKDG est conservee, la molecule est marquee non_optimisee avec son motif, et le compte remonte au manifeste. Ce n'est pas un repli silencieux : la politique est declaree ici et le resultat est compte. 'echec' fait basculer ces molecules dans les echecs consignes.",
+
+    "sous_echantillon": {
+      "_objet": "Sous-echantillon 3:1 servant au diagnostic du §8 et au balayage de m. Voir journal/decisions.md, 2026-09-26, interpretation du §8.",
+      "ratio_leurres_par_actif": 3,
+      "graine": 20260928,
+      "_graine": "Distincte de graine_etkdg pour qu'un journal d'execution ne puisse pas confondre les deux tirages. Valeur arbitraire, figee.",
+      "_tous_les_actifs": "Le ratio ne s'applique qu'aux leurres : tous les actifs sont retenus. Le nombre d'actifs est le facteur limitant de la variance de l'AUC ; l'echantillonner degraderait la precision la ou elle est deja la plus faible."
+    },
+
+    "meeko": {
+      "_motif": "La ligne de commande de Meeko n'est pas devinee par le code, elle est declaree ici — meme raison qu'aux etapes 0 et 1 pour les URL et le recepteur. Les jetons {entree} et {sortie} sont substitues ; {sortie} designe ici un DOSSIER, Meeko ecrivant un PDBQT par molecule nomme d'apres le titre de l'enregistrement SDF.",
+      "_a_verifier": "Ces drapeaux n'ont pas encore ete confrontes a la Meeko 0.8.0 installee. Le premier passage les validera ou echouera en clair.",
+      "commande_ligands": ["mk_prepare_ligand.py", "-i", "{entree}", "--multimol_outdir", "{sortie}"]
+    }
+  }
+}

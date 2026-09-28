@@ -1,59 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Assemblage et écriture du MANIFESTE.json d'une cible préparée.
+"""Assemblage du MANIFESTE.json d'une cible préparée.
 
-Le manifeste est ce qui rend la préparation opposable : sans lui, `data/cible/`
-contient des fichiers dont on ne sait ni d'où ils viennent, ni ce qui leur a été
-fait, ni avec quels paramètres. **Un manifeste qui ne peut pas être écrit est
-donc un échec, jamais un avertissement.**
-
-Le code retour retenu dans ce cas est DISCIPLINE, et le choix demande d'être
-justifié. Les huit codes sont verrouillés par le gel, au statut « gelé » : en
-ajouter un neuvième pour ce cas serait modifier le gel après coup, ce qui est
-précisément ce que le gel interdit. Parmi les huit, DISCIPLINE est le seul dont
-le sens couvre « passage non consigné » — ce qu'est exactement une préparation
-dont le manifeste manque. Sa gravité élevée est ici souhaitable : les fichiers
-produits restent sur le disque sans manifeste, et toute étape ultérieure doit
-refuser de consommer un dossier de cible qui n'en porte pas.
-
-L'écriture est faite sur un fichier temporaire puis renommée, et relue depuis le
-disque avant d'être déclarée faite : un manifeste tronqué à côté des fichiers
-qu'il décrit serait pire que pas de manifeste du tout.
+L'écriture elle-même est dans `criblage.manifeste`, partagée avec les autres
+étapes : le refus en code DISCIPLINE lorsque le manifeste ne peut pas être
+écrit y est justifié. Ce module ne fait qu'assembler ce qui est propre à
+l'étape 1 — décisions appliquées, corrections, boîte, site, contrôle
+d'auto-amarrage, limites déclarées.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import json
-import os
-from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
-from criblage.erreurs import ErreurDiscipline
-from criblage.provenance import empreinte_fichier
+from criblage.manifeste import NOM, ecrire, empreintes  # noqa: F401 - réexportés
 
 SCHEMA = "criblage/manifeste-cible/1"
-NOM = "MANIFESTE.json"
 
-
-# --------------------------------------------------------------------------
-# Empreintes des fichiers produits
-# --------------------------------------------------------------------------
-
-def empreintes(dossier: Path, noms: Sequence[str]) -> dict[str, Any]:
-    """Empreinte et taille de chaque fichier produit, dans l'ordre donné."""
-    releve: dict[str, Any] = {}
-    for nom in noms:
-        chemin = dossier / nom
-        releve[nom] = {
-            "sha256": empreinte_fichier(chemin),
-            "n_octets": chemin.stat().st_size,
-        }
-    return releve
-
-
-# --------------------------------------------------------------------------
-# Assemblage
-# --------------------------------------------------------------------------
 
 def construire(*, cible: Any, mode: str, date_telechargement: str | None,
                fichiers: dict[str, Any], corrections: dict[str, Any],
@@ -248,71 +211,3 @@ def limites_declarees(parametres: dict[str, Any], discipline: dict[str, Any],
     return limites
 
 
-# --------------------------------------------------------------------------
-# Écriture
-# --------------------------------------------------------------------------
-
-def ecrire(dossier: str | Path, manifeste: dict[str, Any]) -> Path:
-    """Écrit le manifeste, puis le relit pour vérifier qu'il est exploitable.
-
-    Toute impossibilité — dossier non inscriptible, disque plein, contenu non
-    sérialisable, relecture divergente — sort en code DISCIPLINE. La préparation
-    a pu réussir ; non consignée, elle ne vaut rien.
-    """
-    dossier = Path(dossier)
-    destination = dossier / NOM
-    partiel = dossier / (NOM + ".partiel")
-
-    try:
-        texte = json.dumps(manifeste, indent=2, ensure_ascii=False) + "\n"
-    except (TypeError, ValueError) as e:
-        raise ErreurDiscipline(
-            f"manifeste non sérialisable : {e}",
-            remede="un objet non convertible en JSON a été placé dans le "
-                   "manifeste ; c'est un bug de l'assemblage",
-        ) from e
-
-    try:
-        dossier.mkdir(parents=True, exist_ok=True)
-        partiel.write_text(texte, encoding="utf-8")
-        os.replace(partiel, destination)
-    except OSError as e:
-        _nettoyer(partiel)
-        raise ErreurDiscipline(
-            f"manifeste non écrit : {e}",
-            remede=(
-                f"les fichiers préparés sont sur le disque dans {dossier} sans "
-                "manifeste qui les décrive. Ils ne sont pas exploitables en "
-                "l'état : les supprimer, ou relancer une fois la cause levée. "
-                "Toute étape ultérieure doit refuser un dossier de cible sans "
-                "manifeste."
-            ),
-            details={"dossier": str(dossier), "erreur": str(e)},
-        ) from e
-
-    try:
-        relu = json.loads(destination.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as e:
-        raise ErreurDiscipline(
-            f"manifeste écrit mais illisible à la relecture : {e}",
-            remede="écriture tronquée ; le dossier de cible est à considérer "
-                   "comme non préparé",
-            details={"fichier": str(destination)},
-        ) from e
-
-    if relu != manifeste:
-        raise ErreurDiscipline(
-            "manifeste relu différent du manifeste assemblé",
-            remede="la relecture ne restitue pas ce qui a été écrit ; ne rien "
-                   "consigner de ce passage",
-            details={"fichier": str(destination)},
-        )
-    return destination
-
-
-def _nettoyer(chemin: Path) -> None:
-    """Retire un fichier temporaire sans masquer l'erreur qui a mené ici."""
-    try:
-        chemin.unlink(missing_ok=True)
-    except OSError:
-        pass
