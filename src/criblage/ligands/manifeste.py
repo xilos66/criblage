@@ -105,7 +105,8 @@ def ecart_taux_echec(conservation: dict[str, Any],
 
 def construire(*, cible: str, role: str, jeu: str, fichiers: dict[str, Any],
                decisions: dict[str, Any], parametres: dict[str, Any],
-               source: dict[str, Any], conservation: dict[str, Any],
+               source: dict[str, Any], etats_et_parents: dict[str, Any],
+               conservation: dict[str, Any],
                asymetrie: dict[str, Any], optimisation: dict[str, Any],
                conversion: dict[str, Any], sous_echantillon: dict[str, Any],
                echecs: Sequence[dict[str, Any]],
@@ -126,6 +127,20 @@ def construire(*, cible: str, role: str, jeu: str, fichiers: dict[str, Any],
         "decisions_appliquees": decisions,
         "parametres": parametres,
 
+        "etats_et_parents": {
+            **etats_et_parents,
+            "question_ouverte": (
+                "Le gel pose unite_analyse = molecule_parente avec agregation "
+                "= max, et denominateur_metriques = effectifs_bruts. Les deux "
+                "ne s'appliquent pas littéralement ensemble : agréger les états "
+                "par parente réduit le compte, calculer sur les effectifs bruts "
+                "ne le réduit pas. La question relève de l'étape 7 et n'est pas "
+                "tranchée ici. Les deux clés sont conservées par molécule — "
+                "identifiant de parente et nom de fichier, plus le squelette "
+                "InChIKey — de sorte qu'aucune lecture n'est fermée. Voir "
+                "journal/decisions.md, 2026-09-28."
+            ),
+        },
         "conservation_des_molecules": conservation,
         "asymetrie_des_echecs": asymetrie,
         "optimisation": optimisation,
@@ -173,14 +188,18 @@ def rassembler_alertes(conservation: dict[str, Any], asymetrie: dict[str, Any],
             "bloquant": False,
         })
     if optimisation.get("n_non_optimisees"):
+        statuts = optimisation.get("par_statut", {})
+        brutes = optimisation.get("n_geometrie_etkdg_brute", 0)
         alertes.append({
             "objet": "molecules_non_optimisees",
             "mesure": optimisation["n_non_optimisees"],
             "message": (
-                f"{optimisation['n_non_optimisees']} molécule(s) conservent leur "
-                "géométrie ETKDG, faute de paramètres de champ de force ou de "
-                "convergence. Politique déclarée en configuration, non repli "
-                "silencieux."
+                f"{statuts.get('non_convergee', 0)} molécule(s) optimisée(s) sur "
+                f"{optimisation.get('max_iterations')} itérations sans atteindre la "
+                f"convergence, et {brutes} laissée(s) en géométrie ETKDG brute faute "
+                "de paramètres de champ de force. Les deux cas ne se confondent "
+                "pas : dans le premier la géométrie a été minimisée, dans le second "
+                "non. Politique déclarée en configuration, non repli silencieux."
             ),
             "bloquant": False,
         })
@@ -211,6 +230,11 @@ def limites_declarees(sous_echantillon: dict[str, Any]) -> list[str]:
         "dédupliquée : le gel fixe le dénominateur des métriques aux effectifs "
         "bruts. La déduplication ne se fait donc pas ici, et son effet sur les "
         "métriques est rapporté séparément au verdict.",
+        "DUD-E distribue plusieurs états d'ionisation et plusieurs "
+        "stéréoisomères sous un même identifiant. Aucun n'est écarté, et "
+        "aucune agrégation n'est faite ici : la manière de les réduire à une "
+        "molécule parente reste une question ouverte du gel, à trancher avant "
+        "tout calcul d'AUC (journal, 2026-09-28).",
         "L'état d'ionisation est celui que DUD-E distribue. Il n'a pas été "
         "vérifié pour le pH ; il est repris parce que c'est celui sur lequel la "
         "référence a été mesurée.",

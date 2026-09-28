@@ -871,3 +871,94 @@ Les cibles sont lues du **gel**, qui fait foi. Le fichier ne porte que des param
 Le chargeur refuse d'ailleurs explicitement un fichier qui comporterait une section `cibles`, avec pour remède que les déclarer créerait une seconde source de vérité à côté du gel.
 
 **Si une étape ultérieure paraît exiger un paramètre par cible**, ce n'est pas ce fichier qu'il faut modifier en premier : c'est la question de savoir si le paramètre en question est bien un paramètre — auquel cas le §10.1 s'applique et il se règle sur `esr1` — ou une propriété de la structure, comme les corrections d'`aces`, auquel cas elle se déclare là où elle est vérifiable et bornée.
+
+---
+
+## 2026-09-28 — Question ouverte : `unite_analyse` et `denominateur_metriques` ne s'appliquent pas littéralement ensemble
+
+**Constat fait à l'écriture de l'étape 2, avant qu'aucune AUC n'existe. Non tranché : la question relève de l'étape 7, elle touche au gel, et elle appartient à l'utilisateur.**
+
+### Ce qui a été vu
+
+Le gel pose trois clauses qui, prises à la lettre, ne peuvent pas s'appliquer ensemble :
+
+| clause | effet sur le compte |
+|---|---|
+| `traitement.unite_analyse = molecule_parente` | ramène plusieurs lignes à une |
+| `traitement.agregation_etats_ionises_et_stereo = max` | **réduit** le compte : une parente, un score |
+| `denominateur_metriques.choix = effectifs_bruts` | **ne réduit pas** : une ligne, une observation |
+
+Agréger les états d'une même parente par le maximum diminue le nombre d'observations ; calculer les métriques sur les effectifs bruts le maintient. L'AUC n'a pas la même valeur selon celle qu'on applique, et rien dans le gel ne dit laquelle prime.
+
+### Ce qui a fait apparaître la question
+
+Le contrôle de nommage de l'étape 2 a refusé le jeu `esr1` sur **22 identifiants portés par plusieurs lignes**. Examen : ce ne sont pas des doublons mais des **états distincts d'une même molécule parente** — stéréoisomères (`C@@H` contre `C@H`) et états d'ionisation (`[nH+]` porté par des azotes différents) — que DUD-E distribue sous un identifiant unique.
+
+### En quoi ce n'est plus la question déjà assumée le 2026-09-25
+
+L'entrée du 2026-09-25 a écrit cette tension et l'a assumée, mais **pour les seuls doublons internes** : 21 leurres sur `aces`, 5 sur `casp3`, 27 sur `esr1` par InChIKey complète. Le raisonnement était qu'un doublon exact est une même molécule comptée deux fois, que rien n'indique que DUD-E ait dédupliqué avant de publier son AUC, et que l'écart produit par la déduplication serait rapporté en métrique secondaire.
+
+**La distribution d'états multiples est d'une autre nature et d'une autre ampleur.** Un doublon exact est une redondance ; deux stéréoisomères ou deux états de protonation sont des molécules différentes, qui s'amarrent différemment et obtiennent des scores différents. C'est précisément pourquoi le gel a prévu `agregation = max` — clause qui n'aurait aucun objet s'il ne s'agissait que de doublons exacts. La question n'est donc pas celle de 2026-09-25 sous une autre forme : c'est celle de savoir quelle unité porte l'observation.
+
+L'ampleur reste à mesurer sur les trois cibles ; sur `esr1` elle est de 22 identifiants pour 20 685 lignes de leurres, soit un ordre de grandeur comparable aux doublons internes. **Cela ne rend pas la question mineure** : ce qu'elle met en cause est la définition du dénominateur, non le nombre de lignes concernées.
+
+### Ce que l'étape 2 fait, et ce qu'elle se garde de faire
+
+Elle **ne tranche rien**. Elle conserve tout et consigne les deux lectures possibles :
+
+- aucun état n'est écarté — les effectifs bruts restent disponibles ;
+- chaque molécule porte **deux clés** : l'identifiant de la parente, tel que DUD-E le distribue, et un nom de fichier désambiguïsé (`__etatN`) qui ne sert qu'au stockage ;
+- le squelette InChIKey est consigné par molécule, ce qui permettra l'agrégation par parente sans relire les SMILES ;
+- le manifeste porte `etats_et_parents` avec le nombre d'états et le nombre de parentes, de sorte que l'écart soit lisible sans recomptage.
+
+Le sous-échantillon 3:1 est en revanche tiré **sur les parentes**, décision de l'utilisateur du 2026-09-28 : tirer sur les lignes couperait une parente entre dedans et dehors, ce qui n'a de sens sous aucune des deux lectures. Un parent tiré entre avec tous ses états. Le nombre d'états amarrés dépasse donc légèrement 1 149, et les deux comptes sont au manifeste.
+
+### Pourquoi elle doit être tranchée avant tout résultat
+
+Si elle l'était après, le choix se ferait au vu de deux AUC, et rien ne distinguerait plus la décision méthodologique de la sélection du chiffre le plus favorable. C'est la raison pour laquelle elle est écrite ici, à la date où elle a été vue, et non lorsqu'elle deviendra gênante.
+
+---
+
+## 2026-09-28 — Sous-échantillon 3:1 d'`esr1` préparé, et une observation sur le sens d'erreur des contrôles
+
+### Le passage
+
+Sous-échantillon 3:1 d'`esr1`, tiré sur les molécules parentes à la graine 20260928, conformère unique par état à la graine ETKDG 20260927.
+
+| | |
+|---|---|
+| Parentes retenues | 383 actifs + **1 149 parentes leurres** |
+| États amarrables | **1 533** — une parente leurre (`C38965239`) porte deux états |
+| Conformères engendrés | 1 530 |
+| Échecs consignés | **3** (1 actif, 2 leurres) — aucun exclu |
+| Optimisation MMFF94s | 1 484 convergées, 46 optimisées sans convergence, **0 en géométrie ETKDG brute** |
+| PDBQT | 1 530, correspondance exacte avec les conformères |
+| Empreinte du tirage | `38ab64c2ffb7…`, identique à deux passages — le tirage est reproductible |
+
+**Les trois échecs**, tous à l'embarquement ETKDG après trois tentatives :
+
+| identifiant | classe | cause probable |
+|---|---|---|
+| `100605` | actif | double liaison exocyclique portée par un carbone aromatique (`oc(=C2SCCCS2)c3`) |
+| `C17117710` | leurre | soufre stéréogène hypervalent en cycle (`[S@@]4=C3…S4`) |
+| `C43761851` | leurre | cage polycyclique pontée à huit stéréocentres, bornes de géométrie de distance probablement infaisables |
+
+Ce sont trois cas chimiquement exotiques, non un défaut systématique. **Asymétrie : 0,261 % chez les actifs contre 0,174 % chez les leurres, soit 0,087 point**, très loin du seuil de 5 points du gel — et les échecs ne sont pas d'un seul côté.
+
+**Réserve à ne pas omettre :** avec un seul échec sur 382 actifs, la comparaison des taux n'a presque aucune puissance. L'absence d'alerte ici n'est pas une preuve d'absence d'asymétrie ; le seuil de 5 points est calibré pour le jeu complet, où les effectifs le rendent informatif.
+
+### L'observation, qui vaut d'être écrite
+
+**Trois des problèmes rencontrés depuis le 2026-09-27 venaient de mes contrôles, pas des outils.**
+
+| incident | ce qui était faux |
+|---|---|
+| Rotamère d'ARG46 refusé sur 0,937 Å | le contrôle de rigidité comparait toutes les distances intra-résidu, alors qu'une rotation de dièdre change précisément les 1-4 |
+| Conformation refusée sur 1,335 Å | le contrôle de contact mesurait la liaison peptidique avec le résidu voisin |
+| Ligands refusés, « Meeko sort en 0 mais pdbqt est absent ou vide » | le contrôle d'après-appel exigeait un fichier là où `--multimol_outdir` produit un dossier. **Les drapeaux Meeko étaient bons** |
+
+S'y ajoute un quatrième cas, de nature différente : mon compte-rendu affirmait que 46 molécules « conservent leur géométrie ETKDG », alors qu'elles avaient subi 500 itérations MMFF sans atteindre le critère de convergence. Le statut est désormais distingué — `convergee`, `non_convergee`, `sans_parametres`, `erreur` — et le manifeste porte `n_geometrie_etkdg_brute`, qui vaut 0 sur ce passage.
+
+**Le sens d'erreur est le bon, et c'est le point.** Un contrôle trop strict refuse à tort : il se voit, il coûte une correction, et l'on repart. Un contrôle trop permissif laisse passer : il ne se voit pas, et ce qu'il a laissé passer se retrouve dans un chiffre qu'on opposera. Les quatre incidents ont coûté du temps ; aucun n'a produit de résultat faux.
+
+Mais la dissymétrie a un revers qu'il faut nommer : **un contrôle qui refuse à tort invite à l'assouplir**, et l'assouplissement se fait sous la pression d'un passage qui échoue, c'est-à-dire au pire moment. Les quatre corrections ci-dessus ont chacune resserré la *définition* du contrôle sans en abaisser l'exigence — l'invariant contrôlé est devenu le bon, non un invariant plus faible. C'est la distinction à tenir, et c'est pour l'avoir sous les yeux que l'observation est consignée.

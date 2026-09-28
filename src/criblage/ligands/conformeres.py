@@ -44,12 +44,20 @@ MMFF_SANS_PARAMETRES = -1
 
 @dataclass(frozen=True)
 class Molecule:
-    """Une entrée du jeu de référence, avant toute construction 3D."""
+    """Une entrée du jeu de référence, avant toute construction 3D.
+
+    `identifiant` est celui que DUD-E distribue. Il désigne la **molécule
+    parente** et peut être porté par plusieurs lignes : DUD-E distribue
+    plusieurs états d'ionisation et plusieurs stéréoisomères sous un même
+    identifiant. `nom_fichier` désambiguïse ces états pour le stockage, sans
+    quoi ils s'écraseraient ; il ne désigne rien d'autre qu'un fichier.
+    """
 
     identifiant: str
     smiles: str
     classe: str
     ligne: int
+    nom_fichier: str = ""
 
 
 @dataclass
@@ -61,17 +69,20 @@ class Preparee:
     n_atomes: int
     n_liaisons_rotables: int
     optimisee: bool
+    statut_optimisation: str = "convergee"
     motif_non_optimisee: str | None = None
 
     def en_dict(self) -> dict[str, Any]:
         return {
             "identifiant": self.molecule.identifiant,
+            "nom_fichier": self.molecule.nom_fichier,
             "classe": self.molecule.classe,
             "inchikey": self.inchikey,
             "squelette_inchikey": self.squelette,
             "n_atomes": self.n_atomes,
             "n_liaisons_rotables": self.n_liaisons_rotables,
             "optimisee": self.optimisee,
+            "statut_optimisation": self.statut_optimisation,
             "motif_non_optimisee": self.motif_non_optimisee,
         }
 
@@ -123,29 +134,68 @@ def lire_jeu(chemin: str | Path, classe: str) -> list[Molecule]:
     return molecules
 
 
-def verifier_identifiants(molecules: Sequence[Molecule]) -> None:
-    """Refuse des identifiants non uniques : ils nomment les fichiers PDBQT."""
-    vus: dict[str, Molecule] = {}
-    collisions: list[dict[str, Any]] = []
+def attribuer_noms(molecules: Sequence[Molecule]
+                   ) -> tuple[list[Molecule], dict[str, Any]]:
+    """Donne un nom de fichier unique à chaque état, sans rien écarter.
+
+    DUD-E distribue plusieurs états d'ionisation et plusieurs stéréoisomères
+    sous un même identifiant. **Ce ne sont pas des doublons à retirer** : le gel
+    calcule les métriques sur les effectifs bruts, tels que distribués, et
+    agrège les états d'une même parente par le maximum (§5). Les écarter ici
+    changerait le dénominateur et romprait la comparabilité avec la référence.
+
+    Mais l'identifiant nomme le fichier PDBQT, et deux états homonymes
+    s'écraseraient l'un l'autre — une molécule sortirait du criblage sans
+    compter comme échec. Le nom de fichier est donc suffixé lorsque, et
+    seulement lorsque, l'identifiant est porté par plusieurs lignes.
+    L'identifiant de la parente est conservé tel quel pour l'agrégation.
+    """
+    occurrences: dict[str, int] = {}
     for m in molecules:
-        if m.identifiant in vus:
-            collisions.append({
-                "identifiant": m.identifiant,
-                "lignes": [vus[m.identifiant].ligne, m.ligne],
-                "classes": [vus[m.identifiant].classe, m.classe],
-            })
+        occurrences[m.identifiant] = occurrences.get(m.identifiant, 0) + 1
+
+    rang: dict[str, int] = {}
+    nommees: list[Molecule] = []
+    exemples: list[dict[str, Any]] = []
+    for m in molecules:
+        total = occurrences[m.identifiant]
+        if total == 1:
+            nom = m.identifiant
         else:
-            vus[m.identifiant] = m
-    if collisions:
+            rang[m.identifiant] = rang.get(m.identifiant, 0) + 1
+            nom = f"{m.identifiant}__etat{rang[m.identifiant]}"
+            if len(exemples) < 5 and rang[m.identifiant] == total:
+                exemples.append({"identifiant": m.identifiant, "n_etats": total,
+                                 "classe": m.classe})
+        nommees.append(Molecule(m.identifiant, m.smiles, m.classe, m.ligne, nom))
+
+    noms = {m.nom_fichier for m in nommees}
+    if len(noms) != len(nommees):
         raise ErreurConformite(
-            f"{len(collisions)} identifiant(s) en double dans le jeu",
-            remede=(
-                "l'identifiant nomme le fichier PDBQT de la molécule ; un doublon "
-                "ferait écraser silencieusement un conformère par un autre, et le "
-                "classement porterait sur une molécule pour une autre"
-            ),
-            details={"exemples": collisions[:5]},
+            "noms de fichier non uniques après désambiguïsation",
+            remede="un identifiant contient déjà le suffixe « __etat » ; c'est un "
+                   "cas que ce nommage ne couvre pas",
         )
+
+    parents = set(occurrences)
+    multiples = {i for i, n in occurrences.items() if n > 1}
+    return nommees, {
+        "n_etats": len(nommees),
+        "n_parents": len(parents),
+        "n_parents_a_plusieurs_etats": len(multiples),
+        "n_etats_surnumeraires": len(nommees) - len(parents),
+        "exemples": exemples,
+        "traitement": (
+            "Aucun état n'est écarté. Le nom de fichier est suffixé « __etatN » "
+            "lorsque l'identifiant porte plusieurs lignes ; l'identifiant de la "
+            "parente reste celui que DUD-E distribue."
+        ),
+        "renvoi": (
+            "gel : unite_analyse = molecule_parente, "
+            "agregation_etats_ionises_et_stereo = max, "
+            "denominateur_metriques = effectifs_bruts"
+        ),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -217,7 +267,7 @@ def preparer(molecule: Molecule, parametres: Any) -> Preparee | EchecMolecule:
             f"{parametres.n_tentatives_embarquement} tentative(s)",
         )
 
-    optimisee, motif = True, None
+    optimisee, motif, statut = True, None, "convergee"
     try:
         code = AllChem.MMFFOptimizeMolecule(
             mol, mmffVariant=parametres.champ_de_force,
@@ -225,18 +275,29 @@ def preparer(molecule: Molecule, parametres: Any) -> Preparee | EchecMolecule:
         )
     except Exception as e:  # noqa: BLE001
         code, optimisee, motif = MMFF_SANS_PARAMETRES, False, f"{type(e).__name__}: {e}"
+        statut = "erreur"
 
     if code == MMFF_SANS_PARAMETRES and motif is None:
-        optimisee = False
+        # Aucun paramètre : la géométrie est celle qu'ETKDG a produite, brute.
+        optimisee, statut = False, "sans_parametres"
         motif = f"paramètres {parametres.champ_de_force} indisponibles pour cette molécule"
     elif code == MMFF_NON_CONVERGE:
-        optimisee = False
-        motif = f"non convergé en {parametres.max_iterations_mmff} itérations"
+        # Nuance qui compte : la molécule A ÉTÉ optimisée, sur le nombre
+        # d'itérations demandé, sans atteindre le critère de convergence. Sa
+        # géométrie n'est pas la géométrie ETKDG brute, et la confondre avec le
+        # cas précédent serait inexact au manifeste.
+        optimisee, statut = False, "non_convergee"
+        motif = (f"optimisée sur {parametres.max_iterations_mmff} itérations sans "
+                 "atteindre le critère de convergence")
 
     if not optimisee and parametres.si_optimisation_impossible == "echec":
         return EchecMolecule(molecule, "optimisation", motif or "optimisation refusée")
 
-    mol.SetProp("_Name", molecule.identifiant)
+    # Le titre SDF nomme le fichier PDBQT produit par Meeko : il porte donc le
+    # nom désambiguïsé. L'identifiant de la parente est conservé en propriété,
+    # c'est lui qui sert à l'agrégation des états au §5.
+    mol.SetProp("_Name", molecule.nom_fichier or molecule.identifiant)
+    mol.SetProp("criblage_identifiant_parent", molecule.identifiant)
     mol.SetProp("criblage_classe", molecule.classe)
     mol.SetProp("criblage_smiles", molecule.smiles)
     if inchikey:
@@ -246,7 +307,8 @@ def preparer(molecule: Molecule, parametres: Any) -> Preparee | EchecMolecule:
         molecule=molecule, mol=mol, inchikey=inchikey, squelette=squelette,
         n_atomes=mol.GetNumAtoms(),
         n_liaisons_rotables=rdMolDescriptors.CalcNumRotatableBonds(mol),
-        optimisee=optimisee, motif_non_optimisee=motif,
+        optimisee=optimisee, statut_optimisation=statut,
+        motif_non_optimisee=motif,
     )
 
 

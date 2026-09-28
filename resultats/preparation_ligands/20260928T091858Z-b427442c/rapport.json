@@ -1,0 +1,61 @@
+{
+  "jeu": "sous-echantillon",
+  "cibles": {
+    "esr1": {
+      "conclu": true,
+      "jeu": "sous_echantillon_3_1",
+      "manifeste": "data/ligands/esr1/sous_echantillon_3_1/MANIFESTE.json",
+      "conservation": {
+        "par_classe": {
+          "actif": {
+            "lues": 383,
+            "preparees": 382,
+            "echecs": 1,
+            "taux_echec": 0.00261
+          },
+          "leurre": {
+            "lues": 1150,
+            "preparees": 1148,
+            "echecs": 2,
+            "taux_echec": 0.00174
+          }
+        },
+        "n_lues": 1533,
+        "n_preparees": 1530,
+        "n_echecs": 3,
+        "conservees": true,
+        "exclusion_echecs": "interdite (§5) ; les échecs comptent aux effectifs"
+      },
+      "asymetrie_des_echecs": {
+        "taux_echec_pourcent": {
+          "actif": 0.261,
+          "leurre": 0.174
+        },
+        "ecart_points": 0.087,
+        "seuil_alerte_points": 5.0,
+        "alerte": false,
+        "origine_seuil": "gel, traitement.seuil_alerte_ecart_echec_actifs_leurres_points"
+      },
+      "sha256_sous_echantillon": "38ab64c2ffb703c8307f1945619d8877bef5d866a0314149fb8b1f762e728ff4",
+      "alertes": [
+        {
+          "objet": "echecs_engendrement",
+          "mesure": 3,
+          "message": "3 molécule(s) sans conformère. Elles sont consignées et comptent aux effectifs ; elles ne sont pas exclues (§5).",
+          "bloquant": false
+        },
+        {
+          "objet": "molecules_non_optimisees",
+          "mesure": 46,
+          "message": "46 molécule(s) optimisée(s) sur 500 itérations sans atteindre la convergence, et 0 laissée(s) en géométrie ETKDG brute faute de paramètres de champ de force. Les deux cas ne se confondent pas : dans le premier la géométrie a été minimisée, dans le second non. Politique déclarée en configuration, non repli silencieux.",
+          "bloquant": false
+        }
+      ]
+    }
+  },
+  "alertes": [
+    "esr1 : 3 molécule(s) sans conformère. Elles sont consignées et comptent aux effectifs ; elles ne sont pas exclues (§5).",
+    "esr1 : 46 molécule(s) optimisée(s) sur 500 itérations sans atteindre la convergence, et 0 laissée(s) en géométrie ETKDG brute faute de paramètres de champ de force. Les deux cas ne se confondent pas : dans le premier la géométrie a été minimisée, dans le second non. Politique déclarée en configuration, non repli silencieux."
+  ],
+  "code_retour": 0
+}

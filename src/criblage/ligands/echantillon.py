@@ -45,52 +45,67 @@ def empreinte_liste(identifiants: Sequence[str]) -> str:
 
 def tirer(actifs: Sequence[str], leurres: Sequence[str], ratio: int,
           graine: int) -> dict[str, Any]:
-    """Retient tous les actifs et `ratio` × n_actifs leurres, sans remise."""
+    """Retient tous les actifs et `ratio` × n_actifs **parents** leurres.
+
+    Le tirage porte sur les identifiants de molécules parentes, non sur les
+    lignes du fichier : le gel pose `unite_analyse = molecule_parente`, et DUD-E
+    distribue plusieurs états d'ionisation et plusieurs stéréoisomères sous un
+    même identifiant. Tirer sur les lignes couperait un parent entre dedans et
+    dehors, ce qui n'a de sens sous aucune lecture du protocole.
+
+    Un parent tiré entre donc avec **tous** ses états. Le nombre d'états amarrés
+    dépasse ainsi légèrement le nombre de parents retenus, et les deux comptes
+    sont consignés séparément pour que l'écart soit lisible.
+    """
     if not isinstance(ratio, int) or isinstance(ratio, bool) or ratio < 1:
         raise ErreurConfiguration(f"ratio invalide : {ratio!r}")
     if not actifs:
         raise ErreurConformite("sous-échantillon : aucun actif")
 
-    vises = ratio * len(actifs)
-    disponibles = sorted(set(leurres))
-    if len(disponibles) != len(leurres):
-        raise ErreurConformite(
-            f"sous-échantillon : {len(leurres) - len(disponibles)} identifiant(s) "
-            "de leurre en double",
-            remede="un doublon fausserait la probabilité de tirage et le compte",
-        )
+    parents_actifs = sorted(set(actifs))
+    parents_leurres = sorted(set(leurres))
+    vises = ratio * len(parents_actifs)
 
-    complet = vises > len(disponibles)
+    complet = vises > len(parents_leurres)
     retenus_leurres = (
-        disponibles if complet
-        else sorted(random.Random(graine).sample(disponibles, vises))
+        parents_leurres if complet
+        else sorted(random.Random(graine).sample(parents_leurres, vises))
     )
-    retenus_actifs = sorted(set(actifs))
 
     return {
         "applique": True,
+        "unite_de_tirage": "molecule_parente",
         "ratio_leurres_par_actif_vise": ratio,
         "ratio_leurres_par_actif_obtenu": round(
-            len(retenus_leurres) / len(retenus_actifs), 3),
+            len(retenus_leurres) / len(parents_actifs), 3),
         "graine": graine,
-        "n_actifs": len(retenus_actifs),
+        "n_actifs": len(parents_actifs),
         "n_leurres": len(retenus_leurres),
-        "n_total": len(retenus_actifs) + len(retenus_leurres),
-        "n_leurres_disponibles": len(disponibles),
+        "n_total": len(parents_actifs) + len(retenus_leurres),
+        "n_parents_leurres_disponibles": len(parents_leurres),
+        "n_lignes_actifs_source": len(actifs),
+        "n_lignes_leurres_source": len(leurres),
         "tous_les_leurres_retenus": complet,
-        "actifs": retenus_actifs,
+        "actifs": parents_actifs,
         "leurres": retenus_leurres,
         "sha256_identifiants_retenus": empreinte_liste(
-            retenus_actifs + retenus_leurres),
+            parents_actifs + retenus_leurres),
         "methode": (
-            "tous les actifs ; leurres tirés sans remise par random.Random(graine)"
-            ".sample sur la liste TRIÉE des identifiants, ce qui rend le tirage "
-            "indépendant de l'ordre du fichier source"
+            "tous les actifs ; parents leurres tirés sans remise par "
+            "random.Random(graine).sample sur la liste TRIÉE des identifiants de "
+            "parentes, ce qui rend le tirage indépendant de l'ordre du fichier "
+            "source. Un parent tiré entre avec tous ses états."
+        ),
+        "commentaire_comptes": (
+            "n_actifs et n_leurres comptent des PARENTES. Le nombre d'états "
+            "effectivement amarrés est consigné au bloc « etats_et_parents » du "
+            "manifeste, et il est supérieur dès qu'une parente porte plusieurs "
+            "états d'ionisation ou plusieurs stéréoisomères."
         ),
         "avertissement_complet": (
-            "Les leurres disponibles sont moins nombreux que le ratio ne le "
-            "demande : tous sont retenus et le ratio obtenu est inférieur au ratio "
-            "visé." if complet else None
+            "Les parentes leurres disponibles sont moins nombreuses que le ratio "
+            "ne le demande : toutes sont retenues et le ratio obtenu est inférieur "
+            "au ratio visé." if complet else None
         ),
     }
 

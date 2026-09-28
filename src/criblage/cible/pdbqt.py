@@ -78,13 +78,23 @@ def _substituer(commande: Sequence[str], entree: Path, sortie: Path) -> list[str
 
 
 def convertir(commande: Sequence[str], entree: str | Path, sortie: str | Path,
-              etiquette: str) -> dict[str, Any]:
-    """Exécute une commande Meeko déclarée. Rend le relevé destiné au manifeste."""
+              etiquette: str, sortie_est_un_dossier: bool = False
+              ) -> dict[str, Any]:
+    """Exécute une commande Meeko déclarée. Rend le relevé destiné au manifeste.
+
+    `sortie_est_un_dossier` distingue les deux régimes de Meeko : un PDBQT
+    unique pour un récepteur, un dossier d'un PDBQT par molécule pour un lot
+    de ligands (`--multimol_outdir`). Le contrôle d'après-appel diffère selon
+    le cas, et le confondre ferait échouer un appel qui a réussi.
+    """
     entree, sortie = Path(entree), Path(sortie)
     if not entree.is_file():
         raise ErreurConformite(f"{etiquette} : entrée absente ({entree})")
     _resoudre(commande)
-    sortie.parent.mkdir(parents=True, exist_ok=True)
+    if sortie_est_un_dossier:
+        sortie.mkdir(parents=True, exist_ok=True)
+    else:
+        sortie.parent.mkdir(parents=True, exist_ok=True)
     ligne = _substituer(commande, entree, sortie)
 
     try:
@@ -115,7 +125,25 @@ def convertir(commande: Sequence[str], entree: str | Path, sortie: str | Path,
             },
         )
 
-    if not sortie.is_file() or sortie.stat().st_size == 0:
+    if sortie_est_un_dossier:
+        produits = sorted(sortie.glob("*.pdbqt")) if sortie.is_dir() else []
+        if not produits:
+            raise ErreurConformite(
+                f"{etiquette} : Meeko sort en 0 mais {sortie.name} ne contient "
+                "aucun PDBQT",
+                remede=(
+                    "vérifier que la commande déclarée emploie bien "
+                    "--multimol_outdir et que le jeton {sortie} désigne un dossier"
+                ),
+                details={"commande": ligne, "attendu": str(sortie)},
+            )
+        vides = [p.name for p in produits if p.stat().st_size == 0]
+        if vides:
+            raise ErreurConformite(
+                f"{etiquette} : {len(vides)} PDBQT vide(s) écrit(s) par Meeko",
+                details={"exemples": vides[:5]},
+            )
+    elif not sortie.is_file() or sortie.stat().st_size == 0:
         raise ErreurConformite(
             f"{etiquette} : Meeko sort en 0 mais {sortie.name} est absent ou vide",
             remede=(
@@ -131,6 +159,7 @@ def convertir(commande: Sequence[str], entree: str | Path, sortie: str | Path,
         "code_retour": execution.returncode,
         "entree": entree.name,
         "sortie": sortie.name,
+        "sortie_est_un_dossier": sortie_est_un_dossier,
         "avertissements": (execution.stderr or "").strip()[-2000:] or None,
     }
 

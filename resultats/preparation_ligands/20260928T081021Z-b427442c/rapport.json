@@ -1,0 +1,73 @@
+{
+  "jeu": "sous-echantillon",
+  "cibles": {
+    "esr1": {
+      "conclu": false,
+      "code_retour": 5,
+      "nom": "CONFORMITE",
+      "message": "22 identifiant(s) en double dans le jeu",
+      "remede": "l'identifiant nomme le fichier PDBQT de la molécule ; un doublon ferait écraser silencieusement un conformère par un autre, et le classement porterait sur une molécule pour une autre",
+      "details": {
+        "exemples": [
+          {
+            "identifiant": "C39881508",
+            "lignes": [
+              3450,
+              3796
+            ],
+            "classes": [
+              "leurre",
+              "leurre"
+            ]
+          },
+          {
+            "identifiant": "C33069036",
+            "lignes": [
+              3772,
+              3800
+            ],
+            "classes": [
+              "leurre",
+              "leurre"
+            ]
+          },
+          {
+            "identifiant": "C19964594",
+            "lignes": [
+              3095,
+              4000
+            ],
+            "classes": [
+              "leurre",
+              "leurre"
+            ]
+          },
+          {
+            "identifiant": "C39011980",
+            "lignes": [
+              5423,
+              5443
+            ],
+            "classes": [
+              "leurre",
+              "leurre"
+            ]
+          },
+          {
+            "identifiant": "C19961394",
+            "lignes": [
+              6144,
+              6150
+            ],
+            "classes": [
+              "leurre",
+              "leurre"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "alertes": [],
+  "code_retour": 5
+}

@@ -1,0 +1,24 @@
+{
+  "jeu": "sous-echantillon",
+  "cibles": {
+    "esr1": {
+      "conclu": false,
+      "code_retour": 5,
+      "nom": "CONFORMITE",
+      "message": "esr1 : ligands : Meeko sort en 0 mais pdbqt est absent ou vide",
+      "remede": "certaines versions dérivent le nom de sortie d'un préfixe au lieu de l'employer tel quel ; vérifier la commande déclarée",
+      "details": {
+        "commande": [
+          "mk_prepare_ligand.py",
+          "-i",
+          "/home/xilos/criblage/data/ligands/esr1/sous_echantillon_3_1/conformeres.sdf",
+          "--multimol_outdir",
+          "/home/xilos/criblage/data/ligands/esr1/sous_echantillon_3_1/pdbqt"
+        ],
+        "attendu": "/home/xilos/criblage/data/ligands/esr1/sous_echantillon_3_1/pdbqt"
+      }
+    }
+  },
+  "alertes": [],
+  "code_retour": 5
+}

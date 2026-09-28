@@ -5,7 +5,9 @@
 Produit par cible et par jeu, dans `data/ligands/<cible>/<jeu>/` :
 
 - `conformeres.sdf`, un conformère par molécule ;
-- `pdbqt/<identifiant>.pdbqt`, un fichier par molécule, écrit par Meeko ;
+- `pdbqt/<nom_fichier>.pdbqt`, un fichier par état, écrit par Meeko. Le nom
+  est l'identifiant DUD-E, suffixé « __etatN » lorsque celui-ci porte
+  plusieurs états d'ionisation ou plusieurs stéréoisomères ;
 - `MANIFESTE.json`, qui porte empreintes, provenance, décisions appliquées,
   conservation des molécules, échecs consignés et tirage du sous-échantillon.
 
@@ -123,7 +125,7 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
         conformeres.lire_jeu(REFERENCES / cible / "actifs.smi", "actif")
         + conformeres.lire_jeu(REFERENCES / cible / "leurres.smi", "leurre")
     )
-    conformeres.verifier_identifiants(molecules)
+    molecules, etats = conformeres.attribuer_noms(molecules)
 
     effectifs_source = {
         "actif": sum(1 for m in molecules if m.classe == "actif"),
@@ -140,6 +142,11 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
         )
         retenus = set(tirage["actifs"]) | set(tirage["leurres"])
         molecules = [m for m in molecules if m.identifiant in retenus]
+        # Le nommage est refait sur le jeu réduit : un parent dont un seul
+        # état survivrait au tirage n'existe pas — ils entrent tous ou
+        # aucun — mais les comptes d'états doivent porter sur ce qui est
+        # effectivement préparé, non sur le jeu entier.
+        molecules, etats = conformeres.attribuer_noms(molecules)
         nom_jeu = f"sous_echantillon_{parametres.sous_echantillon.ratio}_1"
         effectifs_reference = None
     else:
@@ -190,20 +197,35 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
             f"{cible} : {len(preparees)} conformère(s) préparé(s), {n_ecrits} écrit(s)"
         )
 
+    n_retires = _vider_pdbqt(dossier / DOSSIER_PDBQT)
     conversion = pdbqt.convertir(
         parametres.commande_ligands, dossier / SDF, dossier / DOSSIER_PDBQT,
-        f"{cible} : ligands",
+        f"{cible} : ligands", sortie_est_un_dossier=True,
     )
+    conversion["n_pdbqt_anterieurs_retires"] = n_retires
     conversion["version_meeko"] = pdbqt.version_meeko()
     conversion.update(_controler_pdbqt(dossier / DOSSIER_PDBQT, preparees, cible))
 
+    from collections import Counter
+    statuts = Counter(p.statut_optimisation for p in preparees)
     optimisation = {
         "champ_de_force": parametres.champ_de_force,
         "politique": parametres.si_optimisation_impossible,
+        "max_iterations": parametres.max_iterations_mmff,
         "n_optimisees": sum(1 for p in preparees if p.optimisee),
         "n_non_optimisees": sum(1 for p in preparees if not p.optimisee),
+        "par_statut": dict(sorted(statuts.items())),
+        "n_geometrie_etkdg_brute": statuts.get("sans_parametres", 0)
+        + statuts.get("erreur", 0),
         "motifs": sorted({p.motif_non_optimisee for p in preparees
                           if p.motif_non_optimisee}),
+        "commentaire_statuts": (
+            "« non_convergee » ne signifie pas « non optimisée » : la molécule a "
+            "subi le nombre d'itérations demandé sans atteindre le critère de "
+            "convergence, et sa géométrie n'est pas celle d'ETKDG brut. Seuls "
+            "« sans_parametres » et « erreur » laissent la géométrie ETKDG "
+            "inchangée, et c'est n_geometrie_etkdg_brute qui les compte."
+        ),
     }
 
     contenu = mf.construire(
@@ -224,6 +246,7 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
             "source": reference.get("source"),
             "effectifs_source": effectifs_source,
         },
+        etats_et_parents=etats,
         conservation=conservation, asymetrie=asymetrie, optimisation=optimisation,
         conversion=conversion, sous_echantillon=tirage,
         echecs=[e.en_dict() for e in echecs],
@@ -243,6 +266,23 @@ def preparer(cible: str, role: str, configuration: Any, jeu: str,
     return contenu
 
 
+def _vider_pdbqt(dossier: Path) -> int:
+    """Retire les PDBQT d'un passage antérieur. Rend le compte retiré.
+
+    Un fichier laissé par une exécution précédente entrerait dans le criblage
+    sans compter parmi les conformères de ce passage : ni le manifeste ni le
+    contrôle de correspondance ne le rattacheraient à une molécule lue. Le
+    nettoyage est borné aux « *.pdbqt » du dossier et ne descend dans aucun
+    sous-dossier.
+    """
+    if not dossier.is_dir():
+        return 0
+    anciens = sorted(dossier.glob("*.pdbqt"))
+    for fichier in anciens:
+        fichier.unlink()
+    return len(anciens)
+
+
 def _controler_pdbqt(dossier: Path, preparees: list[Any],
                      cible: str) -> dict[str, Any]:
     """Un PDBQT par conformère écrit, ni plus ni moins.
@@ -252,7 +292,7 @@ def _controler_pdbqt(dossier: Path, preparees: list[Any],
     criblage sans compter comme échec, ce que le §5 interdit.
     """
     produits = {p.stem for p in dossier.glob("*.pdbqt")} if dossier.is_dir() else set()
-    attendus = {p.molecule.identifiant for p in preparees}
+    attendus = {p.molecule.nom_fichier for p in preparees}
     manquants = sorted(attendus - produits)
     surnumeraires = sorted(produits - attendus)
 
@@ -285,15 +325,21 @@ def afficher(contenu: dict[str, Any]) -> None:
     for classe, bloc in conservation["par_classe"].items():
         print(f"     {classe:7s} {bloc['preparees']:>6d} préparée(s), "
               f"{bloc['echecs']:>4d} échec(s)")
+    etats = contenu["etats_et_parents"]
+    if etats["n_etats_surnumeraires"]:
+        print(f"  états/parentes : {etats['n_etats']} états pour "
+              f"{etats['n_parents']} parentes — "
+              f"{etats['n_parents_a_plusieurs_etats']} parente(s) à plusieurs "
+              f"états, {etats['n_etats_surnumeraires']} état(s) surnuméraire(s)")
     optimisation = contenu["optimisation"]
     print(f"  optimisation {optimisation['champ_de_force']} : "
-          f"{optimisation['n_optimisees']} optimisée(s), "
-          f"{optimisation['n_non_optimisees']} conservée(s) en géométrie ETKDG")
+          + ", ".join(f"{n} {s}" for s, n in optimisation["par_statut"].items())
+          + f" ; {optimisation['n_geometrie_etkdg_brute']} en géométrie ETKDG brute")
     print(f"  PDBQT : {contenu['conversion_pdbqt']['n_pdbqt']} fichier(s)")
     tirage = contenu["sous_echantillon"]
     if tirage.get("applique"):
         print(f"  sous-échantillon {tirage['ratio_leurres_par_actif_vise']}:1 — "
-              f"{tirage['n_actifs']} actifs, {tirage['n_leurres']} leurres "
+              f"{tirage['n_actifs']} actifs, {tirage['n_leurres']} parentes leurres "
               f"(graine {tirage['graine']}, "
               f"empreinte {tirage['sha256_identifiants_retenus'][:12]})")
     for alerte in contenu["alertes"]:
