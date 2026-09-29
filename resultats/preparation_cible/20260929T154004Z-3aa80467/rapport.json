@@ -1,0 +1,195 @@
+{
+  "mode": "hors_ligne",
+  "marge_boite_angstroms": 6.5,
+  "marge_statut": "reglee",
+  "cibles": {
+    "aces": {
+      "conclu": true,
+      "manifeste": "data/cible/aces/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 4.143,
+          "y": 68.029,
+          "z": 65.017
+        },
+        "dimensions": {
+          "x": 19.306,
+          "y": 21.324,
+          "z": 22.045
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 6.5,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 40,
+        "etendue_ligand": {
+          "x": 6.306,
+          "y": 8.324,
+          "z": 9.045
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 6.878,
+          "x_haut": 6.122,
+          "y_bas": 5.305,
+          "y_haut": 7.695,
+          "z_bas": 7.253,
+          "z_haut": 5.746
+        },
+        "marge_effective_minimale": 5.305,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 9075.511,
+        "vina": {
+          "center_x": 4.143,
+          "center_y": 68.029,
+          "center_z": 65.017,
+          "size_x": 19.306,
+          "size_y": 21.324,
+          "size_z": 22.045
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 21,
+      "rmsd_autoamarrage": 0.459,
+      "alertes": [
+        {
+          "objet": "recepteur_corrige",
+          "message": "Le récepteur a été corrigé : 4 atome(s) retiré(s), 11 déplacé(s) (-4 H, 0 atome lourd). Il n'est plus exactement celui que DUD-E distribue.",
+          "bloquant": false
+        },
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 5.305,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.305 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        }
+      ]
+    },
+    "casp3": {
+      "conclu": true,
+      "manifeste": "data/cible/casp3/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 35.217,
+          "y": 35.951,
+          "z": 33.225
+        },
+        "dimensions": {
+          "x": 18.062,
+          "y": 25.66,
+          "z": 23.019
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 6.5,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 36,
+        "etendue_ligand": {
+          "x": 5.062,
+          "y": 12.66,
+          "z": 10.019
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 6.392,
+          "x_haut": 6.608,
+          "y_bas": 6.435,
+          "y_haut": 6.565,
+          "z_bas": 7.184,
+          "z_haut": 5.816
+        },
+        "marge_effective_minimale": 5.816,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 10668.637,
+        "vina": {
+          "center_x": 35.217,
+          "center_y": 35.951,
+          "center_z": 33.225,
+          "size_x": 18.062,
+          "size_y": 25.66,
+          "size_z": 23.019
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 13,
+      "rmsd_autoamarrage": 7.961,
+      "alertes": [
+        {
+          "objet": "rmsd_autoamarrage",
+          "mesure": 7.961,
+          "seuil": 2.0,
+          "message": "RMSD de la pose classée 1 = 7.961 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+          "bloquant": false
+        },
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 5.816,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.816 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        }
+      ]
+    },
+    "esr1": {
+      "conclu": true,
+      "manifeste": "data/cible/esr1/MANIFESTE.json",
+      "boite": {
+        "centre": {
+          "x": 31.636,
+          "y": -1.818,
+          "z": 24.429
+        },
+        "dimensions": {
+          "x": 24.774,
+          "y": 20.896,
+          "z": 26.472
+        },
+        "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
+        "origine_dimensions": "etendue_du_ligand_plus_2m",
+        "marge_m_angstroms": 6.5,
+        "atomes_ligand_pris_en_compte": "tous",
+        "n_atomes_ligand": 63,
+        "etendue_ligand": {
+          "x": 11.774,
+          "y": 7.896,
+          "z": 13.472
+        },
+        "marges_effectives_par_face": {
+          "x_bas": 5.755,
+          "x_haut": 7.246,
+          "y_bas": 7.046,
+          "y_haut": 5.954,
+          "z_bas": 5.474,
+          "z_haut": 7.526
+        },
+        "marge_effective_minimale": 5.474,
+        "centroide_confondu_avec_milieu_etendue": false,
+        "volume_angstroms_cubes": 13703.959,
+        "vina": {
+          "center_x": 31.636,
+          "center_y": -1.818,
+          "center_z": 24.429,
+          "size_x": 24.774,
+          "size_y": 20.896,
+          "size_z": 26.472
+        },
+        "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
+      },
+      "n_residus_site": 21,
+      "rmsd_autoamarrage": 0.476,
+      "alertes": [
+        {
+          "objet": "marge_asymetrique",
+          "mesure": 5.474,
+          "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.474 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+          "bloquant": false
+        }
+      ]
+    }
+  },
+  "alertes": [
+    "aces : Le récepteur a été corrigé : 4 atome(s) retiré(s), 11 déplacé(s) (-4 H, 0 atome lourd). Il n'est plus exactement celui que DUD-E distribue.",
+    "aces : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.305 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+    "casp3 : RMSD de la pose classée 1 = 7.961 Å, au-delà du seuil de 2.0 Å. Le montage ne retrouve pas la pose cristalline dans ses conditions d'exécution.",
+    "casp3 : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.816 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+    "esr1 : Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.474 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée."
+  ],
+  "code_retour": 0
+}

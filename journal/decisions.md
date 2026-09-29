@@ -1229,3 +1229,43 @@ Les trois sont largement au-dessus des 2 Å de dégagement qui avaient motivé l
 ### 5. Ce que le figeage de `m` déclenche
 
 `marge_boite_statut` passe à `reglee`, avec renvoi à la présente entrée. Les trois cibles ont été préparées à `m` = 4,0, valeur provisoire : **leurs boîtes sont à refaire**, et les limites déclarées de leurs manifestes l'annonçaient. Tout réglage ultérieur de `m` — notamment après les étapes 3, 5 ou 6 — est un **second réglage**, avec `post_hoc = true` au sens du gel.
+
+---
+
+## 2026-09-29 — La borne basse du balayage n'a plus d'objet au point d'arrivée
+
+Consigné pour qu'on ne croie pas qu'elle contraint encore.
+
+### Ce qu'établit la valeur retenue
+
+Le 2026-09-27, la borne basse du balayage avait été relevée de 3,0 à 3,5 Å sur un motif géométrique : le décalage entre le centroïde du ligand et le milieu de son étendue vaut jusqu'à 1,195 Å sur `aces`, de sorte qu'à `m` = 3 la face `y_bas` n'offrirait que 1,805 Å de dégagement réel — moins que le rayon de van der Waals d'un carbone, la pose cristalline se trouvant contre la paroi.
+
+À `m` = 6,5 Å, valeur figée le 2026-09-29, les marges effectives mesurées sur les préparations du jour :
+
+| cible | décalage centroïde/milieu | marge effective minimale | face |
+|---|---|---|---|
+| aces | 1,195 Å | **5,305 Å** | `y_bas` |
+| esr1 | 1,026 Å | **5,474 Å** | `z_bas` |
+| casp3 | 0,684 Å | **5,816 Å** | `z_bas` |
+
+**Le décalage ne mord plus.** Les trois faces les plus serrées offrent de 5,3 à 5,8 Å, contre les 2 Å qui avaient motivé le relèvement. Le motif géométrique du 2026-09-27 est donc **sans objet à la valeur retenue**.
+
+### Pourquoi l'écrire plutôt que de le laisser deviner
+
+La borne avait sa raison au moment où elle a été posée : elle écartait un point du plan de balayage dont on savait qu'il serait mauvais, et elle l'a fait avant tout amarrage. Cette justification reste valide pour ce qu'elle a servi à décider.
+
+Mais elle ne contraint plus rien au point d'arrivée. Laisser la configuration porter une borne basse à 3,5 Å sans dire qu'elle est devenue inerte donnerait à croire qu'une contrainte géométrique pèse encore sur `m`, alors que le seul motif de la valeur retenue est le maximum d'AUC observé sur un plateau — et que ce plateau est la vraie limite du réglage.
+
+**La distinction à tenir : une contrainte satisfaite avec confort n'est plus une contrainte, et la présenter comme telle surestimerait la solidité du choix.** Ce qui borne `m` aujourd'hui n'est pas la géométrie, c'est l'absence de pouvoir discriminant de la mesure entre 5,75 et 7,25.
+
+### Ce que cela ne remet pas en cause
+
+Le relèvement de la borne reste consigné et daté ; il n'est pas rétracté. Si `m` devait être réglée de nouveau — après les étapes 3, 5 ou 6, ce qui serait un second réglage —, la borne basse de 3,5 Å s'appliquerait à ce nouveau plan, avec son motif intact : rien de ce qui est mesuré aujourd'hui ne rend `m` = 3 admissible.
+
+### Registre des évaluations, portée élargie le même jour
+
+`journal/evaluations.md` reçoit ses **deux premières lignes** : la préparation d'`aces` et celle de `casp3` à `m` = 6,5, avec motif « préparation, non passage d'évaluation ».
+
+Le registre garde désormais trace de **toute** exécution touchant une cible d'étalonnage, non des seuls passages producteurs de verdict. L'interprétation du 2026-09-28 tient — une préparation n'est pas un passage, l'étape 1 n'écrivant aucune AUC — mais elle n'en fait pas quelque chose qui puisse rester sans trace. Un registre qui ne garderait que les passages ne dirait rien de ce qui les a précédés, et le jour où un vrai passage y sera consigné, on verra qu'il s'inscrit dans une suite dont rien n'a été omis.
+
+Ces deux lignes ne consomment pas le passage unique que le gel prévoit par cible : elles ne produisent aucune métrique.

@@ -506,8 +506,11 @@ def principal() -> Conclusion:
         message=(
             f"{len(demandees)} cible(s) préparée(s)."
             + (f" {len(alertes)} alerte(s), aucune bloquante." if alertes else "")
-            + " m est provisoire : les boîtes sont à refaire une fois le balayage "
-              "fait sur esr1."
+            + (" m est provisoire : les boîtes sont à refaire une fois le balayage "
+               "fait sur esr1."
+               if configuration.parametres.marge_statut_provisoire else
+               f" m = {configuration.parametres.marge} Å, réglée "
+               f"({configuration.parametres.reglage_journal}).")
         ),
         favorable=True,
         details={"cibles": demandees, "alertes": alertes},

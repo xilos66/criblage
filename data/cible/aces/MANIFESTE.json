@@ -3,7 +3,7 @@
   "etape": "1 — préparation de la cible",
   "cible": "aces",
   "role": "etalonnage",
-  "horodatage_utc": "2026-09-27T19:30:47+00:00",
+  "horodatage_utc": "2026-09-29T15:40:19+00:00",
   "source": {
     "cible": "aces",
     "role": "etalonnage",
@@ -18,8 +18,8 @@
     },
     "n_corrections_declarees": 2,
     "note": "Seule cible portant des corrections. Le recepteur n'est plus exactement celui que DUD-E distribue, alors que la reference 0,8067 y a ete mesuree : voir limites_declarees du manifeste et §12.7.",
-    "mode": "telechargement",
-    "date_telechargement": "2026-09-27"
+    "mode": "hors_ligne",
+    "date_telechargement": null
   },
   "fichiers": {
     "recepteur_source.pdb": {
@@ -55,7 +55,7 @@
           {
             "residu": "CYS67",
             "atome": "HSG",
-            "distance_a_la_boite_angstroms": 6.084,
+            "distance_a_la_boite_angstroms": 3.584,
             "partenaire_du_pont": "CYS94",
             "distance_du_pont_angstroms": 2.07,
             "distance_soufre_hydrogene_angstroms": 1.008
@@ -63,7 +63,7 @@
           {
             "residu": "CYS94",
             "atome": "HSG",
-            "distance_a_la_boite_angstroms": 8.22,
+            "distance_a_la_boite_angstroms": 5.72,
             "partenaire_du_pont": "CYS67",
             "distance_du_pont_angstroms": 2.07,
             "distance_soufre_hydrogene_angstroms": 1.008
@@ -71,7 +71,7 @@
           {
             "residu": "CYS402",
             "atome": "HSG",
-            "distance_a_la_boite_angstroms": 9.531,
+            "distance_a_la_boite_angstroms": 7.031,
             "partenaire_du_pont": "CYS521",
             "distance_du_pont_angstroms": 2.293,
             "distance_soufre_hydrogene_angstroms": 1.008
@@ -79,13 +79,13 @@
           {
             "residu": "CYS521",
             "atome": "HSG",
-            "distance_a_la_boite_angstroms": 10.409,
+            "distance_a_la_boite_angstroms": 7.909,
             "partenaire_du_pont": "CYS402",
             "distance_du_pont_angstroms": 2.293,
             "distance_soufre_hydrogene_angstroms": 1.008
           }
         ],
-        "distance_minimale_a_la_boite_angstroms": 6.084,
+        "distance_minimale_a_la_boite_angstroms": 3.584,
         "motif": "CYS67-CYS94 (pont a 2,070 A) et CYS402-CYS521 (2,293 A) portent chacune un hydrogene de thiol HSG. Une cysteine engagee dans un pont disulfure n'a pas de thiol : ces hydrogenes sont une impossibilite chimique du fichier distribue, non un choix de protonation de DUD-E. Meeko percoit deux liaisons par pont et s'arrete.",
         "journal": "2026-09-27 — Exception nommee a la decision de protonation : hydrogenes de thiol sur cysteines pontees"
       },
@@ -111,67 +111,67 @@
             "residu": "ARG46",
             "atome": "HN22",
             "deplacement_angstroms": 4.258,
-            "distance_a_la_boite_angstroms": 16.567
+            "distance_a_la_boite_angstroms": 14.067
           },
           {
             "residu": "ARG46",
             "atome": "HN21",
             "deplacement_angstroms": 3.742,
-            "distance_a_la_boite_angstroms": 15.553
+            "distance_a_la_boite_angstroms": 13.053
           },
           {
             "residu": "ARG46",
             "atome": "NH2",
             "deplacement_angstroms": 3.662,
-            "distance_a_la_boite_angstroms": 15.937
+            "distance_a_la_boite_angstroms": 13.437
           },
           {
             "residu": "ARG46",
             "atome": "HN12",
             "deplacement_angstroms": 3.298,
-            "distance_a_la_boite_angstroms": 16.739
+            "distance_a_la_boite_angstroms": 14.239
           },
           {
             "residu": "ARG46",
             "atome": "CZ",
             "deplacement_angstroms": 2.79,
-            "distance_a_la_boite_angstroms": 15.614
+            "distance_a_la_boite_angstroms": 13.114
           },
           {
             "residu": "ARG46",
             "atome": "NH1",
             "deplacement_angstroms": 2.697,
-            "distance_a_la_boite_angstroms": 16.106
+            "distance_a_la_boite_angstroms": 13.606
           },
           {
             "residu": "ARG46",
             "atome": "HNE",
             "deplacement_angstroms": 2.119,
-            "distance_a_la_boite_angstroms": 14.417
+            "distance_a_la_boite_angstroms": 11.917
           },
           {
             "residu": "ARG46",
             "atome": "HN11",
             "deplacement_angstroms": 2.035,
-            "distance_a_la_boite_angstroms": 15.854
+            "distance_a_la_boite_angstroms": 13.354
           },
           {
             "residu": "ARG46",
             "atome": "NE",
             "deplacement_angstroms": 2.008,
-            "distance_a_la_boite_angstroms": 14.788
+            "distance_a_la_boite_angstroms": 12.288
           },
           {
             "residu": "ARG46",
             "atome": "CG",
             "deplacement_angstroms": 1.018,
-            "distance_a_la_boite_angstroms": 12.982
+            "distance_a_la_boite_angstroms": 10.482
           },
           {
             "residu": "ARG46",
             "atome": "CD",
             "deplacement_angstroms": 1.018,
-            "distance_a_la_boite_angstroms": 14.38
+            "distance_a_la_boite_angstroms": 11.88
           }
         ],
         "contact_minimal_apres_angstroms": 3.133,
@@ -180,7 +180,7 @@
           "voisin": "GLU163 OE2",
           "distance_angstroms": 3.133
         },
-        "distance_minimale_a_la_boite_angstroms": 12.982,
+        "distance_minimale_a_la_boite_angstroms": 10.482,
         "motif": "Les chaines laterales d'ARG46 et de GLU163 s'interpenetrent dans le fichier distribue : NE-OE1 a 1,953 A, la ou un pont salin mesure 2,7 a 3,0 A. Meeko y percoit une liaison covalente et l'appariement de template echoue. La conformation retenue est celle, parmi les 581 admissibles d'un balayage au pas de 30 degres, la plus proche de l'originale (ecart angulaire total 72 degres).",
         "journal": "2026-09-27 — Rectification : le blocage d'aces n'etait pas le clash ARG46/GLU163"
       }
@@ -236,12 +236,12 @@
     "arborescence": "data/cible/<cible>/ ; le site de liaison n'a pas de fichier propre, il est fondu dans MANIFESTE.json."
   },
   "parametres": {
-    "marge_boite_angstroms": 4.0,
-    "marge_statut": "provisoire_non_reglee",
-    "marge_reglage_journal": null,
+    "marge_boite_angstroms": 6.5,
+    "marge_statut": "reglee",
+    "marge_reglage_journal": "2026-09-29 — m = 6,5 A, fige. Le plateau, un episode, et un critere ecarte",
     "interpretation_passage_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
     "marge_balayage_prevu_angstroms": [
-      3.0,
+      3.5,
       8.0
     ],
     "atomes_ligand_pris_en_compte": "tous",
@@ -335,6 +335,7 @@
     "code_retour": 0,
     "entree": "recepteur_normalise.pdb",
     "sortie": "recepteur.pdbqt",
+    "sortie_est_un_dossier": false,
     "avertissements": null,
     "version_meeko": "0.8.0"
   },
@@ -384,13 +385,13 @@
         "z": 65.017
       },
       "dimensions": {
-        "x": 14.306,
-        "y": 16.324,
-        "z": 17.045
+        "x": 19.306,
+        "y": 21.324,
+        "z": 22.045
       },
       "origine_centre": "centroide_geometrique_du_ligand_cocristallise",
       "origine_dimensions": "etendue_du_ligand_plus_2m",
-      "marge_m_angstroms": 4.0,
+      "marge_m_angstroms": 6.5,
       "atomes_ligand_pris_en_compte": "tous",
       "n_atomes_ligand": 40,
       "etendue_ligand": {
@@ -399,23 +400,23 @@
         "z": 9.045
       },
       "marges_effectives_par_face": {
-        "x_bas": 4.378,
-        "x_haut": 3.622,
-        "y_bas": 2.805,
-        "y_haut": 5.195,
-        "z_bas": 4.753,
-        "z_haut": 3.246
+        "x_bas": 6.878,
+        "x_haut": 6.122,
+        "y_bas": 5.305,
+        "y_haut": 7.695,
+        "z_bas": 7.253,
+        "z_haut": 5.746
       },
-      "marge_effective_minimale": 2.805,
+      "marge_effective_minimale": 5.305,
       "centroide_confondu_avec_milieu_etendue": false,
-      "volume_angstroms_cubes": 3980.538,
+      "volume_angstroms_cubes": 9075.511,
       "vina": {
         "center_x": 4.143,
         "center_y": 68.029,
         "center_z": 65.017,
-        "size_x": 14.306,
-        "size_y": 16.324,
-        "size_z": 17.045
+        "size_x": 19.306,
+        "size_y": 21.324,
+        "size_z": 22.045
       },
       "commentaire_marges": "Le centre est le centroïde, les dimensions sont l'étendue + 2m : les deux décisions ne coïncident que pour un ligand symétrique. La marge réelle diffère donc d'une face à l'autre, leur somme valant 2m sur chaque axe."
     },
@@ -630,21 +631,21 @@
     "methode_rmsd": "obrms_symetrie_corrigee",
     "symetrie_corrigee": true,
     "motif_repli_rmsd": null,
-    "rmsd_pose_classee_1_angstroms": 0.481,
-    "rmsd_meilleure_pose_angstroms": 0.481,
+    "rmsd_pose_classee_1_angstroms": 0.459,
+    "rmsd_meilleure_pose_angstroms": 0.459,
     "rang_meilleure_pose": 1,
     "rmsd_par_pose_angstroms": [
-      0.481
+      0.459
     ],
     "rmsd_apparie_par_indice_angstroms": [
-      0.481
+      0.459
     ],
     "rmsd_symetrie_corrigee_angstroms": [
-      0.481
+      0.459
     ],
-    "score_vina_pose_classee_1": -12.386,
+    "score_vina_pose_classee_1": -12.413,
     "scores_vina_par_pose": [
-      -12.386
+      -12.413
     ],
     "seuil_alerte_angstroms": 2.0,
     "alerte": false,
@@ -658,9 +659,9 @@
       "--receptor",
       "/home/xilos/criblage/data/cible/aces/recepteur.pdbqt",
       "--ligand",
-      "/home/xilos/criblage/resultats/preparation_cible/20260927T193030Z-3bef2e4f/aces/ligand_cristallise.pdbqt",
+      "/home/xilos/criblage/resultats/preparation_cible/20260929T154004Z-3aa80467/aces/ligand_cristallise.pdbqt",
       "--out",
-      "/home/xilos/criblage/resultats/preparation_cible/20260927T193030Z-3bef2e4f/aces/autoamarrage_poses.pdbqt",
+      "/home/xilos/criblage/resultats/preparation_cible/20260929T154004Z-3aa80467/aces/autoamarrage_poses.pdbqt",
       "--center_x",
       "4.143",
       "--center_y",
@@ -668,11 +669,11 @@
       "--center_z",
       "65.017",
       "--size_x",
-      "14.306",
+      "19.306",
       "--size_y",
-      "16.324",
+      "21.324",
       "--size_z",
-      "17.045",
+      "22.045",
       "--exhaustiveness",
       "8",
       "--num_modes",
@@ -689,13 +690,13 @@
   },
   "discipline": {
     "role_cible": "etalonnage",
-    "marge_statut": "provisoire_non_reglee",
-    "preparation_anterieure_au_reglage_de_m": true,
+    "marge_statut": "reglee",
+    "preparation_anterieure_au_reglage_de_m": false,
     "a_trancher": false,
-    "interpretation_retenue": "« Passage » désigne une exécution produisant un verdict ; l'étape 1 n'en produit aucun. Une préparation de cible d'étalonnage antérieure au réglage de m est donc admise.",
+    "interpretation_retenue": "",
     "interpretation_consignee_au_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
     "question": "",
-    "consequence": "La boîte produite est à refaire une fois m réglé sur esr1."
+    "consequence": "—"
   },
   "alertes": [
     {
@@ -705,8 +706,8 @@
     },
     {
       "objet": "marge_asymetrique",
-      "mesure": 2.805,
-      "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 2.805 Å sur une face, pour m = 4.0 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
+      "mesure": 5.305,
+      "message": "Le centroïde ne coïncide pas avec le milieu de l'étendue : la marge effective descend à 5.305 Å sur une face, pour m = 6.5 Å. Conséquence attendue de la décision « centre = centroïde », consignée et non corrigée.",
       "bloquant": false
     }
   ],
@@ -716,12 +717,11 @@
     "Protonation de DUD-E conservée. Elle n'a pas été vérifiée pour le pH ni pour l'état des histidines ; elle est reprise parce que c'est celle sur laquelle la référence a été mesurée.",
     "La conservation du compte d'atomes établit que rien n'a été perdu ni inventé. Elle n'établit pas que le typage AutoDock soit correct : ce sont deux propriétés distinctes, et seule la première est contrôlée ici.",
     "Le contrôle d'auto-amarrage atteste que le montage retrouve la pose d'UN ligand, celui du cristal. Il ne dit rien du comportement du montage sur les molécules de la chimiothèque.",
-    "LE RÉCEPTEUR DE « aces » N'EST PLUS EXACTEMENT CELUI QUE DUD-E DISTRIBUE, alors que la référence opposable de cette cible y a été mesurée. Écart : 4 atome(s) retiré(s) et 11 déplacé(s), soit -4 hydrogène(s) et 0 atome lourd. Le §12.7 — l'incertitude de préparation, que le bootstrap ne couvre pas — s'en trouve AGGRAVÉ POUR CETTE CIBLE SEULE, et de façon non quantifiée : rien n'établit que la valeur de référence aurait été la même sur le fichier corrigé. Aucun atome corrigé n'est dans la boîte d'amarrage, ce qui borne l'effet sans l'annuler : les empreintes d'avant et d'après sont consignées pour qu'un tiers mesure l'écart lui-même.",
-    "m = 4.0 Å est une valeur provisoire, appuyée par aucune mesure. Le balayage prévu ([3.0, 8.0] Å) n'a pas eu lieu. Toute boîte produite ici est à refaire une fois m réglé."
+    "LE RÉCEPTEUR DE « aces » N'EST PLUS EXACTEMENT CELUI QUE DUD-E DISTRIBUE, alors que la référence opposable de cette cible y a été mesurée. Écart : 4 atome(s) retiré(s) et 11 déplacé(s), soit -4 hydrogène(s) et 0 atome lourd. Le §12.7 — l'incertitude de préparation, que le bootstrap ne couvre pas — s'en trouve AGGRAVÉ POUR CETTE CIBLE SEULE, et de façon non quantifiée : rien n'établit que la valeur de référence aurait été la même sur le fichier corrigé. Aucun atome corrigé n'est dans la boîte d'amarrage, ce qui borne l'effet sans l'annuler : les empreintes d'avant et d'après sont consignées pour qu'un tiers mesure l'écart lui-même."
   ],
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-27T19:30:46+00:00",
+    "horodatage_utc": "2026-09-29T15:40:18+00:00",
     "graine": {
       "valeur": 20260927,
       "motif_absence": null
@@ -734,7 +734,7 @@
       "configurations": [
         {
           "chemin": "config/preparation_cible.json",
-          "sha256": "3bef2e4fc75891ebaac09588e43ebf0a5632fd5d49e88b14cd4ca67f5a75b6ac"
+          "sha256": "3aa8046786aae9262fe30a3fe7e453eefa8c052fc84c66d53638ba6e3ffa3714"
         },
         {
           "chemin": "protocoles/07_validation.gel.json",
@@ -744,26 +744,34 @@
       "code": {
         "racine": "src/criblage",
         "motif": "*.py",
-        "n_fichiers": 17,
-        "agregat_sha256": "a3d10e0fb8cb7a4c9521c150017913844e0a8347bf7cef4ea965579ec75c1781",
+        "n_fichiers": 25,
+        "agregat_sha256": "f35c3fe9db6300390ff6a20366ac9cd795e3a3baf664dfe4514207f552200192",
         "par_fichier": {
           "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
           "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+          "amarrage/configuration.py": "91136a210ea0234dbb8a71730952853a599f3d98a49e26f5885437d02c7863dc",
+          "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
           "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
           "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
           "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
           "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
           "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
-          "cible/manifeste.py": "88deea33cebb121fdc5d093fff72c9ec9b40f26758b53f731d3bf12f72198c53",
-          "cible/pdbqt.py": "5aa851e4ca1a8b237e2a7dc45d6d4e2a28dc34fe5bc18a9e332af2e6a347a1c0",
+          "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
+          "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
           "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
           "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
           "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
           "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
           "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+          "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
+          "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
+          "ligands/echantillon.py": "c0085bb2d8569eefa16e6ada971a9bb2f7e83f6df0097171db285cccfb9deef9",
+          "ligands/manifeste.py": "8ea76046169ac7c144e3c61fc9e386c100ad26da4985d5ec935019cf4a3cafcc",
+          "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
           "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
           "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
-          "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f"
+          "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
+          "validation/metriques_reglage.py": "9607c4ac90ebdf7912c9c01457d3425b00465a366359782c97cd17e51a1dc267"
         }
       }
     },
@@ -785,10 +793,10 @@
       }
     },
     "git": {
-      "commit": "899c1a2de303c0621dff9be8f760d0b23df6e50e",
+      "commit": "792f904e732cb6f7198dc7aeba2782692a41958e",
       "branche": "main",
-      "arbre_propre": false,
-      "n_fichiers_modifies": 8,
+      "arbre_propre": true,
+      "n_fichiers_modifies": 0,
       "avertissement": null
     }
   }
