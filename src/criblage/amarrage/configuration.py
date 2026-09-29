@@ -75,6 +75,17 @@ class Balayage:
     jeu: str
     grille: tuple[float, ...]
     clause_raffinement: dict[str, Any]
+    raffinement: dict[str, Any] | None = None
+
+    @property
+    def valeurs_admises(self) -> tuple[float, ...]:
+        """Grille pré-déclarée, plus les valeurs dérivées d'un raffinement."""
+        sup = tuple(self.raffinement["valeurs_angstroms"]) if self.raffinement else ()
+        return tuple(sorted(set(self.grille) | set(sup)))
+
+    @property
+    def passe(self) -> int:
+        return int(self.raffinement["passe"]) if self.raffinement else 1
 
     def en_dict(self) -> dict[str, Any]:
         return {
@@ -82,6 +93,9 @@ class Balayage:
             "jeu": self.jeu,
             "grille_angstroms": list(self.grille),
             "clause_raffinement": self.clause_raffinement,
+            "raffinement_applique": self.raffinement,
+            "passe": self.passe,
+            "valeurs_admises": list(self.valeurs_admises),
         }
 
 
@@ -111,6 +125,61 @@ def _exhaustivite_du_controle_etape_1() -> int | None:
     except (OSError, json.JSONDecodeError, KeyError, TypeError):
         return None
     return valeur if isinstance(valeur, int) and not isinstance(valeur, bool) else None
+
+
+def _verifier_raffinement(bloc: Any, grille: tuple[float, ...],
+                          clause: dict[str, Any], ou: str) -> dict[str, Any]:
+    """Refuse un raffinement dont les valeurs ne sont pas celles que la clause dicte.
+
+    C'est le contrôle qui empêche « raffinement » de devenir le nom d'un ajout
+    arbitraire de points. Les milieux adjacents à l'optimum de la passe
+    précédente sont entièrement déterminés par la grille et par cet optimum : le
+    code les recalcule et compare.
+    """
+    if not isinstance(bloc, dict):
+        raise ErreurConfiguration(f"{ou}/balayage : « raffinement_applique » non-objet")
+    optimum = bloc.get("optimum_de_la_passe_1_angstroms")
+    valeurs = bloc.get("valeurs_angstroms")
+    passe = bloc.get("passe")
+    if optimum not in grille:
+        raise ErreurConfiguration(
+            f"{ou}/balayage/raffinement_applique : optimum déclaré {optimum!r} "
+            f"absent de la grille {list(grille)}"
+        )
+    if not isinstance(passe, int) or passe < 2:
+        raise ErreurConfiguration(
+            f"{ou}/balayage/raffinement_applique : « passe » doit être un entier ≥ 2"
+        )
+    maximum = clause.get("n_passes_max")
+    if isinstance(maximum, int) and passe > maximum:
+        raise ErreurConfiguration(
+            f"{ou}/balayage/raffinement_applique : passe {passe} au-delà des "
+            f"{maximum} passes prévues par la clause",
+            remede="dépasser le nombre de passes déclaré est un élargissement du "
+                   "plan, non un raffinement ; il se justifie au journal",
+        )
+
+    rang = grille.index(optimum)
+    if rang == 0 or rang == len(grille) - 1:
+        raise ErreurConfiguration(
+            f"{ou}/balayage/raffinement_applique : l'optimum {optimum} est sur une "
+            "borne, la clause n'y prévoit aucun raffinement",
+            remede="la borne est retenue et l'optimum déclaré possiblement hors "
+                   "plage ; il n'y a pas de milieu à balayer",
+        )
+    attendues = sorted({round((grille[rang - 1] + optimum) / 2, 3),
+                        round((optimum + grille[rang + 1]) / 2, 3)})
+    if sorted(float(v) for v in (valeurs or [])) != attendues:
+        raise ErreurConfiguration(
+            f"{ou}/balayage/raffinement_applique : valeurs {valeurs} déclarées, "
+            f"{attendues} dictées par la clause",
+            remede=(
+                "les milieux adjacents à l'optimum sont entièrement déterminés par "
+                "la grille et par cet optimum. Déclarer d'autres valeurs serait "
+                "ajouter des points au plan sous le nom de raffinement."
+            ),
+        )
+    return dict(bloc)
 
 
 def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
@@ -206,6 +275,10 @@ def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
                        "cas laissé ouvert se tranchera au vu des résultats",
             )
 
+    raffinement = balayage.get("raffinement_applique")
+    if raffinement is not None:
+        raffinement = _verifier_raffinement(raffinement, valeurs, clause, chemin.name)
+
     return Configuration(
         parametres=Parametres(
             exhaustivite=exhaustivite,
@@ -222,6 +295,7 @@ def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
             jeu=str(balayage.get("jeu") or ""),
             grille=valeurs,
             clause_raffinement=clause,
+            raffinement=raffinement,
         ),
         decisions=decisions,
         chemin=chemin,

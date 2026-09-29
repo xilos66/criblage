@@ -1082,3 +1082,73 @@ Il avait été proposé de retenir le plus petit `m` dont le RMSD d'auto-amarrag
 Elles sont acceptables parce qu'elles jouent toutes **avant** l'étalonnage, sur la seule cible de développement, et qu'elles ne peuvent pas fabriquer une réussite : un `m` mal réglé dégrade l'AUC des trois cibles, il ne l'améliore pas sélectivement sur celles qui sont jugées.
 
 Ce qui ne serait pas acceptable serait de les invoquer **après** un échec d'étalonnage pour justifier un nouveau réglage de `m`. C'est la raison pour laquelle elles sont écrites maintenant, avec leur conséquence : tout réglage ultérieur est un second réglage, et `post_hoc = true` au sens du gel.
+
+---
+
+## 2026-09-29 — Balayage de `m`, passe 1 : trois corrections et un budget supplanté
+
+### Défaut du §5, réparé avant le raffinement
+
+**Trois molécules disparaissaient silencieusement du calcul d'AUC.** Les molécules dont ETKDG n'a pas engendré de conformère n'ont pas de PDBQT, n'entrent donc jamais dans l'amarrage, et n'apparaissaient pas dans la métrique — alors que le gel pose `exclusion_echecs_interdite` et leur destine le rang le plus mauvais. L'étape 2 les consignait bien ; le maillon entre elle et la métrique les perdait.
+
+Sur ce balayage, 1 532 parentes tirées, 1 529 au calcul.
+
+**Correction** : `metriques_reglage` reçoit les échecs de l'étape 2 et les fait entrer au score le plus mauvais, et un **contrôle de conservation des observations** refuse en code CONFORMITE tout écart entre le nombre de parentes calculées et le nombre attendu. C'est ce contrôle qui manquait, et son absence est du mauvais côté du sens d'erreur : une exclusion ne se voit pas.
+
+Effet sur les quatre AUC déjà obtenues, recalculées sur 1 532 parentes :
+
+| `m` | AUC sur 1 529 | AUC sur 1 532 | écart |
+|---|---|---|---|
+| 3,5 | 0,788541 | 0,786852 | −0,00169 |
+| 5,0 | 0,792378 | 0,790672 | −0,00171 |
+| **6,5** | **0,800092** | **0,798352** | −0,00174 |
+| 8,0 | 0,785796 | 0,784118 | −0,00168 |
+
+**Le classement est inchangé : 6,5 > 5,0 > 3,5 > 8,0.** L'écart est quasi uniforme, les trois mêmes molécules manquant aux quatre valeurs. Le défaut n'a donc pas faussé le réglage — mais il aurait faussé un verdict.
+
+### Forme de la courbe : l'écart tient, à condition d'apparier
+
+Étendue meilleure–pire : **0,0143**. L'erreur type marginale d'une AUC (Hanley-McNeil, 382 actifs, 1 147 leurres) vaut 0,0145 : l'étendue ne fait donc **qu'une erreur type**, et lue ainsi le maximum serait du bruit.
+
+C'est la mauvaise comparaison. Les quatre AUC portent sur **les mêmes parentes** ; ce qui compte est l'erreur de la **différence appariée**. Bootstrap apparié, 2 000 réplicats, mêmes parentes rééchantillonnées :
+
+| différence | observée | IC 95 % |
+|---|---|---|
+| 6,5 − 8,0 | +0,0143 | [+0,0061, +0,0231] |
+| 6,5 − 3,5 | +0,0116 | [+0,0011, +0,0235] |
+| 6,5 − 5,0 | +0,0077 | [+0,0005, +0,0153] |
+
+Les trois intervalles excluent zéro. `m` = 6,5 domine de façon distinguable du bruit d'échantillonnage, d'un écart petit mais réel. **Ce bootstrap est un diagnostic d'ordonnancement, non l'IC du gel** : il ne porte ni sur le jeu complet ni sur la métrique du verdict.
+
+### Le budget du 2026-09-26 est supplanté, non contredit
+
+Coût mesuré sur 1 530 molécules par valeur de `m` :
+
+| `m` | cœur-s/molécule | cœur-h/molécule |
+|---|---|---|
+| 3,5 | 121,68 | 0,03380 |
+| 5,0 | 119,38 | 0,03316 |
+| 6,5 | 102,55 | 0,02849 |
+| 8,0 | 92,28 | 0,02563 |
+
+Total 185,3 cœur-h pour ≈ 13,4 h de mur sur 14 travailleurs, soit **98,7 % d'efficacité parallèle** — cohérent avec les 97,1 % mesurés le 2026-09-26.
+
+Le chiffre de 0,0250 cœur-h/molécule du journal est confirmé dans son ordre de grandeur, et légèrement optimiste : la moyenne sur les quatre valeurs est de **0,0303**.
+
+**En revanche le coût DÉCROÎT quand `m` croît**, de 121,7 à 92,3 cœur-s/molécule, là où la mesure du 2026-09-26 donnait +14 % de `m`=3 à `m`=8. **Cette mesure-là n'est pas contredite, elle est supplantée** : elle portait sur 16 molécules, celle-ci sur 1 530, et seize tirages n'avaient pas la puissance de trancher un signe sur une distribution dont l'écart-type est du même ordre que la moyenne.
+
+**Explication plausible et non vérifiée** : une boîte étroite fait rejeter davantage de mouvements de Monte-Carlo contre ses parois, et l'optimiseur local y travaille plus longtemps contre les bornes. Elle est donnée pour plausible ; rien ici ne l'établit.
+
+### Ce que l'essai de vingt molécules a coûté en clarté
+
+L'essai préalable donnait **0,01522 cœur-h/molécule, faux d'un facteur deux**, et faux **dans le sens agréable** — il annonçait 6,9 h là où le balayage a pris 13,4 h.
+
+Deux fautes distinctes, et la seconde est la vraie leçon.
+
+La première est la taille : vingt tirages sur une distribution dont la médiane vaut 33,8 s et le maximum 212 s ne mesurent rien de stable.
+
+La seconde est le **biais de sélection, que je n'avais pas vu en concevant l'essai** : `--limite` retient les N premiers par ordre de nom, et les identifiants d'actifs de DUD-E étant numériques quand ceux des leurres commencent par `C`, l'essai a amarré **vingt actifs et aucun leurre**. Les descripteurs ne le révélaient pas — 5,50 liaisons rotables contre 5,52 sur le jeu entier — ce qui rend le piège d'autant plus facile à tomber dedans.
+
+**Un essai de coût tire au hasard à graine consignée ; il ne tranche pas une liste triée.** Trancher une liste triée sur un identifiant, c'est stratifier sur tout ce que l'identifiant encode — ici la classe.
+
+Ce qui aggrave le cas : le chiffre était agréable, et je ne l'ai pas retenu comme budget. Le bon réflexe a été pris pour la mauvaise raison — j'ai invoqué la taille de l'échantillon, pas le biais, que je n'avais pas encore vu.

@@ -1,0 +1,81 @@
+{
+  "schema": "criblage/provenance/1",
+  "horodatage_utc": "2026-09-28T19:04:13+00:00",
+  "graine": {
+    "valeur": 20260929,
+    "motif_absence": null
+  },
+  "empreintes": {
+    "script": {
+      "chemin": "scripts/04_amarrer.py",
+      "sha256": "88553f0468c2c37c179c4fa23f2a7a012cb2eca51af3c93a860af9c3219759a9"
+    },
+    "configurations": [
+      {
+        "chemin": "config/amarrage.json",
+        "sha256": "8da6b1c5bef7a9398d6fa8cb09c714d794d70f7890efd612eceb8a2f4d282a4d"
+      },
+      {
+        "chemin": "protocoles/07_validation.gel.json",
+        "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+      }
+    ],
+    "code": {
+      "racine": "src/criblage",
+      "motif": "*.py",
+      "n_fichiers": 25,
+      "agregat_sha256": "651d844b089cc7e08f61b136d95aba13f7bfc81fec3386357c888246de0706a8",
+      "par_fichier": {
+        "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+        "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+        "amarrage/configuration.py": "1df31c0e7bacee9096f0c74c31823d9a775fffc1b58bb53d4ef02fb5db312626",
+        "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
+        "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+        "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+        "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+        "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
+        "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
+        "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
+        "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
+        "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
+        "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+        "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+        "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+        "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+        "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
+        "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
+        "ligands/echantillon.py": "c0085bb2d8569eefa16e6ada971a9bb2f7e83f6df0097171db285cccfb9deef9",
+        "ligands/manifeste.py": "8ea76046169ac7c144e3c61fc9e386c100ad26da4985d5ec935019cf4a3cafcc",
+        "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
+        "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+        "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+        "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
+        "validation/metriques_reglage.py": "d5447188147e52122d54702565f0031b0d14d4f6e306bab9dc6373362793a009"
+      }
+    }
+  },
+  "versions": {
+    "python": "3.11.16",
+    "implementation": "CPython",
+    "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "bibliotheques": {
+      "rdkit": "2026.03.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.0.6",
+      "sklearn": "1.9.1",
+      "openbabel": "3.2.1"
+    },
+    "executables": {
+      "vina": "AutoDock Vina f458505-mod",
+      "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+    }
+  },
+  "git": {
+    "commit": "07feb9880593cfcca5bc7745281e4234a78581ee",
+    "branche": "main",
+    "arbre_propre": false,
+    "n_fichiers_modifies": 3,
+    "avertissement": null
+  }
+}

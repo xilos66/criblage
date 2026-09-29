@@ -35,7 +35,9 @@ SCORE_ECHEC = float("-inf")
 CLASSES = ("actif", "leurre")
 
 
-def agreger_par_parente(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
+def agreger_par_parente(resultats: Iterable[dict[str, Any]],
+                        echecs_amont: Iterable[dict[str, Any]] = ()
+                        ) -> dict[str, Any]:
     """Réduit les états d'une même parente à son meilleur score de classement.
 
     « Meilleur » signifie plus grand score de classement, c'est-à-dire affinité
@@ -45,6 +47,23 @@ def agreger_par_parente(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
     """
     par_identifiant: dict[str, dict[str, Any]] = {}
     n_etats = 0
+
+    # Les échecs AMONT — molécules dont l'étape 2 n'a pas engendré de conformère —
+    # n'ont pas de résultat d'amarrage : elles n'en ont jamais eu l'occasion. Les
+    # omettre les EXCLURAIT, ce que le §5 interdit ; elles entrent donc ici au
+    # score le plus mauvais, ce qui leur vaut le rang le plus mauvais. Une molécule
+    # dont un état a échoué en amont mais dont un autre a été amarré conserve son
+    # meilleur score : le maximum absorbe l'échec sans le masquer, et le compte
+    # d'états en échec le consigne.
+    for echec in echecs_amont:
+        n_etats += 1
+        entree = par_identifiant.setdefault(echec["identifiant"], {
+            "identifiant": echec["identifiant"], "classe": echec["classe"],
+            "score": SCORE_ECHEC, "n_etats": 0, "n_etats_en_echec": 0,
+            "echec_amont": True,
+        })
+        entree["n_etats"] += 1
+        entree["n_etats_en_echec"] += 1
 
     for resultat in resultats:
         n_etats += 1
@@ -79,6 +98,8 @@ def agreger_par_parente(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "n_parentes": len(parentes),
         "n_parentes_sans_aucun_etat_amarre": sum(
             1 for p in parentes if p["score"] == SCORE_ECHEC),
+        "n_parentes_en_echec_amont": sum(
+            1 for p in parentes if p.get("echec_amont")),
         "unite": "identifiant_dude",
         "regle": "meilleur score de classement des états, soit la meilleure affinité",
         "renvoi": "interprétation du 2026-09-28, journal/decisions.md",
@@ -114,7 +135,9 @@ def auc_mann_whitney(scores_actifs: Sequence[float],
     return u / (na * nl)
 
 
-def auc_du_balayage(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
+def auc_du_balayage(resultats: Iterable[dict[str, Any]],
+                    echecs_amont: Iterable[dict[str, Any]] = (),
+                    n_parentes_attendu: int | None = None) -> dict[str, Any]:
     """AUC ponctuelle d'un passage d'amarrage, pour ordonner des paramètres.
 
     Vérifie la convention de signe à l'exécution : si les actifs avaient en
@@ -123,7 +146,26 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
     bloque pas — une AUC sous 0,5 est un résultat possible — mais il signale
     l'incohérence, qui serait autrement indécelable.
     """
-    agrege = agreger_par_parente(resultats)
+    echecs_amont = list(echecs_amont)
+    agrege = agreger_par_parente(resultats, echecs_amont)
+
+    # Contrôle de conservation des observations. C'est lui qui manquait : trois
+    # molécules sans conformère avaient disparu du calcul sans que rien ne le
+    # signale, alors que le §5 leur destine le rang le plus mauvais.
+    if n_parentes_attendu is not None and agrege["n_parentes"] != n_parentes_attendu:
+        raise ErreurConformite(
+            f"observations non conservées : {agrege['n_parentes']} parente(s) au "
+            f"calcul, {n_parentes_attendu} attendue(s)",
+            remede=(
+                "une observation a disparu entre le jeu préparé et la métrique. "
+                "Le §5 interdit d'exclure un échec : il compte aux effectifs et "
+                "reçoit le rang le plus mauvais. Vérifier que les échecs de "
+                "l'étape 2 sont bien transmis."
+            ),
+            details={"obtenu": agrege["n_parentes"],
+                     "attendu": n_parentes_attendu,
+                     "n_echecs_amont_transmis": len(echecs_amont)},
+        )
     parentes = agrege["parentes"]
     actifs = [p["score"] for p in parentes if p["classe"] == "actif"]
     leurres = [p["score"] for p in parentes if p["classe"] == "leurre"]
@@ -157,6 +199,8 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "n_parentes": agrege["n_parentes"],
         "n_actifs_sans_amarrage": sum(1 for s in actifs if s == SCORE_ECHEC),
         "n_leurres_sans_amarrage": sum(1 for s in leurres if s == SCORE_ECHEC),
+        "n_echecs_amont_transmis": len(echecs_amont),
+        "conservation_verifiee": n_parentes_attendu is not None,
         "score_classement_moyen": {
             "actifs": round(moyenne_a, 4) if moyenne_a is not None else None,
             "leurres": round(moyenne_l, 4) if moyenne_l is not None else None,

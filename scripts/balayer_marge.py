@@ -154,6 +154,33 @@ def amarrer(cible: str, jeu: str, manifeste_boite: Path, travail: Path) -> None:
         )
 
 
+def echecs_amont(cible: str, jeu: str) -> tuple[list[dict[str, Any]], int]:
+    """Échecs de l'étape 2 et nombre de parentes attendu au calcul.
+
+    Une molécule dont l'étape 2 n'a pas engendré de conformère n'a pas de PDBQT :
+    elle n'entre jamais dans l'amarrage. L'omettre du calcul l'EXCLURAIT, ce que
+    le §5 interdit — elle doit compter aux effectifs au rang le plus mauvais.
+    C'est le maillon qui manquait au premier balayage.
+    """
+    chemin = LIGANDS / cible / jeu / "MANIFESTE.json"
+    if not chemin.is_file():
+        raise DonneeIntrouvable(
+            f"manifeste de l'étape 2 absent : {chemin.relative_to(RACINE)}",
+            remede="sans lui, les échecs d'engendrement ne sont pas connus et "
+                   "seraient exclus du calcul en silence",
+        )
+    contenu = json.loads(chemin.read_text(encoding="utf-8"))
+    echecs = [{"identifiant": e["identifiant"], "classe": e["classe"]}
+              for e in contenu.get("echecs", [])]
+    attendu = contenu.get("sous_echantillon", {}).get("n_total")
+    if not isinstance(attendu, int):
+        raise ErreurConformite(
+            f"{chemin.name} : nombre de parentes du sous-échantillon illisible",
+            remede="sans lui, la conservation des observations n'est pas vérifiable",
+        )
+    return echecs, attendu
+
+
 def lire_scores(travail: Path) -> list[dict[str, Any]]:
     resultats = sorted((travail / "resultats").glob("*.json"))
     if not resultats:
@@ -162,9 +189,37 @@ def lire_scores(travail: Path) -> list[dict[str, Any]]:
 
 
 def appliquer_clause(grille: tuple[float, ...], aucs: dict[float, float],
-                     clause: dict[str, Any]) -> dict[str, Any]:
+                     clause: dict[str, Any], passe: int = 1) -> dict[str, Any]:
     """Applique la clause pré-déclarée. Ne choisit pas `m`, dit ce qui reste à faire."""
     optimum = max(aucs, key=lambda m: aucs[m])
+    maximum = clause.get("n_passes_max")
+    if isinstance(maximum, int) and passe >= maximum:
+        return {
+            "optimum_angstroms": optimum,
+            "auc_optimum": aucs[optimum],
+            "passe": passe,
+            "suite": "aucun_raffinement",
+            "clause_appliquee": (
+                f"{maximum} passe(s) prévue(s) par la clause, {passe} effectuée(s) : "
+                "le plan pré-déclaré est épuisé."
+            ),
+            "limite_declaree": (
+                "Aucun raffinement supplémentaire, quelle que soit la position de "
+                "l'optimum. En ajouter serait élargir un plan pré-déclaré après "
+                "avoir vu les résultats — ce que la déclaration préalable interdit."
+            ),
+        }
+    if optimum not in grille:
+        return {
+            "optimum_angstroms": optimum,
+            "auc_optimum": aucs[optimum],
+            "passe": passe,
+            "suite": "optimum_hors_grille_initiale",
+            "clause_appliquee": (
+                "L'optimum tombe sur une valeur de raffinement, non sur la grille "
+                "initiale. La clause ne prévoit pas de raffiner un raffinement."
+            ),
+        }
     rang = grille.index(optimum)
     sur_borne_basse = rang == 0
     sur_borne_haute = rang == len(grille) - 1
@@ -192,6 +247,7 @@ def appliquer_clause(grille: tuple[float, ...], aucs: dict[float, float],
     return {
         "optimum_angstroms": optimum,
         "auc_optimum": aucs[optimum],
+        "passe": passe,
         "position": "interieur",
         "suite": "raffinement_declare",
         "clause_appliquee": clause["si_optimum_interieur"],
@@ -227,17 +283,22 @@ def principal() -> Conclusion:
     parametres_cible = charger_cible(gel).parametres
     cible, jeu = balayage.cible, balayage.jeu
 
-    demandees = tuple(arguments.valeurs) if arguments.valeurs else balayage.grille
-    hors_grille = [m for m in demandees if m not in balayage.grille]
+    admises = balayage.valeurs_admises
+    demandees = tuple(arguments.valeurs) if arguments.valeurs else admises
+    hors_grille = [m for m in demandees if m not in admises]
     if hors_grille:
         raise ErreurConformite(
             f"valeur(s) hors de la grille pré-déclarée : {hors_grille}",
             remede=(
-                f"grille déclarée : {list(balayage.grille)}. Balayer une valeur non "
+                f"valeurs admises : {list(admises)}. Balayer une valeur non "
                 "déclarée serait étendre le plan après coup ; une extension se "
                 "justifie au journal et se déclare en configuration."
             ),
         )
+
+    echecs, n_attendu = echecs_amont(cible, jeu)
+    print(f"échecs d'engendrement transmis par l'étape 2 : {len(echecs)} ; "
+          f"{n_attendu} parentes attendues au calcul")
 
     aucs: dict[float, float] = {}
     par_valeur: dict[str, Any] = {}
@@ -247,7 +308,8 @@ def principal() -> Conclusion:
         dossier = BALAYAGE / cible / jeu / etiquette
         manifeste_boite = preparer_boite(cible, marge, parametres_cible, dossier)
         amarrer(cible, jeu, manifeste_boite, dossier / "amarrage")
-        mesure = auc_du_balayage(lire_scores(dossier / "amarrage"))
+        mesure = auc_du_balayage(lire_scores(dossier / "amarrage"), echecs,
+                                 n_attendu)
         # Écrite à côté des données, non seulement en console et au rapport de
         # passage : le contrôle de concordance de signe doit rester lisible sur
         # le résultat lui-même, y compris des mois plus tard.
@@ -272,14 +334,15 @@ def principal() -> Conclusion:
         if mesure["incoherence_de_signe"]:
             print(f"  RÉSERVE : {mesure['incoherence_de_signe']}")
 
-    complet = set(demandees) == set(balayage.grille)
-    clause = (appliquer_clause(balayage.grille, aucs, balayage.clause_raffinement)
+    complet = set(demandees) == set(admises)
+    clause = (appliquer_clause(balayage.grille, aucs, balayage.clause_raffinement,
+                              balayage.passe)
               if complet else {
                   "suite": "grille_incomplete",
                   "message": (
-                      "La clause de raffinement n'est pas appliquée : la grille "
-                      "pré-déclarée n'a pas été balayée en entier. "
-                      f"Manque {sorted(set(balayage.grille) - set(demandees))}."
+                      "La clause de raffinement n'est pas appliquée : les "
+                      "valeurs admises n'ont pas toutes été balayées. "
+                      f"Manque {sorted(set(admises) - set(demandees))}."
                   ),
               })
 
@@ -296,6 +359,11 @@ def principal() -> Conclusion:
         "critere": "AUC du score Vina brut, agrégée par identifiant DUD-E au "
                    "meilleur score (interprétation du 2026-09-28)",
         "grille_pre_declaree": list(balayage.grille),
+        "raffinement_applique": balayage.raffinement,
+        "passe": balayage.passe,
+        "valeurs_admises": list(admises),
+        "echecs_amont_transmis": echecs,
+        "n_parentes_attendu": n_attendu,
         "valeurs_balayees": list(demandees),
         "grille_complete": complet,
         "auc_par_marge": {f"{m:g}": aucs[m] for m in sorted(aucs)},
@@ -309,6 +377,9 @@ def principal() -> Conclusion:
             "n'établit que l'ordre des valeurs de m soit le même.",
             "Tout réglage de m postérieur aux étapes 3, 5 ou 6 est un SECOND "
             "réglage, avec post_hoc = true au sens du gel.",
+            "Les molécules sans conformère comptent aux effectifs au rang le plus "
+            "mauvais, elles ne sont pas exclues (§5). La conservation des "
+            "observations est vérifiée à chaque calcul.",
         ],
         "code_retour": 0,
     }

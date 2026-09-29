@@ -1,0 +1,154 @@
+{
+  "objet": "balayage de m — réglage de paramètre, non un verdict",
+  "cible": "esr1",
+  "jeu": "sous_echantillon_3_1",
+  "critere": "AUC du score Vina brut, agrégée par identifiant DUD-E au meilleur score (interprétation du 2026-09-28)",
+  "grille_pre_declaree": [
+    3.5,
+    5.0,
+    6.5,
+    8.0
+  ],
+  "valeurs_balayees": [
+    3.5,
+    5.0,
+    6.5,
+    8.0
+  ],
+  "grille_complete": true,
+  "auc_par_marge": {
+    "3.5": 0.788541,
+    "5": 0.792378,
+    "6.5": 0.800092,
+    "8": 0.785796
+  },
+  "par_valeur": {
+    "m_3.5": {
+      "marge_angstroms": 3.5,
+      "manifeste_boite": "data/balayage_marge/esr1/sous_echantillon_3_1/m_3.5/MANIFESTE.json",
+      "auc_reglage": {
+        "auc": 0.788541,
+        "n_actifs": 382,
+        "n_leurres": 1147,
+        "n_etats": 1530,
+        "n_parentes": 1529,
+        "n_actifs_sans_amarrage": 0,
+        "n_leurres_sans_amarrage": 0,
+        "score_classement_moyen": {
+          "actifs": 9.3735,
+          "leurres": 8.0317
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1530,
+          "n_parentes": 1529,
+          "n_parentes_sans_aucun_etat_amarre": 0,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      }
+    },
+    "m_5": {
+      "marge_angstroms": 5.0,
+      "manifeste_boite": "data/balayage_marge/esr1/sous_echantillon_3_1/m_5/MANIFESTE.json",
+      "auc_reglage": {
+        "auc": 0.792378,
+        "n_actifs": 382,
+        "n_leurres": 1147,
+        "n_etats": 1530,
+        "n_parentes": 1529,
+        "n_actifs_sans_amarrage": 0,
+        "n_leurres_sans_amarrage": 0,
+        "score_classement_moyen": {
+          "actifs": 9.4315,
+          "leurres": 8.1063
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1530,
+          "n_parentes": 1529,
+          "n_parentes_sans_aucun_etat_amarre": 0,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      }
+    },
+    "m_6.5": {
+      "marge_angstroms": 6.5,
+      "manifeste_boite": "data/balayage_marge/esr1/sous_echantillon_3_1/m_6.5/MANIFESTE.json",
+      "auc_reglage": {
+        "auc": 0.800092,
+        "n_actifs": 382,
+        "n_leurres": 1147,
+        "n_etats": 1530,
+        "n_parentes": 1529,
+        "n_actifs_sans_amarrage": 0,
+        "n_leurres_sans_amarrage": 0,
+        "score_classement_moyen": {
+          "actifs": 9.446,
+          "leurres": 8.0981
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1530,
+          "n_parentes": 1529,
+          "n_parentes_sans_aucun_etat_amarre": 0,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      }
+    },
+    "m_8": {
+      "marge_angstroms": 8.0,
+      "manifeste_boite": "data/balayage_marge/esr1/sous_echantillon_3_1/m_8/MANIFESTE.json",
+      "auc_reglage": {
+        "auc": 0.785796,
+        "n_actifs": 382,
+        "n_leurres": 1147,
+        "n_etats": 1530,
+        "n_parentes": 1529,
+        "n_actifs_sans_amarrage": 0,
+        "n_leurres_sans_amarrage": 0,
+        "score_classement_moyen": {
+          "actifs": 9.3828,
+          "leurres": 8.0966
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1530,
+          "n_parentes": 1529,
+          "n_parentes_sans_aucun_etat_amarre": 0,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      }
+    }
+  },
+  "clause_de_raffinement": {
+    "optimum_angstroms": 6.5,
+    "auc_optimum": 0.800092,
+    "position": "interieur",
+    "suite": "raffinement_declare",
+    "clause_appliquee": "Une seule passe supplementaire, aux deux milieux adjacents a l'optimum. Pre-declaree pour qu'elle ne soit pas improvisee au vu des quatre premieres valeurs.",
+    "milieux_a_balayer_angstroms": [
+      5.75,
+      7.25
+    ],
+    "rappel": "Une seule passe supplémentaire, aux deux milieux adjacents. La clause a été déclarée le 2026-09-28, avant tout amarrage."
+  },
+  "limites_du_reglage": [
+    "m est réglé sur le score Vina brut, non sur le consensus des étapes 5 et 6 qui n'existent pas. Rien ne garantit que l'optimum se conserve.",
+    "Le jeu amarré n'est pas filtré : l'étape 3 n'existe pas.",
+    "Le sous-échantillon est à 3:1 quand le verdict sera à 54:1 ; rien n'établit que l'ordre des valeurs de m soit le même.",
+    "Tout réglage de m postérieur aux étapes 3, 5 ou 6 est un SECOND réglage, avec post_hoc = true au sens du gel."
+  ],
+  "code_retour": 0
+}
