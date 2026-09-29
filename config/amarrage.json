@@ -56,5 +56,34 @@
         7.25
       ]
     }
+  },
+  "reproductibilite_amarrage": {
+    "_objet": "Diagnostic du §8 : cinq reexecutions de l'etape 4 sur le sous-echantillon 3:1 d'esr1, a m reglee, pour mesurer la variabilite stochastique du chercheur de Vina. Portee fixee par l'interpretation du 2026-09-26 (journal) : le §8 prescrivant un reglage, il s'exerce sur la cible de developpement seule.",
+    "cible": "esr1",
+    "jeu": "sous_echantillon_3_1",
+    "graines": [
+      20260929,
+      20260930,
+      20260931,
+      20260932,
+      20260933
+    ],
+    "_graines": "DECLAREES AVANT LANCEMENT, comme la grille de balayage, et non tirees en cours de route. Regle de construction, pour qu'on voie qu'aucune n'a ete choisie : la graine de production 20260929, puis quatre increments de 1. Une graine choisie apres avoir vu un resultat serait un tirage parmi des tirages. La premiere est celle du balayage, ce qui donne au passage un controle de determinisme : meme graine, meme nombre de fils, memes scores attendus.",
+    "n_reexecutions_attendu": 5,
+    "_n_reexecutions_attendu": "Doit egaler reproductibilite_amarrage.n_reexecutions du gel, qui fait foi. Le chargeur confronte les deux et refuse un ecart.",
+    "bootstrap": {
+      "_objet": "Second terme du critere du §8 : la demi-largeur de l'IC bootstrap sur LE MEME sous-echantillon, de sorte que les deux grandeurs comparees portent sur la meme population.",
+      "n_replicats": 10000,
+      "niveau_ic": 0.95,
+      "methode": "percentile",
+      "stratification": [
+        "actifs",
+        "leurres"
+      ],
+      "graine": 20261004,
+      "_graine": "Distincte des cinq graines d'amarrage : ce tirage-ci porte sur l'echantillonnage du jeu, non sur le chercheur de Vina.",
+      "_conformite_au_gel": "Parametres repris de incertitude du gel — 10 000 replicats, IC 95 %, percentile, stratification actifs/leurres, effectifs conserves. Le chargeur les confronte au gel et refuse un ecart. CE N'EST PAS POUR AUTANT L'IC DU VERDICT : l'etape 7 exige en outre le controle BCa, les quatre lignes de base, les metriques secondaires et la regle de decision, dont rien n'est ici."
+    },
+    "regle_du_gel": "si ecart_type > demi_largeur_ic_bootstrap, l'exhaustivite de Vina est insuffisante et doit etre relevee"
   }
 }

@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -137,6 +138,12 @@ def analyser_arguments() -> argparse.Namespace:
     analyseur.add_argument("--boite", default=None, metavar="MANIFESTE",
                            help="manifeste portant site.boite ; par défaut celui de "
                                 "l'étape 1 pour cette cible")
+    analyseur.add_argument("--graine", type=int, default=None, metavar="G",
+                           help="graine d'amarrage, CHOISIE parmi celles déclarées "
+                                "en configuration — la graine de production ou une "
+                                "des cinq du §8. Toute autre valeur est refusée : "
+                                "la ligne de commande choisit parmi des valeurs "
+                                "déclarées, elle n'en invente aucune.")
     analyseur.add_argument("--limite", type=int, default=None, metavar="N",
                            help="n'amarre que les N premiers ligands, par ordre de "
                                 "nom. Porte sur CE QUI est amarré, non sur la "
@@ -153,6 +160,18 @@ def principal() -> Conclusion:
     verifier_accord_avec_le_gel(gel)
     arguments = analyser_arguments()
     configuration = charger(gel)
+    parametres = configuration.parametres
+    if arguments.graine is not None and arguments.graine != parametres.graine:
+        if arguments.graine not in configuration.graines_admises:
+            raise ErreurConfiguration(
+                f"graine {arguments.graine} non déclarée",
+                remede=(
+                    f"graines admises : {list(configuration.graines_admises)}. Une "
+                    "graine choisie hors de cette liste serait un tirage parmi des "
+                    "tirages ; elle se déclare en configuration, avec son motif."
+                ),
+            )
+        parametres = replace(parametres, graine=arguments.graine)
     for avertissement in configuration.avertissements:
         print(f"  RÉSERVE : {avertissement}")
 
@@ -177,8 +196,7 @@ def principal() -> Conclusion:
     print(f"  boîte lue de {_court(manifeste_boite)}")
     print(f"  travail dans {_court(travail)}")
 
-    lot = vina.amarrer_lot(ligands, recepteur, boite, configuration.parametres,
-                           travail)
+    lot = vina.amarrer_lot(ligands, recepteur, boite, parametres, travail)
 
     affinites = [r["affinite_kcal_mol"] for r in lot["resultats"] if r.get("conclu")]
     contenu = {
@@ -220,8 +238,10 @@ def principal() -> Conclusion:
             "calculée par balayer_marge.py et l'AUC opposable par l'étape 7 : les "
             "mêler ici ferait passer un chiffre de réglage pour un résultat."
         ),
+        "graine_employee": parametres.graine,
+        "graine_de_production": configuration.parametres.graine,
         "provenance": Provenance(
-            script=Path(__file__), graine=configuration.parametres.graine,
+            script=Path(__file__), graine=parametres.graine,
             configurations=[CONFIG, GEL],
         ).en_dict(),
     }
@@ -229,7 +249,7 @@ def principal() -> Conclusion:
 
     sortie = dossier_de_resultat(
         f"amarrage/{cible}", empreinte_config=empreinte_fichier(CONFIG))
-    Provenance(script=Path(__file__), graine=configuration.parametres.graine,
+    Provenance(script=Path(__file__), graine=parametres.graine,
                configurations=[CONFIG, GEL]).ecrire(sortie)
     ecrire_json(sortie / "rapport.json", {
         "cible": cible, "jeu": jeu, "marge": boite.marge,

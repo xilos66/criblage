@@ -100,12 +100,47 @@ class Balayage:
 
 
 @dataclass(frozen=True)
+class Reproductibilite:
+    """Diagnostic du §8 : cinq réexécutions à graines déclarées d'avance."""
+
+    cible: str
+    jeu: str
+    graines: tuple[int, ...]
+    bootstrap: dict[str, Any]
+
+    def en_dict(self) -> dict[str, Any]:
+        return {
+            "cible": self.cible, "jeu": self.jeu, "graines": list(self.graines),
+            "n_reexecutions": len(self.graines),
+            "bootstrap": {k: v for k, v in self.bootstrap.items()
+                          if not k.startswith("_")},
+            "commentaire_graines": (
+                "Déclarées avant lancement, non tirées en cours de route : la graine "
+                "de production puis quatre incréments de 1. Une graine choisie après "
+                "avoir vu un résultat serait un tirage parmi des tirages."
+            ),
+        }
+
+
+@dataclass(frozen=True)
 class Configuration:
     parametres: Parametres
     balayage: Balayage
-    decisions: dict[str, Any]
+    reproductibilite: Reproductibilite | None = None
+    decisions: dict[str, Any] = field(default_factory=dict)
     chemin: Path = field(default=CHEMIN)
     avertissements: tuple[str, ...] = ()
+
+    @property
+    def graines_admises(self) -> tuple[int, ...]:
+        """Graines qu'un amarrage peut employer : la production, plus celles du §8.
+
+        Une graine hors de cette liste est refusée. Le principe est celui de la
+        grille de balayage : la ligne de commande CHOISIT parmi des valeurs
+        déclarées, elle n'en invente aucune.
+        """
+        sup = self.reproductibilite.graines if self.reproductibilite else ()
+        return tuple(sorted({self.parametres.graine, *sup}))
 
 
 def _entier(bloc: dict[str, Any], cle: str, ou: str, *, minimum: int = 1) -> int:
@@ -180,6 +215,64 @@ def _verifier_raffinement(bloc: Any, grille: tuple[float, ...],
             ),
         )
     return dict(bloc)
+
+
+def _lire_reproductibilite(bloc: Any, gel: dict[str, Any],
+                           ou: str) -> Reproductibilite | None:
+    """Lit le bloc du §8 et le confronte au gel, qui fait foi sur le nombre."""
+    if bloc is None:
+        return None
+    if not isinstance(bloc, dict):
+        raise ErreurConfiguration(f"{ou} : « reproductibilite_amarrage » non-objet")
+
+    graines = bloc.get("graines")
+    if (not isinstance(graines, list) or not graines
+            or any(isinstance(g, bool) or not isinstance(g, int) for g in graines)):
+        raise ErreurConfiguration(
+            f"{ou}/reproductibilite_amarrage : « graines » doit lister des entiers"
+        )
+    if len(set(graines)) != len(graines):
+        raise ErreurConfiguration(
+            f"{ou}/reproductibilite_amarrage : graines en double",
+            remede="le gel exige des graines « distinctes, consignées » ; deux "
+                   "réexécutions à graine égale mesureraient zéro",
+        )
+
+    attendu = gel.get("reproductibilite_amarrage", {}).get("n_reexecutions")
+    if isinstance(attendu, int) and len(graines) != attendu:
+        raise ErreurConfiguration(
+            f"{ou}/reproductibilite_amarrage : {len(graines)} graine(s) déclarée(s), "
+            f"{attendu} réexécution(s) exigée(s) par le gel",
+            remede="le gel fait foi sur le nombre de réexécutions ; le modifier "
+                   "suppose de modifier le gel, non cette configuration",
+        )
+
+    bootstrap = bloc.get("bootstrap")
+    if not isinstance(bootstrap, dict):
+        raise ErreurConfiguration(
+            f"{ou}/reproductibilite_amarrage : section « bootstrap » absente",
+            remede="le critère du §8 a deux termes ; sans le second il ne se calcule pas",
+        )
+    incertitude = gel.get("incertitude", {})
+    for cle, cle_gel in (("n_replicats", "n_replicats"), ("niveau_ic", "niveau_ic"),
+                         ("methode", "methode_ic_primaire")):
+        attendu_gel = incertitude.get(cle_gel)
+        if attendu_gel is not None and bootstrap.get(cle) != attendu_gel:
+            raise ErreurConfiguration(
+                f"{ou}/reproductibilite_amarrage/bootstrap : « {cle} » = "
+                f"{bootstrap.get(cle)!r}, le gel déclare {attendu_gel!r}",
+                remede="les paramètres d'incertitude sont verrouillés par le gel",
+            )
+    if not isinstance(bootstrap.get("graine"), int):
+        raise ErreurConfiguration(
+            f"{ou}/reproductibilite_amarrage/bootstrap : « graine » absente",
+            remede="un bootstrap sans graine consignée n'est pas reproductible",
+        )
+
+    return Reproductibilite(
+        cible=str(bloc.get("cible") or ""), jeu=str(bloc.get("jeu") or ""),
+        graines=tuple(graines), bootstrap=dict(bootstrap),
+    )
 
 
 def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
@@ -279,6 +372,9 @@ def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
     if raffinement is not None:
         raffinement = _verifier_raffinement(raffinement, valeurs, clause, chemin.name)
 
+    reproductibilite = _lire_reproductibilite(brut.get("reproductibilite_amarrage"),
+                                              gel, chemin.name)
+
     return Configuration(
         parametres=Parametres(
             exhaustivite=exhaustivite,
@@ -297,6 +393,7 @@ def charger(gel: dict[str, Any], chemin: Path = CHEMIN) -> Configuration:
             clause_raffinement=clause,
             raffinement=raffinement,
         ),
+        reproductibilite=reproductibilite,
         decisions=decisions,
         chemin=chemin,
         avertissements=tuple(avertissements),

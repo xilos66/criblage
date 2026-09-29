@@ -214,3 +214,77 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]],
             "base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
         ),
     }
+
+
+# --------------------------------------------------------------------------
+# Demi-largeur d'IC, second terme du critère du §8
+# --------------------------------------------------------------------------
+
+def ic_bootstrap_pour_diagnostic(scores_actifs: Sequence[float],
+                                 scores_leurres: Sequence[float],
+                                 n_replicats: int, niveau: float,
+                                 graine: int) -> dict[str, Any]:
+    """Demi-largeur de l'IC percentile par bootstrap stratifié.
+
+    **Ce n'est pas l'IC du verdict, et la ressemblance est trompeuse.** Les
+    paramètres sont bien ceux que le gel verrouille — 10 000 réplicats, IC 95 %,
+    percentile, stratification par classe, effectifs conservés — parce que le
+    critère du §8 exige de comparer σ(AUC) à *cette* demi-largeur et à aucune
+    autre. Mais l'étape 7 exige en outre le contrôle BCa, les quatre lignes de
+    base, les métriques secondaires, les contrôles de biais et la règle de
+    décision, dont rien n'est ici. Réemployer cette fonction pour un verdict
+    serait exactement la confusion contre laquelle l'en-tête de ce module met en
+    garde.
+
+    La stratification conserve les effectifs de chaque classe : on rééchantillonne
+    `n_actifs` actifs et `n_leurres` leurres, séparément et avec remise. Sans
+    cela le ratio varierait d'un réplicat à l'autre et l'IC mesurerait aussi
+    cette variation, qui n'appartient pas au jeu.
+    """
+    try:
+        import numpy as np  # type: ignore
+        from scipy.stats import rankdata  # type: ignore
+    except ImportError as e:
+        raise ErreurConfiguration(
+            f"numpy et scipy sont requis pour le bootstrap : {e}",
+            remede="activer l'environnement « criblage »",
+        ) from e
+
+    actifs = np.asarray(scores_actifs, dtype=float)
+    leurres = np.asarray(scores_leurres, dtype=float)
+    na, nl = len(actifs), len(leurres)
+    if na == 0 or nl == 0:
+        raise ErreurConformite("bootstrap impossible : une des deux classes est vide")
+
+    def auc(a, l):
+        rangs = rankdata(np.concatenate([a, l]))
+        return (rangs[:len(a)].sum() - len(a) * (len(a) + 1) / 2) / (len(a) * len(l))
+
+    tirage = np.random.default_rng(graine)
+    replicats = np.empty(n_replicats, dtype=float)
+    for k in range(n_replicats):
+        replicats[k] = auc(actifs[tirage.integers(0, na, na)],
+                           leurres[tirage.integers(0, nl, nl)])
+
+    reste = (1.0 - niveau) / 2
+    bas, haut = np.quantile(replicats, [reste, 1 - reste])
+    return {
+        "auc_observee": round(float(auc(actifs, leurres)), 6),
+        "ic_bas": round(float(bas), 6),
+        "ic_haut": round(float(haut), 6),
+        "demi_largeur": round(float(haut - bas) / 2, 6),
+        "largeur": round(float(haut - bas), 6),
+        "n_replicats": n_replicats,
+        "niveau_ic": niveau,
+        "methode": "percentile",
+        "stratification": ["actifs", "leurres"],
+        "effectifs": {"actifs": na, "leurres": nl, "conserves": True},
+        "graine": graine,
+        "ecart_type_des_replicats": round(float(replicats.std(ddof=1)), 6),
+        "portee": (
+            "Demi-largeur servant de second terme au critère du §8. CE N'EST PAS "
+            "l'IC du verdict : ni contrôle BCa, ni ligne de base, ni métrique "
+            "secondaire, ni règle de décision. Elle porte de plus sur le "
+            "sous-échantillon, non sur le jeu complet."
+        ),
+    }
