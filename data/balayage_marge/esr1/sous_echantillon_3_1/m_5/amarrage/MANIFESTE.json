@@ -6,7 +6,7 @@
   "marge_boite_angstroms": 5.0,
   "source_de_la_boite": {
     "manifeste": "data/balayage_marge/esr1/sous_echantillon_3_1/m_5/MANIFESTE.json",
-    "sha256": "fe701a96956a8f774678ed08b19e73744e50c9f43b12926c35fc5c4e37f9f91c"
+    "sha256": "2648eb2dcd5d187568d92b30f3d3a97d921ba2e2e146c5e6b52e50bfb4f6545c"
   },
   "recepteur": {
     "chemin": "data/cible/esr1/recepteur.pdbqt",
@@ -23,11 +23,11 @@
   },
   "amarrage": {
     "n_ligands": 1530,
-    "n_deja_amarres": 0,
-    "n_amarres_ce_passage": 1530,
+    "n_deja_amarres": 1530,
+    "n_amarres_ce_passage": 0,
     "n_conclus": 1530,
     "n_echecs": 0,
-    "reprise": false,
+    "reprise": true,
     "cout": {
       "mesure": true,
       "n_amarrages_chronometres": 1530,
@@ -42,7 +42,7 @@
       "n_travailleurs": 14,
       "portee": "Coût en cœur-secondes, somme des durées individuelles. Il ne dépend pas du nombre de travailleurs. Une estimation de temps de mur s'en déduit en divisant par le nombre de travailleurs et par l'efficacité parallèle, mesurée à 97,1 % le 2026-09-26."
     },
-    "commentaire_reprise": "Aucun résultat antérieur : tout a été amarré ce passage.",
+    "commentaire_reprise": "1530 amarrage(s) repris d'un passage antérieur, non refaits. Un résultat tronqué est traité comme absent et refait.",
     "echecs": [],
     "boite": {
       "centre": {
@@ -81,7 +81,7 @@
   "aucune_auc_ici": "Ce script produit des scores, pas de métrique. L'AUC de réglage est calculée par balayer_marge.py et l'AUC opposable par l'étape 7 : les mêler ici ferait passer un chiffre de réglage pour un résultat.",
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-28T19:04:11+00:00",
+    "horodatage_utc": "2026-09-29T08:25:07+00:00",
     "graine": {
       "valeur": 20260929,
       "motif_absence": null
@@ -94,7 +94,7 @@
       "configurations": [
         {
           "chemin": "config/amarrage.json",
-          "sha256": "8da6b1c5bef7a9398d6fa8cb09c714d794d70f7890efd612eceb8a2f4d282a4d"
+          "sha256": "e95f12a6211a670421284f85ce060ea6b40f09f50f542d3869ac96d77665ac0b"
         },
         {
           "chemin": "protocoles/07_validation.gel.json",
@@ -105,11 +105,11 @@
         "racine": "src/criblage",
         "motif": "*.py",
         "n_fichiers": 25,
-        "agregat_sha256": "651d844b089cc7e08f61b136d95aba13f7bfc81fec3386357c888246de0706a8",
+        "agregat_sha256": "f35c3fe9db6300390ff6a20366ac9cd795e3a3baf664dfe4514207f552200192",
         "par_fichier": {
           "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
           "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
-          "amarrage/configuration.py": "1df31c0e7bacee9096f0c74c31823d9a775fffc1b58bb53d4ef02fb5db312626",
+          "amarrage/configuration.py": "91136a210ea0234dbb8a71730952853a599f3d98a49e26f5885437d02c7863dc",
           "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
           "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
           "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
@@ -131,7 +131,7 @@
           "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
           "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
           "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
-          "validation/metriques_reglage.py": "d5447188147e52122d54702565f0031b0d14d4f6e306bab9dc6373362793a009"
+          "validation/metriques_reglage.py": "9607c4ac90ebdf7912c9c01457d3425b00465a366359782c97cd17e51a1dc267"
         }
       }
     },
@@ -153,10 +153,10 @@
       }
     },
     "git": {
-      "commit": "07feb9880593cfcca5bc7745281e4234a78581ee",
+      "commit": "490f858a4a91aa3634198a792a108cc847ce7880",
       "branche": "main",
       "arbre_propre": false,
-      "n_fichiers_modifies": 3,
+      "n_fichiers_modifies": 4,
       "avertissement": null
     }
   }

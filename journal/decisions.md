@@ -1152,3 +1152,80 @@ La seconde est le **biais de sélection, que je n'avais pas vu en concevant l'es
 **Un essai de coût tire au hasard à graine consignée ; il ne tranche pas une liste triée.** Trancher une liste triée sur un identifiant, c'est stratifier sur tout ce que l'identifiant encode — ici la classe.
 
 Ce qui aggrave le cas : le chiffre était agréable, et je ne l'ai pas retenu comme budget. Le bon réflexe a été pris pour la mauvaise raison — j'ai invoqué la taille de l'échantillon, pas le biais, que je n'avais pas encore vu.
+
+---
+
+## 2026-09-29 — `m` = 6,5 Å, figé. Le plateau, un épisode, et un critère écarté
+
+**Décision de l'utilisateur : `m` = 6,5 Å.** Maximum observé du balayage, retenu parce que c'est la seule issue qui n'introduit aucun critère après les résultats.
+
+### 1. Le plateau, établi par bootstrap apparié
+
+Six valeurs balayées sur le sous-échantillon 3:1 d'`esr1`, 1 532 parentes, 9 180 amarrages, aucun échec :
+
+| `m` (Å) | AUC de réglage |
+|---|---|
+| 3,5 | 0,786852 |
+| 5,0 | 0,790672 |
+| 5,75 | 0,796993 |
+| **6,5** | **0,798352** |
+| 7,25 | 0,793147 |
+| 8,0 | 0,784118 |
+
+Étendue 0,0142, courbe unimodale à maximum intérieur.
+
+L'erreur type **marginale** d'une AUC vaut 0,0145 (Hanley-McNeil), soit l'étendue entière : lue ainsi, aucune valeur ne se distinguerait. C'est la mauvaise comparaison — les six AUC portent sur les **mêmes parentes**, et ce qui compte est l'erreur de la **différence appariée**. Bootstrap apparié, 2 000 réplicats, mêmes parentes rééchantillonnées, contre `m` = 6,5 :
+
+| différence | observée | IC 95 % | |
+|---|---|---|---|
+| 6,5 − 3,5 | +0,0115 | [+0,0003, +0,0230] | exclut 0 |
+| 6,5 − 5,0 | +0,0077 | [+0,0009, +0,0150] | exclut 0 |
+| **6,5 − 5,75** | **+0,0014** | **[−0,0044, +0,0070]** | **contient 0** |
+| **6,5 − 7,25** | **+0,0052** | **[−0,0020, +0,0123]** | **contient 0** |
+| 6,5 − 8,0 | +0,0142 | [+0,0068, +0,0229] | exclut 0 |
+
+**Le raffinement n'a pas resserré l'optimum, il a montré qu'il est plat.** `m` = 6,5 domine 3,5, 5,0 et 8,0 de façon distinguable du bruit d'échantillonnage. Il ne se distingue ni de 5,75 ni de 7,25.
+
+**Le choix à l'intérieur de 5,75–7,25 n'est pas soutenu par la mesure. C'est une limite du réglage, non un résultat.** Retenir 6,5 plutôt que 5,75 ou 7,25 est un choix par défaut — le maximum observé — et non une conclusion. Retenir 6,5 plutôt que 3,5 ou 8,0, en revanche, est établi.
+
+Ce bootstrap est un diagnostic d'ordonnancement, **non l'IC du gel** : il ne porte ni sur le jeu complet ni sur la métrique du verdict.
+
+### 2. L'épisode : une règle de départage invoquée, vérifiée, inexistante
+
+Consigné parce qu'un journal qui ne garde que les décisions justes ne prouve rien sur celles qu'il garde.
+
+**L'utilisateur a d'abord demandé de retenir `m` = 5,75**, au motif qu'une règle de départage par le plus petit `m` — « une boîte serrée concentre l'échantillonnage » — aurait été proposée et validée le 2026-09-26, et que le plateau constituait précisément le cas d'égalité qu'elle prévoyait.
+
+**Vérification avant consignation :**
+
+- aucune règle de départage n'existe dans `journal/decisions.md`, dans les configurations, dans le protocole ni dans le gel. Le seul `ex_aequo` du gel vaut `rang_moyen` et porte sur les scores ex aequo d'un classement, non sur le départage de valeurs de paramètre ;
+- les cinq entrées du 2026-09-26 portent sur l'interprétation du §8, l'installation de Meeko, la graine ETKDG, la limite des cycles saturés et la rétractation du diagnostic d'efficacité parallèle. Aucune ne mentionne `m` ;
+- **argument chronologique décisif** : le mot « balayage » entre au journal au commit `6c3c0b3`, daté du **2026-09-27**, et `marge_boite_balayage_prevu_angstroms` naît le même jour dans `config/preparation_cible.json`. La grille date du 2026-09-28. **Une règle pré-déclarée le 26 pour un balayage conçu le 27 est impossible.**
+
+L'instruction a été retirée par l'utilisateur, qui a précisé que la règle avait bien été discutée le 2026-09-26 mais **à propos du second sous-échantillon, non du balayage**, et qu'elle n'avait jamais été écrite. Une antériorité avait donc été reconstituée de bonne foi, que le dépôt ne montre pas — exactement ce que ce dispositif est fait de rendre impossible.
+
+**Ce qui rend l'épisode instructif n'est pas l'erreur mais sa forme** : la règle était invoquée au moment précis où elle changeait la réponse. Une règle pré-enregistrée qu'on ignore au vu des résultats et une règle inexistante qu'on adopte au vu des résultats sont la même faute, prise dans les deux sens.
+
+### 3. Le coût, connu et délibérément non retenu
+
+Le coût d'amarrage **décroît** avec `m` : 117,07 cœur-s par molécule à `m` = 5,75 contre 99,81 à `m` = 7,25, soit **15 % d'écart** à AUC statistiquement indistinguable. Sur les jeux complets — 21 068 parentes pour `esr1`, 26 703 pour `aces`, 10 899 pour `casp3` — l'écart se chiffre en dizaines de cœur-heures.
+
+**Il n'est pas retenu, et le motif de ce refus est la raison même qui a fait écarter l'autre critère.** Le coût n'est pas un critère déclaré ; l'introduire après avoir vu les résultats serait ajouter un critère au vu de ce qu'il désigne.
+
+**Et il désignait l'extrémité opposée à celle qui avait été demandée.** Deux critères non déclarés étaient disponibles, pointant en sens contraires : le plus petit `m` vers 5,75, le coût vers 7,25. C'est cette symétrie qui interdit d'en retenir un : les traiter différemment demanderait un argument qu'aucun des deux ne fournit.
+
+### 4. Conséquence sur les marges effectives
+
+À `m` = 6,5, avec les décalages centroïde/milieu mesurés le 2026-09-27 :
+
+| cible | décalage | marge effective minimale à `m` = 6,5 |
+|---|---|---|
+| aces | 1,195 Å | 5,305 Å |
+| esr1 | 1,026 Å | 5,474 Å |
+| casp3 | 0,684 Å | 5,816 Å |
+
+Les trois sont largement au-dessus des 2 Å de dégagement qui avaient motivé le relèvement de la borne basse. La préoccupation géométrique du 2026-09-27 est sans objet à cette valeur.
+
+### 5. Ce que le figeage de `m` déclenche
+
+`marge_boite_statut` passe à `reglee`, avec renvoi à la présente entrée. Les trois cibles ont été préparées à `m` = 4,0, valeur provisoire : **leurs boîtes sont à refaire**, et les limites déclarées de leurs manifestes l'annonçaient. Tout réglage ultérieur de `m` — notamment après les étapes 3, 5 ou 6 — est un **second réglage**, avec `post_hoc = true` au sens du gel.

@@ -21,13 +21,13 @@
   "parametres": {
     "_portee": "Ces parametres s'appliquent aux trois cibles a l'identique. Aucune valeur par cible n'est admise : le §10.1 du protocole reserve tout reglage a la seule cible de developpement esr1, et une valeur par cible serait un reglage sur cible d'evaluation. Le chargeur refuse en code DISCIPLINE toute cle de cette section qui apparaitrait dans un bloc de cible.",
 
-    "marge_boite_angstroms": 4.0,
-    "_marge_boite_angstroms": "m. Seul parametre reglable de l'etape 1. VALEUR PROVISOIRE, ET NON UN CHOIX ARRETE : le reglage sur esr1 n'a pas eu lieu. 4,0 est une valeur de depart pour faire tourner le montage, elle n'est appuyee par aucune mesure. Elle ne devient opposable qu'une fois le balayage effectue, la valeur retenue justifiee au journal, et l'empreinte de ce fichier inscrite au registre journal/evaluations.md — le tout avant tout passage sur aces ou casp3.",
+    "marge_boite_angstroms": 6.5,
+    "_marge_boite_angstroms": "m. Seul parametre reglable de l'etape 1. VALEUR REGLEE le 2026-09-29 par balayage sur le sous-echantillon 3:1 d'esr1, six valeurs, 9 180 amarrages. 6,5 est le maximum observe. LIMITE A CONNAITRE : un bootstrap apparie montre que 6,5 ne se distingue ni de 5,75 ni de 7,25 — le choix a l'interieur de 5,75-7,25 n'est pas soutenu par la mesure. 6,5 est donc retenu comme maximum observe, seule issue n'introduisant aucun critere apres les resultats ; ce n'est pas une conclusion. Voir journal/decisions.md.",
     "interpretation_passage_journal": "2026-09-27 — Portee de « tout passage » sur cible d'etalonnage (§10)",
     "_interpretation_passage_journal": "Renvoi a l'entree de journal/decisions.md qui tranche ce qu'est un « passage » au sens du §10. Tant que ce champ est null, toute preparation d'une cible d'etalonnage anterieure au reglage de m porte discipline.a_trancher=true et une alerte. Renseigne, le manifeste cite l'entree au lieu de signaler son absence. Ce champ ne tranche rien par lui-meme : il atteste que l'arbitrage est ecrit ailleurs.",
-    "marge_boite_statut": "provisoire",
+    "marge_boite_statut": "reglee",
     "_marge_boite_statut": "'provisoire' ou 'reglee'. Le passage a 'reglee' est un acte delibere, pas un effet de bord : il exige marge_boite_reglage_journal non vide, et le chargeur refuse en code CONFIGURATION sinon. Tant que le statut vaut 'provisoire', chaque manifeste porte la limite en toutes lettres et la boite produite est declaree a refaire.",
-    "marge_boite_reglage_journal": null,
+    "marge_boite_reglage_journal": "2026-09-29 — m = 6,5 A, fige. Le plateau, un episode, et un critere ecarte",
     "_marge_boite_reglage_journal": "Renvoi a l'entree de journal/decisions.md qui justifie la valeur retenue, sous la forme 'AAAA-MM-JJ — titre de l'entree'. Rend impossible de declarer m reglee sans avoir ecrit pourquoi.",
     "marge_boite_balayage_prevu_angstroms": [3.5, 8.0],
     "_marge_boite_balayage_prevu_angstroms": "Bornes du balayage prevu, sur esr1 seule. Borne basse relevee de 3,0 a 3,5 A le 2026-09-27, voir journal/decisions.md. Motif geometrique et mesure : la pire face des trois cibles est aces a 2,805 A de marge effective pour m=4, soit 1,195 A de decalage centroide/milieu d'etendue ; a m=3 elle tomberait a 1,805 A de degagement reel, moins que le rayon de van der Waals d'un carbone. Le point etait donc connu mauvais avant d'etre balaye.",
