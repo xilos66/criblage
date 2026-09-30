@@ -1658,3 +1658,32 @@ Le protocole instrumentait déjà ce risque par la ligne de base « propriétés
 ### Ce qui reste ouvert
 
 Une sous-structure électrophile est un indice de covalence, non une démonstration. La part exacte de l'affinité qui repose sur la liaison covalente n'est pas mesurée, et le protocole ne la mesure pas.
+
+---
+
+## 2026-09-30 — Point en attente : le §0.4 attend son code
+
+Consigné comme point en attente, non comme décision.
+
+### Ce que le §0.4 prescrit, et qui n'est exercé par rien
+
+Le §0.4 du protocole dispose qu'à l'exécution, `scripts/07_valider.py` recalcule le SHA-256 du gel **et** celui du protocole lui-même, et sort en code retour non nul en cas d'écart avec les valeurs inscrites.
+
+**`scripts/07_valider.py` n'existe pas.** La clause est donc, à ce jour, sans effet : les deux empreintes ne sont recalculées par aucun code.
+
+La vérification du 2026-09-30 — mise à jour du document en 0.13.0 et de `protocoles/07_validation.sha256` — a été faite **à la main**, par `sha256sum -c`, qui passe. Le résultat est juste ; ce qui manque est le mécanisme.
+
+### Pourquoi cela vaut d'être écrit plutôt que d'attendre l'étape 7
+
+**Une empreinte que personne ne recalcule ne protège que par convention.** Elle documente un état ; elle n'empêche rien. Un protocole modifié sans que son empreinte le soit resterait aujourd'hui indétectable par l'outil, et ne se verrait qu'à la relecture — c'est-à-dire par le moyen que tout ce dispositif cherche à ne pas devoir employer.
+
+C'est le même défaut que celui identifié le 2026-09-30 à propos du filtrage, sous une autre forme : une mesure qu'aucun contrôle n'interroge n'est qu'une archive. Ici, une empreinte qu'aucun code ne recalcule n'est qu'une déclaration.
+
+### Ce qu'il faudra écrire, et où
+
+Le §0.4 nomme `07_valider.py`, mais rien n'oblige à attendre l'étape 7 : **le contrôle ne dépend d'aucun résultat.** Il peut être porté dès maintenant dans `criblage.erreurs.verifier_accord_avec_le_gel`, que **toutes** les étapes appellent déjà au démarrage — ce qui le rendrait plus fort que ce que le §0.4 demande, puisqu'il s'exercerait à chaque passage de chaque étape et non au seul moment de la validation.
+
+Deux réserves à peser avant de le faire, et c'est pourquoi ceci est un point en attente et non une décision :
+
+1. le §0.4 attribue le contrôle à `07_valider.py`. L'exercer ailleurs et plus tôt fait **plus** que ce que le protocole prescrit, ce qui demande d'être écrit — un contrôle ajouté reste une modification du dispositif, même quand il le renforce ;
+2. un tel contrôle rendrait **toute** étape inexécutable dès que le protocole est modifié sans mise à jour de son empreinte, y compris en cours de rédaction d'une modification légitime. Le remède devra le dire, sans quoi le premier réflexe sera de le désactiver — et un contrôle qu'on désactive ne protège plus rien.
