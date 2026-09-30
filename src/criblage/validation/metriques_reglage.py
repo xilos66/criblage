@@ -181,15 +181,30 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]],
     moyenne_a = sum(finis_a) / len(finis_a) if finis_a else None
     moyenne_l = sum(finis_l) / len(finis_l) if finis_l else None
 
-    incoherence = None
+    # BLOQUANT depuis le 2026-09-30. C'était une mesure consignée, et c'était
+    # une erreur de place : une AUC dont le sens contredit les moyennes de score
+    # est une impossibilité logique, non une propriété des données. Aucun cas
+    # légitime ne justifie de continuer, et le laisser passer inverserait toutes
+    # les AUC sans rien casser d'autre.
     if moyenne_a is not None and moyenne_l is not None:
         meilleur_cote_actifs = moyenne_a > moyenne_l
         if meilleur_cote_actifs != (auc > 0.5):
-            incoherence = (
-                "Le sens de l'AUC ne concorde pas avec les moyennes de score : "
-                f"moyenne actifs {moyenne_a:.3f}, leurres {moyenne_l:.3f}, "
-                f"AUC {auc:.4f}. Vérifier la convention de signe."
+            raise ErreurConformite(
+                "le sens de l'AUC contredit les moyennes de score : moyenne "
+                f"actifs {moyenne_a:.3f}, leurres {moyenne_l:.3f}, AUC {auc:.4f}",
+                remede=(
+                    "la convention de signe est inversée quelque part. Le score de "
+                    "classement est l'opposé de l'affinité Vina, plus grand valant "
+                    "mieux ; l'agrégation « max » du gel porte sur ce score de "
+                    "classement et non sur l'affinité brute. Ce refus ne se "
+                    "contourne pas : une AUC de sens inverse serait indiscernable "
+                    "d'un résultat."
+                ),
+                details={"moyenne_actifs": round(moyenne_a, 4),
+                         "moyenne_leurres": round(moyenne_l, 4),
+                         "auc": round(auc, 6)},
             )
+    incoherence = None
 
     return {
         "auc": round(auc, 6),
@@ -205,7 +220,15 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]],
             "actifs": round(moyenne_a, 4) if moyenne_a is not None else None,
             "leurres": round(moyenne_l, 4) if moyenne_l is not None else None,
         },
-        "incoherence_de_signe": incoherence,
+        "coherence_de_signe": {
+            "verifiee": moyenne_a is not None and moyenne_l is not None,
+            "bloquant_depuis": "2026-09-30",
+            "commentaire": (
+                "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes "
+                "de score est une impossibilité logique. Il était une mesure "
+                "consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+            ),
+        },
         "agregation": {k: v for k, v in agrege.items() if k != "parentes"},
         "portee": (
             "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner "

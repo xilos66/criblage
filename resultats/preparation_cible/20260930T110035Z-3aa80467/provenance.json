@@ -1,0 +1,85 @@
+{
+  "schema": "criblage/provenance/1",
+  "horodatage_utc": "2026-09-30T11:01:14+00:00",
+  "graine": {
+    "valeur": 20260927,
+    "motif_absence": null
+  },
+  "empreintes": {
+    "script": {
+      "chemin": "scripts/01_preparer_cible.py",
+      "sha256": "1362cd3f9432435023ff2218cec1be2e9f29c4a112625b53646061ac25472272"
+    },
+    "configurations": [
+      {
+        "chemin": "config/preparation_cible.json",
+        "sha256": "3aa8046786aae9262fe30a3fe7e453eefa8c052fc84c66d53638ba6e3ffa3714"
+      },
+      {
+        "chemin": "protocoles/07_validation.gel.json",
+        "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+      }
+    ],
+    "code": {
+      "racine": "src/criblage",
+      "motif": "*.py",
+      "n_fichiers": 29,
+      "agregat_sha256": "30c487c58e61b565f24af9c7ebf459e8c531a009644e2e3494ba8d951be5e190",
+      "par_fichier": {
+        "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+        "alertes.py": "ff87911872171e0b869ef14898a235bac271b63f9743b7f1db47e58c6f378c70",
+        "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+        "amarrage/configuration.py": "af96f708251b26d944b95a540687f910a2fc17ebe9d4b0912a77036e9717f7a4",
+        "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
+        "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+        "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+        "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+        "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
+        "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
+        "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
+        "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
+        "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
+        "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+        "erreurs.py": "cacb60f4e9b745c6418b50397eee35a87474e5519d9060976b44ad1ee037752b",
+        "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+        "filtrage/artefact.py": "2facb0e401a0ab20cca89e2386c91bd37d112f4ac17ea14e2f5080dfe4e7fcfc",
+        "filtrage/configuration.py": "7b676c645854564fde6eacdc3716fa3361e354493ddd3e7a4397eec1da15e1d0",
+        "filtrage/criteres.py": "00fdc19849c0c8d391b22305b22f95739645cec78575a0870495651a4f01a82b",
+        "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+        "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
+        "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
+        "ligands/echantillon.py": "c0085bb2d8569eefa16e6ada971a9bb2f7e83f6df0097171db285cccfb9deef9",
+        "ligands/manifeste.py": "8ea76046169ac7c144e3c61fc9e386c100ad26da4985d5ec935019cf4a3cafcc",
+        "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
+        "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+        "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+        "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
+        "validation/metriques_reglage.py": "f0278e1fd9a0ebf65f7b14097294e04a8155706e5f7f0e58a56e3aa3750dba90"
+      }
+    }
+  },
+  "versions": {
+    "python": "3.11.16",
+    "implementation": "CPython",
+    "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "bibliotheques": {
+      "rdkit": "2026.03.1",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.0.6",
+      "sklearn": "1.9.1",
+      "openbabel": "3.2.1"
+    },
+    "executables": {
+      "vina": "AutoDock Vina f458505-mod",
+      "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+    }
+  },
+  "git": {
+    "commit": "00b7c61ac5092dc47077c85e720bb2f24a13684c",
+    "branche": "main",
+    "arbre_propre": false,
+    "n_fichiers_modifies": 13,
+    "avertissement": null
+  }
+}

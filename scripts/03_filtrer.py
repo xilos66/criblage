@@ -198,6 +198,71 @@ def verifier_contre_les_amarrages(verdicts: list[dict[str, Any]],
     }
 
 
+def est_jeu_de_reference(cible: str, gel: dict[str, Any]) -> bool:
+    """Le gel fait foi : une cible qu'il déclare porte un jeu de référence.
+
+    Aucun nom de jeu n'est codé en dur. Suivre le gel suffit, et la règle reste
+    juste si une cible y est ajoutée ou retirée.
+    """
+    connues = set(gel.get("cibles", {}))
+    developpement = gel.get("discipline_evaluation", {}).get("cible_developpement")
+    if developpement:
+        connues.add(developpement)
+    return cible in connues
+
+
+def verifier_taux_attendu(taux: dict[str, float | None], reference: bool,
+                          attendu: float | None) -> dict[str, Any]:
+    """Refuse un taux de rejet non nul sur un jeu de référence.
+
+    **Pourquoi l'attente est déclarée par nature de jeu et non globalement.** Sur
+    un jeu DUD-E, curé et dont les leurres sont appariés aux actifs, les deux
+    critères ne visent que l'impossible : une molécule qui ne tient pas dans la
+    boîte, un type qu'aucun paramètre ne couvre. Un rejet non nul y signale une
+    déclaration fautive — l'omission de `CG` du 2026-09-30 en est le cas — non une
+    molécule fautive.
+
+    En criblage prospectif, rejeter est l'objet même du filtre. Y imposer zéro le
+    rendrait inutilisable, et **un contrôle qu'il faut désactiver ne protège plus
+    rien** : on aurait échangé un défaut silencieux contre un interrupteur.
+    """
+    if not reference or attendu is None:
+        return {
+            "applicable": False,
+            "motif": ("jeu non issu d'une cible du gel : le taux de rejet n'est pas "
+                      "contraint, rejeter étant l'objet du filtre en criblage "
+                      "prospectif"),
+            "est_jeu_de_reference": reference,
+        }
+    observes = {c: t for c, t in taux.items() if t is not None and t > attendu}
+    if observes:
+        raise ErreurConformite(
+            "taux de rejet non nul sur un jeu de référence : "
+            + ", ".join(f"{c} {100 * t:.3f} %" for c, t in sorted(observes.items())),
+            remede=(
+                "sur un jeu DUD-E, curé et apparié, les deux critères ne visent que "
+                "l'impossible : un rejet signale une DÉCLARATION fautive, non une "
+                "molécule fautive. Vérifier la liste des types AutoDock admis et le "
+                "calcul du diamètre. L'omission de « CG » du 2026-09-30 a produit "
+                "exactement ce symptôme, et rien ne l'avait arrêtée."
+            ),
+            details={"taux_observes": taux, "taux_attendu": attendu},
+        )
+    return {
+        "applicable": True,
+        "est_jeu_de_reference": True,
+        "taux_attendu": attendu,
+        "taux_observes": taux,
+        "conforme": True,
+        "bloquant_depuis": "2026-09-30",
+        "portee": (
+            "Contrôle BLOQUANT sur les jeux de référence, non contraint ailleurs. "
+            "L'attente est portée par la nature du jeu, telle que le gel la "
+            "détermine, et non par un seuil global qu'on finirait par lever."
+        ),
+    }
+
+
 def analyser_arguments() -> argparse.Namespace:
     analyseur = argparse.ArgumentParser(
         description=(
@@ -278,6 +343,9 @@ def principal() -> Conclusion:
     f_leurres = taux.get("leurre") or 0.0
     g_actifs = taux.get("actif") or 0.0
 
+    attente = verifier_taux_attendu(
+        taux, est_jeu_de_reference(cible, gel), parametres.taux_attendu_reference)
+
     base, origine = auc_de_base(cible, jeu, boite.marge)
     artefact = auc_artefactuelle_si_regime_a(base, f_leurres, g_actifs, origine)
 
@@ -338,6 +406,7 @@ def principal() -> Conclusion:
             ),
         },
         "confrontation_aux_amarrages": confrontation,
+        "taux_de_rejet_attendu": attente,
         "auc_artefactuelle_si_regime_a": artefact,
         "limites_declarees": [
             "Le filtre n'est pas appliqué à l'évaluation, et le chargeur refuse "
@@ -367,6 +436,11 @@ def principal() -> Conclusion:
     print(f"  états retenus  : {contenu['etats']['n_etats_retenus']} / "
           f"{contenu['etats']['n_etats']}")
     print(f"  rejets par critère : {dict(motifs) or 'aucun'}")
+    if attente.get("applicable"):
+        print(f"  taux de rejet attendu sur jeu de référence : "
+              f"{attente['taux_attendu']} — conforme")
+    else:
+        print(f"  taux de rejet non contraint : {attente['motif']}")
     if confrontation.get("applicable"):
         print(f"  confrontation aux amarrages : "
               f"{confrontation['n_rejets_contredits']} rejet(s) contredit(s) sur "

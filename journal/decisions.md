@@ -1298,6 +1298,29 @@ Le sens est constant, et il n'est pas surprenant : la mémoire retient la conclu
 
 **Le motif est donc spécifique à la provenance, non au jugement.** C'est une distinction à tenir : ce qui se dégrade en mémoire, ici, ce sont les dates, les statuts et les degrés de certitude — pas la compétence sur le fond.
 
+### Addendum du 2026-09-30 — une quatrième occurrence, et une forme nouvelle du motif
+
+**4. 2026-09-30 — ce qui a été fait, contre ce qui a été dit.** Il a été affirmé
+que « le script du dépôt qui reproduit le comptage `casp3` existe maintenant ».
+Vérification : **aucun fichier de `src/` ou `scripts/` ne contient de comptage
+SMARTS.** Ce qui est monté au dépôt le 2026-09-29 est le contrôle de contamination
+au squelette, dans `00_acquerir_references.py` — autre chose.
+
+Le mécanisme est identique aux deux précédents et sa forme est nouvelle : **deux
+choses ont été discutées le même jour, une seule a été écrite, et la mémoire leur
+a donné le même statut.** Le comptage des warheads et le contrôle au squelette ont
+été décidés dans la même conversation ; seul le second est devenu du code.
+
+**Le motif ne se limite donc pas aux dates et aux degrés de certitude. Il touche
+aussi à la distinction entre ce qui a été fait et ce qui a été dit.** C'est la
+forme la plus difficile à rattraper, parce qu'elle ne porte pas sur le contenu
+d'une décision mais sur son existence matérielle — et qu'un projet où presque
+tout ce qui est décidé finit écrit rend cette confusion d'autant plus naturelle.
+
+La réserve de méthode du 2026-09-27 tient donc entière : les 51,8 % viennent d'un
+script de bac à sable, sans empreinte ni provenance, et ne peuvent pas monter au
+§12 en l'état.
+
 ### La leçon de méthode, qui est la partie utile
 
 Dans le cas 2, **le journal seul n'a pas suffi.** Son silence était ambigu : ne pas trouver une règle peut signifier qu'elle n'existe pas, ou qu'on cherche mal. Ce qui a tranché est **l'histoire des commits** — le mot « balayage » entre au journal le 2026-09-27, et le champ de configuration naît le même jour.

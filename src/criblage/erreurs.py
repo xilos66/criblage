@@ -297,5 +297,15 @@ def executer(principal: Callable[[], Conclusion]) -> int:
         )
         return ERREUR_INATTENDUE
 
+    # Bandeau de rappel AVANT le verdict : une alerte placée après la dernière
+    # ligne se lit moins qu'une alerte placée avant elle. Le registre
+    # journal/alertes.md est ce qui oblige ; ceci ne fait que rappeler.
+    alertes = resultat.details.get("alertes_detaillees") if resultat.details else None
+    if alertes:
+        from criblage.alertes import bandeau
+
+        for ligne in bandeau(alertes):
+            print(ligne)
+
     print(f"\n[{resultat.verdict}] {resultat.message}")
     return resultat.code

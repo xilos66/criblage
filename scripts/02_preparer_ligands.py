@@ -64,6 +64,7 @@ from criblage.erreurs import (  # noqa: E402
     plus_grave,
     verifier_accord_avec_le_gel,
 )
+from criblage.alertes import consigner  # noqa: E402
 from criblage.provenance import (  # noqa: E402
     Provenance,
     dossier_de_resultat,
@@ -402,6 +403,8 @@ def principal() -> Conclusion:
     rapport: dict[str, Any] = {"jeu": arguments.jeu, "cibles": {}}
     codes: list[int] = []
     alertes: list[str] = []
+    alertes_detaillees: list[dict[str, Any]] = []
+    n_consignees = 0
 
     for cible in demandees:
         print(f"\n--- {cible} ({connues[cible]}, jeu {arguments.jeu}) ---")
@@ -416,6 +419,8 @@ def principal() -> Conclusion:
 
         afficher(contenu)
         alertes.extend(f"{cible} : {a['message']}" for a in contenu["alertes"])
+        alertes_detaillees.extend(contenu["alertes"])
+        n_consignees += consigner("2 — préparation ligands", cible, contenu["alertes"])
         rapport["cibles"][cible] = {
             "conclu": True,
             "jeu": contenu["jeu"],
@@ -430,6 +435,8 @@ def principal() -> Conclusion:
 
     code = plus_grave(codes)
     rapport["alertes"] = alertes
+    rapport["n_alertes_consignees_au_registre"] = n_consignees
+    rapport["registre_des_alertes"] = "journal/alertes.md"
     rapport["code_retour"] = code
 
     Provenance(
@@ -451,7 +458,8 @@ def principal() -> Conclusion:
                "AUC opposable." if arguments.jeu == "sous-echantillon" else "")
         ),
         favorable=True,
-        details={"cibles": demandees, "jeu": arguments.jeu, "alertes": alertes},
+        details={"cibles": demandees, "jeu": arguments.jeu, "alertes": alertes,
+                 "alertes_detaillees": alertes_detaillees},
     )
 
 

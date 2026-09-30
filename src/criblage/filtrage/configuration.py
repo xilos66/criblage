@@ -55,6 +55,7 @@ class Parametres:
     atomes_boite: str
     types_actif: bool
     types_admis: tuple[str, ...]
+    taux_attendu_reference: float | None = 0.0
 
     def en_dict(self) -> dict[str, Any]:
         return {
@@ -66,6 +67,7 @@ class Parametres:
             },
             "atomes_pris_en_compte_pour_le_diametre": self.atomes_boite,
             "n_types_admis": len(self.types_admis),
+            "taux_de_rejet_attendu_sur_jeu_de_reference": self.taux_attendu_reference,
             "commentaire_regime": (
                 "Régime C : le filtre rend un verdict et mesure son pouvoir "
                 "discriminant ; il n'est pas appliqué à l'évaluation et ne retire "
@@ -170,6 +172,20 @@ def charger(chemin: Path = CHEMIN) -> Configuration:
                    "l'étape 3 vaut mieux que la lancer sans critère",
         )
 
+    attendu = bloc.get("taux_de_rejet_attendu") or {}
+    if not isinstance(attendu, dict):
+        raise ErreurConfiguration(
+            f"{chemin.name} : « taux_de_rejet_attendu » non-objet")
+    taux_reference = attendu.get("jeux_de_reference", 0.0)
+    if taux_reference is not None and not (
+        isinstance(taux_reference, (int, float)) and not isinstance(taux_reference, bool)
+        and 0.0 <= float(taux_reference) <= 1.0
+    ):
+        raise ErreurConfiguration(
+            f"{chemin.name} : « jeux_de_reference » doit être une fraction de "
+            "[0, 1] ou null"
+        )
+
     return Configuration(
         parametres=Parametres(
             regime=regime,
@@ -177,6 +193,8 @@ def charger(chemin: Path = CHEMIN) -> Configuration:
             atomes_boite=atomes,
             types_actif=bool(types.get("actif")),
             types_admis=tuple(admis or ()),
+            taux_attendu_reference=(None if taux_reference is None
+                                    else float(taux_reference)),
         ),
         decisions=decisions,
         chemin=chemin,

@@ -127,14 +127,33 @@ def controle_determinisme(scores: list[dict[str, Any]], graine: int,
     communs = sorted(set(attendus) & set(obtenus))
     ecarts = [{"nom": n, "balayage": attendus[n], "diagnostic": obtenus[n]}
               for n in communs if attendus[n] != obtenus[n]]
+    # BLOQUANT depuis le 2026-09-30. Une divergence à graine, nombre de fils et
+    # boîte égaux signifie que la reproductibilité annoncée est fausse : il n'y a
+    # rien à sauver en poursuivant, et le diagnostic du §8 perdrait son sens,
+    # puisqu'il mesure une variabilité entre graines sur l'hypothèse qu'à graine
+    # égale il n'y en a aucune.
+    if ecarts:
+        raise ErreurConformite(
+            f"{len(ecarts)} score(s) divergent(s) à graine, cœurs et boîte égaux, "
+            f"sur {len(communs)} comparé(s)",
+            remede=(
+                "la reproductibilité annoncée n'est pas obtenue. Le diagnostic du "
+                "§8 mesure une variabilité ENTRE graines en supposant qu'à graine "
+                "égale il n'y en a aucune : cette hypothèse étant fausse, son "
+                "résultat n'a plus de sens. Vérifier que la graine est bien passée "
+                "à chaque amarrage et qu'un seul fil est employé."
+            ),
+            details={"reference": str(reference.relative_to(RACINE)),
+                     "exemples": ecarts[:5]},
+        )
     return {
         "applicable": True,
         "reference": str(reference.relative_to(RACINE)),
         "n_compares": len(communs),
         "n_identiques": len(communs) - len(ecarts),
         "n_divergents": len(ecarts),
-        "deterministe": not ecarts,
-        "exemples_divergents": ecarts[:5],
+        "deterministe": True,
+        "bloquant_depuis": "2026-09-30",
         "portee": (
             "Même graine, même nombre de fils, même boîte : les scores doivent être "
             "identiques. Une divergence signalerait que la reproductibilité "

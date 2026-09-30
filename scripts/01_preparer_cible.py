@@ -76,6 +76,7 @@ from criblage.erreurs import (  # noqa: E402
     plus_grave,
     verifier_accord_avec_le_gel,
 )
+from criblage.alertes import consigner  # noqa: E402
 from criblage.provenance import (  # noqa: E402
     Provenance,
     dossier_de_resultat,
@@ -458,6 +459,8 @@ def principal() -> Conclusion:
     }
     codes: list[int] = []
     alertes: list[str] = []
+    alertes_detaillees: list[dict[str, Any]] = []
+    n_consignees = 0
 
     for nom in demandees:
         cible = configuration.cible(nom)
@@ -472,6 +475,8 @@ def principal() -> Conclusion:
 
         afficher(contenu)
         alertes.extend(f"{nom} : {a['message']}" for a in contenu["alertes"])
+        alertes_detaillees.extend(contenu["alertes"])
+        n_consignees += consigner("1 — préparation cible", nom, contenu["alertes"])
         rapport["cibles"][nom] = {
             "conclu": True,
             "manifeste": str((CIBLES / nom / mf.NOM).relative_to(RACINE)),
@@ -485,6 +490,8 @@ def principal() -> Conclusion:
 
     code = plus_grave(codes)
     rapport["alertes"] = alertes
+    rapport["n_alertes_consignees_au_registre"] = n_consignees
+    rapport["registre_des_alertes"] = "journal/alertes.md"
     rapport["code_retour"] = code
 
     Provenance(
@@ -513,7 +520,8 @@ def principal() -> Conclusion:
                f"({configuration.parametres.reglage_journal}).")
         ),
         favorable=True,
-        details={"cibles": demandees, "alertes": alertes},
+        details={"cibles": demandees, "alertes": alertes,
+                 "alertes_detaillees": alertes_detaillees},
     )
 
 

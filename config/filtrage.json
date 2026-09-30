@@ -80,6 +80,13 @@
         "_atomes_de_collage": "Les pseudo-atomes G0 a G9 des macrocycles sont ignores par ce critere : ils n'ont pas d'existence chimique et Meeko les produit deliberement.",
         "_correction_2026_09_30": "CG ajoute apres un premier passage qui l'avait rejete a tort. CG est le carbone de fermeture d'un macrocycle produit par Meeko : c'est un VRAI carbone, que Vina parametre — a distinguer des pseudo-atomes G0 a G9, qui n'ont pas d'existence chimique et que le critere ignore. L'omission avait fait rejeter 56 molecules du sous-echantillon d'esr1, dont 29 actifs, alors que toutes s'etaient amarrees sans echec. La preuve de l'erreur etait deja au depot : 7 650 amarrages sans aucun echec."
       }
+    },
+    "taux_de_rejet_attendu": {
+      "_motif": "Sur un jeu de reference DUD-E, cure et dont les leurres sont apparies aux actifs, le filtre ne doit rien rejeter : ses deux criteres ne visent que l'impossible — une molecule qui ne tient pas dans la boite, un type qu'aucun parametre ne couvre. Un rejet non nul y signale une declaration fautive, comme l'omission de CG le 2026-09-30, et non une molecule fautive.",
+      "_portee_declaree_par_jeu_et_non_globalement": "L'attente vaut pour les jeux de REFERENCE, non pour tout jeu. En criblage prospectif, rejeter est l'objet meme du filtre : y imposer zero le rendrait inutilisable, et un controle qu'il faut desactiver ne protege plus rien. La distinction est donc portee par la nature du jeu, et non par un seuil global qu'on finirait par lever.",
+      "_comment_la_nature_du_jeu_est_determinee": "Le GEL fait foi : un jeu porte sur une cible declaree au gel — cibles d'etalonnage ou cible de developpement — est un jeu de reference. Toute autre cible est une chimiotheque prospective, non contrainte. La regle n'a ainsi aucun nom de jeu code en dur, et suivre le gel suffit.",
+      "jeux_de_reference": 0.0,
+      "autres_jeux": null
     }
   }
 }

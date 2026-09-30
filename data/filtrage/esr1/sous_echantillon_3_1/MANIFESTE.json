@@ -23,6 +23,7 @@
     },
     "atomes_pris_en_compte_pour_le_diametre": "lourds",
     "n_types_admis": 45,
+    "taux_de_rejet_attendu_sur_jeu_de_reference": 0.0,
     "commentaire_regime": "Régime C : le filtre rend un verdict et mesure son pouvoir discriminant ; il n'est pas appliqué à l'évaluation et ne retire rien du jeu. Aucun effectif n'est modifié, aucun dénominateur n'est touché.",
     "commentaire_criteres": "Les deux critères sont sans paramètre réglable, et c'est ce qui les rend admissibles : un seuil choisi serait un réglage au sens du §10.1, et sur DUD-E un réglage de propriété ne peut qu'appauvrir."
   },
@@ -74,6 +75,18 @@
     "n_rejets_contredits": 0,
     "portee": "Aucun rejet n'est contredit par un amarrage réussi. Le contrôle rend le filtre falsifiable par les mesures déjà au dépôt : un critère qui rejette ce que Vina traite se trompe, et l'erreur est dans la déclaration."
   },
+  "taux_de_rejet_attendu": {
+    "applicable": true,
+    "est_jeu_de_reference": true,
+    "taux_attendu": 0.0,
+    "taux_observes": {
+      "actif": 0.0,
+      "leurre": 0.0
+    },
+    "conforme": true,
+    "bloquant_depuis": "2026-09-30",
+    "portee": "Contrôle BLOQUANT sur les jeux de référence, non contraint ailleurs. L'attente est portée par la nature du jeu, telle que le gel la détermine, et non par un seuil global qu'on finirait par lever."
+  },
   "auc_artefactuelle_si_regime_a": {
     "avertissement": "CE CHIFFRE N'EST AUCUNE MESURE DE PERFORMANCE. C'est l'AUC qu'un régime A — filtre appliqué, rejets au rang le plus mauvais — produirait par arithmétique pure, à discrimination nulle. Un filtre aveugle à la classe l'augmente quel que soit son taux de rejet ; la métrique récompense alors l'agressivité du filtre et non sa justesse. Le régime retenu est C : le filtre n'est pas appliqué à l'évaluation. Voir journal/decisions.md, 2026-09-30.",
     "regime_applique": "C",
@@ -108,7 +121,7 @@
   ],
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-30T09:58:23+00:00",
+    "horodatage_utc": "2026-09-30T10:59:58+00:00",
     "graine": {
       "valeur": null,
       "motif_absence": "filtrage déterministe : aucun tirage aléatoire"
@@ -116,12 +129,12 @@
     "empreintes": {
       "script": {
         "chemin": "scripts/03_filtrer.py",
-        "sha256": "e67dfc06570702afa4935d1fa8f0e93cac71adfc0889115c4a4204f1ab243fb3"
+        "sha256": "27f8dec8806fa67cb77530a205e6f8ca6516dff519ebf4f86ec046e540eba1ba"
       },
       "configurations": [
         {
           "chemin": "config/filtrage.json",
-          "sha256": "f4ad573df56387ab603854d133d49d3aab2d99b185de33bb0e1567cdaf0be3b0"
+          "sha256": "5fd7a7d2bc1e667a9b4feb4fc478f2819d4f444cd76ada054db5d849c101c5e4"
         },
         {
           "chemin": "protocoles/07_validation.gel.json",
@@ -131,10 +144,11 @@
       "code": {
         "racine": "src/criblage",
         "motif": "*.py",
-        "n_fichiers": 28,
-        "agregat_sha256": "fdb5863331bf94629006def7927f9ef18939667afe2373c1225330c4040936da",
+        "n_fichiers": 29,
+        "agregat_sha256": "30c487c58e61b565f24af9c7ebf459e8c531a009644e2e3494ba8d951be5e190",
         "par_fichier": {
           "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+          "alertes.py": "ff87911872171e0b869ef14898a235bac271b63f9743b7f1db47e58c6f378c70",
           "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
           "amarrage/configuration.py": "af96f708251b26d944b95a540687f910a2fc17ebe9d4b0912a77036e9717f7a4",
           "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
@@ -147,10 +161,10 @@
           "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
           "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
           "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
-          "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+          "erreurs.py": "cacb60f4e9b745c6418b50397eee35a87474e5519d9060976b44ad1ee037752b",
           "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
           "filtrage/artefact.py": "2facb0e401a0ab20cca89e2386c91bd37d112f4ac17ea14e2f5080dfe4e7fcfc",
-          "filtrage/configuration.py": "859e599da203d07ec6168f45829b60944f46eca99f628aef1e3ce46c2f4f8608",
+          "filtrage/configuration.py": "7b676c645854564fde6eacdc3716fa3361e354493ddd3e7a4397eec1da15e1d0",
           "filtrage/criteres.py": "00fdc19849c0c8d391b22305b22f95739645cec78575a0870495651a4f01a82b",
           "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
           "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
@@ -161,7 +175,7 @@
           "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
           "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
           "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
-          "validation/metriques_reglage.py": "02bf4bf1126fc726a5a85c02713e968eabbb5841700544d51e3e54f7c7f9b82c"
+          "validation/metriques_reglage.py": "f0278e1fd9a0ebf65f7b14097294e04a8155706e5f7f0e58a56e3aa3750dba90"
         }
       }
     },
@@ -183,7 +197,7 @@
       }
     },
     "git": {
-      "commit": "1c8066f5e689ca3da1cc9bd69f46565f407d3559",
+      "commit": "00b7c61ac5092dc47077c85e720bb2f24a13684c",
       "branche": "main",
       "arbre_propre": false,
       "n_fichiers_modifies": 7,
