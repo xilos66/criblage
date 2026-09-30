@@ -1,0 +1,52 @@
+{
+  "_aide": "Configuration du comptage de motifs electrophiles. Les cibles sont lues du gel. Ce fichier existe pour une raison precise : le resultat du comptage DEPEND ENTIEREMENT de la definition des patrons, et un chiffre qui double selon cette definition ne peut pas entrer au §12 du protocole sans qu'elle soit versionnee et empreinte.",
+  "schema": "criblage/comptage-motifs/1",
+
+  "decisions_arretees": {
+    "_note": "Le comptage du 2026-09-27 avait ete fait par un script de bac a sable, sans empreinte ni provenance. Sa reserve de methode interdisait de le porter au protocole. Ce fichier et le script qui le lit levent cette reserve.",
+    "objet": "Compter, sur les trois cibles, la proportion d'actifs et de leurres portant un motif electrophile de la classe qui reagit avec une cysteine catalytique. Comptage CHIMIQUE, anterieur a tout amarrage : il ne regle rien et ne decide rien.",
+    "deux_jeux_de_patrons": "Les deux jeux employes le 2026-09-27 sont declares ici, et le script les compte TOUS LES DEUX. Motif : le premier comptage donnait 75,9 % contre 47,1 %, le second 51,8 % contre 7,9 %, et l'ecart ne vient pas des donnees mais de la definition. Ne versionner que le jeu retenu masquerait cette dependance ; les versionner tous deux la rend mesurable.",
+    "pourquoi_les_larges_sont_ecartes": "Une cetone a groupe partant generique attrape amides et esters ; une enone conjuguee generique attrape chromones et quinones. Ni les uns ni les autres ne sont des warheads. Les patrons larges sont conserves pour la comparaison, non pour le resultat.",
+    "ce_que_le_comptage_n_etablit_pas": "Une presence de sous-structure est un INDICE de mecanisme covalent, non une demonstration. Le comptage ne dit rien du mecanisme reel d'une molecule donnee."
+  },
+
+  "parametres": {
+    "_portee": "Tous globaux. Aucun bloc par cible.",
+
+    "jeu_retenu": "resserres",
+    "_jeu_retenu": "Jeu dont le resultat est celui du comptage. 'larges' reste compte, a titre de comparaison.",
+
+    "patron_acide_carboxylique": "[CX3](=O)[OX2H1,OX1-]",
+    "_patron_acide_carboxylique": "Mime de l'aspartate P1 reconnu par la poche S1 des caspases. Compte separement, et en combinaison avec un warhead : electrophile PLUS acide est la signature classique de l'inhibiteur de caspase.",
+
+    "patrons_resserres": {
+      "_note": "Warheads propres aux proteases a cysteine. Jeu RETENU.",
+      "aldehyde": "[CX3H1](=O)[CX4]",
+      "alpha_halo_cetone": "[CX3](=O)[CX4;H1,H2][F,Cl,Br,I]",
+      "acyloxymethyl_cetone": "[CX3](=O)[CX4H2][OX2][CX3](=[OX1])[#6]",
+      "phenoxymethyl_cetone": "[CX3](=O)[CX4H2][OX2]c",
+      "alpha_dicarbonyle": "[CX3](=O)[CX3](=[OX1])",
+      "vinyl_sulfone": "[CX3H1]=[CX3H1][SX4](=[OX1])(=[OX1])",
+      "epoxyde": "[OX2r3]1[#6r3][#6r3]1",
+      "aziridine": "[NX3r3]1[#6r3][#6r3]1",
+      "boronique": "[BX3]([OX2H])[OX2H]",
+      "michael_nitrile": "[CX3]=[CX3][CX2]#[NX1]"
+    },
+
+    "patrons_larges": {
+      "_note": "Jeu du premier comptage, ECARTE pour le resultat et conserve pour la comparaison. Deux de ses patrons sont trop larges et c'est mesurable : cetone_a_groupe_partant attrape amides et esters, michael_carbonyle attrape chromones et quinones.",
+      "aldehyde": "[CX3H1](=O)[#6]",
+      "alpha_halo_cetone": "[CX3](=O)[CX4][F,Cl,Br,I]",
+      "acyloxymethyl_cetone": "[CX3](=O)[CX4H2][OX2][CX3]=[OX1]",
+      "cetone_a_groupe_partant": "[CX3](=O)[CX4H2][OX2,NX3,SX2]",
+      "alpha_dicarbonyle": "[CX3](=O)[CX3](=O)",
+      "nitrile": "[NX1]#[CX2][#6]",
+      "michael_carbonyle": "[CX3]=[CX3][CX3]=[OX1]",
+      "michael_sulfone": "[CX3]=[CX3][SX4](=[OX1])(=[OX1])",
+      "michael_nitrile": "[CX3]=[CX3][CX2]#[NX1]",
+      "epoxyde": "[OX2r3]1[#6r3][#6r3]1",
+      "aziridine": "[NX3r3]1[#6r3][#6r3]1",
+      "boronique": "[BX3]([OX2H])[OX2H]"
+    }
+  }
+}

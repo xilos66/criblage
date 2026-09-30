@@ -1,0 +1,369 @@
+{
+  "schema": "criblage/manifeste-comptage-motifs/1",
+  "objet": "comptage chimique de motifs électrophiles — ni réglage, ni décision",
+  "cible": "esr1",
+  "role": "developpement",
+  "source": {
+    "jeu_de_reference": "data/reference/esr1",
+    "sha256_manifeste_reference": "9eb99b8d3297c8ba54bd71234e3c3a0413b3d6634469ecbffa2a4bc72902da88",
+    "sha256_actifs": "3070ede91de9c838e49e5dcd1656fb675f7b28430d01c4fb801bc9d49689816f",
+    "sha256_leurres": "3d602b9dcc197895fbdceda88e517671338ab459d50713f9b3d1eefc5074fa21"
+  },
+  "decisions_appliquees": {
+    "_note": "Le comptage du 2026-09-27 avait ete fait par un script de bac a sable, sans empreinte ni provenance. Sa reserve de methode interdisait de le porter au protocole. Ce fichier et le script qui le lit levent cette reserve.",
+    "objet": "Compter, sur les trois cibles, la proportion d'actifs et de leurres portant un motif electrophile de la classe qui reagit avec une cysteine catalytique. Comptage CHIMIQUE, anterieur a tout amarrage : il ne regle rien et ne decide rien.",
+    "deux_jeux_de_patrons": "Les deux jeux employes le 2026-09-27 sont declares ici, et le script les compte TOUS LES DEUX. Motif : le premier comptage donnait 75,9 % contre 47,1 %, le second 51,8 % contre 7,9 %, et l'ecart ne vient pas des donnees mais de la definition. Ne versionner que le jeu retenu masquerait cette dependance ; les versionner tous deux la rend mesurable.",
+    "pourquoi_les_larges_sont_ecartes": "Une cetone a groupe partant generique attrape amides et esters ; une enone conjuguee generique attrape chromones et quinones. Ni les uns ni les autres ne sont des warheads. Les patrons larges sont conserves pour la comparaison, non pour le resultat.",
+    "ce_que_le_comptage_n_etablit_pas": "Une presence de sous-structure est un INDICE de mecanisme covalent, non une demonstration. Le comptage ne dit rien du mecanisme reel d'une molecule donnee."
+  },
+  "jeu_retenu": "resserres",
+  "par_jeu_de_patrons": {
+    "resserres": {
+      "n_patrons": 10,
+      "patrons": {
+        "aldehyde": "[CX3H1](=O)[CX4]",
+        "alpha_halo_cetone": "[CX3](=O)[CX4;H1,H2][F,Cl,Br,I]",
+        "acyloxymethyl_cetone": "[CX3](=O)[CX4H2][OX2][CX3](=[OX1])[#6]",
+        "phenoxymethyl_cetone": "[CX3](=O)[CX4H2][OX2]c",
+        "alpha_dicarbonyle": "[CX3](=O)[CX3](=[OX1])",
+        "vinyl_sulfone": "[CX3H1]=[CX3H1][SX4](=[OX1])(=[OX1])",
+        "epoxyde": "[OX2r3]1[#6r3][#6r3]1",
+        "aziridine": "[NX3r3]1[#6r3][#6r3]1",
+        "boronique": "[BX3]([OX2H])[OX2H]",
+        "michael_nitrile": "[CX3]=[CX3][CX2]#[NX1]"
+      },
+      "comptes": {
+        "actifs": {
+          "n_lignes": 383,
+          "n_lues": 383,
+          "n_illisibles": 0,
+          "exemples_illisibles": null,
+          "n_porteurs_d_un_warhead": 1,
+          "n_acide_carboxylique": 4,
+          "n_warhead_et_acide": 1,
+          "par_motif": {
+            "phenoxymethyl_cetone": 1
+          }
+        },
+        "leurres": {
+          "n_lignes": 20685,
+          "n_lues": 20685,
+          "n_illisibles": 0,
+          "exemples_illisibles": null,
+          "n_porteurs_d_un_warhead": 544,
+          "n_acide_carboxylique": 221,
+          "n_warhead_et_acide": 8,
+          "par_motif": {
+            "acyloxymethyl_cetone": 43,
+            "aldehyde": 3,
+            "alpha_dicarbonyle": 60,
+            "alpha_halo_cetone": 59,
+            "epoxyde": 3,
+            "michael_nitrile": 255,
+            "phenoxymethyl_cetone": 119,
+            "vinyl_sulfone": 3
+          }
+        }
+      },
+      "enrichissements": {
+        "acide": {
+          "actifs_pourcent": 1.044,
+          "leurres_pourcent": 1.068,
+          "enrichissement": 0.978
+        },
+        "motif:acyloxymethyl_cetone": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.208,
+          "enrichissement": 0.0
+        },
+        "motif:aldehyde": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.015,
+          "enrichissement": 0.0
+        },
+        "motif:alpha_dicarbonyle": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.29,
+          "enrichissement": 0.0
+        },
+        "motif:alpha_halo_cetone": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.285,
+          "enrichissement": 0.0
+        },
+        "motif:epoxyde": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.015,
+          "enrichissement": 0.0
+        },
+        "motif:michael_nitrile": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 1.233,
+          "enrichissement": 0.0
+        },
+        "motif:phenoxymethyl_cetone": {
+          "actifs_pourcent": 0.261,
+          "leurres_pourcent": 0.575,
+          "enrichissement": 0.454
+        },
+        "motif:vinyl_sulfone": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.015,
+          "enrichissement": 0.0
+        },
+        "warhead": {
+          "actifs_pourcent": 0.261,
+          "leurres_pourcent": 2.63,
+          "enrichissement": 0.099
+        },
+        "warhead_et_acide": {
+          "actifs_pourcent": 0.261,
+          "leurres_pourcent": 0.039,
+          "enrichissement": 6.751
+        }
+      },
+      "retenu": true
+    },
+    "larges": {
+      "n_patrons": 12,
+      "patrons": {
+        "aldehyde": "[CX3H1](=O)[#6]",
+        "alpha_halo_cetone": "[CX3](=O)[CX4][F,Cl,Br,I]",
+        "acyloxymethyl_cetone": "[CX3](=O)[CX4H2][OX2][CX3]=[OX1]",
+        "cetone_a_groupe_partant": "[CX3](=O)[CX4H2][OX2,NX3,SX2]",
+        "alpha_dicarbonyle": "[CX3](=O)[CX3](=O)",
+        "nitrile": "[NX1]#[CX2][#6]",
+        "michael_carbonyle": "[CX3]=[CX3][CX3]=[OX1]",
+        "michael_sulfone": "[CX3]=[CX3][SX4](=[OX1])(=[OX1])",
+        "michael_nitrile": "[CX3]=[CX3][CX2]#[NX1]",
+        "epoxyde": "[OX2r3]1[#6r3][#6r3]1",
+        "aziridine": "[NX3r3]1[#6r3][#6r3]1",
+        "boronique": "[BX3]([OX2H])[OX2H]"
+      },
+      "comptes": {
+        "actifs": {
+          "n_lignes": 383,
+          "n_lues": 383,
+          "n_illisibles": 0,
+          "exemples_illisibles": null,
+          "n_porteurs_d_un_warhead": 46,
+          "n_acide_carboxylique": 4,
+          "n_warhead_et_acide": 3,
+          "par_motif": {
+            "alpha_halo_cetone": 6,
+            "cetone_a_groupe_partant": 1,
+            "michael_carbonyle": 37,
+            "nitrile": 2
+          }
+        },
+        "leurres": {
+          "n_lignes": 20685,
+          "n_lues": 20685,
+          "n_illisibles": 0,
+          "exemples_illisibles": null,
+          "n_porteurs_d_un_warhead": 3084,
+          "n_acide_carboxylique": 221,
+          "n_warhead_et_acide": 55,
+          "par_motif": {
+            "acyloxymethyl_cetone": 43,
+            "aldehyde": 8,
+            "alpha_dicarbonyle": 60,
+            "alpha_halo_cetone": 78,
+            "cetone_a_groupe_partant": 1037,
+            "epoxyde": 3,
+            "michael_carbonyle": 1403,
+            "michael_nitrile": 255,
+            "michael_sulfone": 16,
+            "nitrile": 738
+          }
+        }
+      },
+      "enrichissements": {
+        "acide": {
+          "actifs_pourcent": 1.044,
+          "leurres_pourcent": 1.068,
+          "enrichissement": 0.978
+        },
+        "motif:acyloxymethyl_cetone": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.208,
+          "enrichissement": 0.0
+        },
+        "motif:aldehyde": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.039,
+          "enrichissement": 0.0
+        },
+        "motif:alpha_dicarbonyle": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.29,
+          "enrichissement": 0.0
+        },
+        "motif:alpha_halo_cetone": {
+          "actifs_pourcent": 1.567,
+          "leurres_pourcent": 0.377,
+          "enrichissement": 4.154
+        },
+        "motif:cetone_a_groupe_partant": {
+          "actifs_pourcent": 0.261,
+          "leurres_pourcent": 5.013,
+          "enrichissement": 0.052
+        },
+        "motif:epoxyde": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.015,
+          "enrichissement": 0.0
+        },
+        "motif:michael_carbonyle": {
+          "actifs_pourcent": 9.661,
+          "leurres_pourcent": 6.783,
+          "enrichissement": 1.424
+        },
+        "motif:michael_nitrile": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 1.233,
+          "enrichissement": 0.0
+        },
+        "motif:michael_sulfone": {
+          "actifs_pourcent": 0.0,
+          "leurres_pourcent": 0.077,
+          "enrichissement": 0.0
+        },
+        "motif:nitrile": {
+          "actifs_pourcent": 0.522,
+          "leurres_pourcent": 3.568,
+          "enrichissement": 0.146
+        },
+        "warhead": {
+          "actifs_pourcent": 12.01,
+          "leurres_pourcent": 14.909,
+          "enrichissement": 0.806
+        },
+        "warhead_et_acide": {
+          "actifs_pourcent": 0.783,
+          "leurres_pourcent": 0.266,
+          "enrichissement": 2.946
+        }
+      },
+      "retenu": false
+    }
+  },
+  "resume_du_jeu_retenu": {
+    "warhead": {
+      "actifs_pourcent": 0.261,
+      "leurres_pourcent": 2.63,
+      "enrichissement": 0.099
+    },
+    "acide": {
+      "actifs_pourcent": 1.044,
+      "leurres_pourcent": 1.068,
+      "enrichissement": 0.978
+    },
+    "warhead_et_acide": {
+      "actifs_pourcent": 0.261,
+      "leurres_pourcent": 0.039,
+      "enrichissement": 6.751
+    }
+  },
+  "dependance_a_la_definition": {
+    "warhead_actifs_pourcent": {
+      "resserres": 0.261,
+      "larges": 12.01
+    },
+    "warhead_leurres_pourcent": {
+      "resserres": 2.63,
+      "larges": 14.909
+    },
+    "commentaire": "L'écart entre les deux jeux de patrons ne vient pas des données mais de la définition. C'est la raison pour laquelle les deux sont versionnés : un chiffre qui change avec sa définition ne peut entrer au protocole qu'accompagné d'elle."
+  },
+  "limites_declarees": [
+    "Une présence de sous-structure est un INDICE de mécanisme covalent, non une démonstration. Le comptage ne dit rien du mécanisme réel d'une molécule donnée.",
+    "Le comptage porte sur les effectifs BRUTS des fichiers distribués, sans agrégation par parente : il ne partage donc pas le dénominateur des métriques du verdict, et ne s'y compare pas directement.",
+    "Les deux jeux de patrons sont comptés ; seul celui déclaré « jeu_retenu » fournit le résultat. Changer ce champ change le résultat sans changer les données."
+  ],
+  "provenance": {
+    "schema": "criblage/provenance/1",
+    "horodatage_utc": "2026-09-30T11:28:56+00:00",
+    "graine": {
+      "valeur": null,
+      "motif_absence": "comptage déterministe : aucun tirage aléatoire"
+    },
+    "empreintes": {
+      "script": {
+        "chemin": "scripts/compter_motifs.py",
+        "sha256": "4ad69c34391d13538b77a78750d8a77dc089d55764b2a469e29c8debce7d7c1d"
+      },
+      "configurations": [
+        {
+          "chemin": "config/comptage_motifs.json",
+          "sha256": "d0207458d8021d63bf7b5a82b1c59b967d341d2e854c71cd922ad1ba533bd9da"
+        },
+        {
+          "chemin": "protocoles/07_validation.gel.json",
+          "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+        }
+      ],
+      "code": {
+        "racine": "src/criblage",
+        "motif": "*.py",
+        "n_fichiers": 29,
+        "agregat_sha256": "30c487c58e61b565f24af9c7ebf459e8c531a009644e2e3494ba8d951be5e190",
+        "par_fichier": {
+          "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+          "alertes.py": "ff87911872171e0b869ef14898a235bac271b63f9743b7f1db47e58c6f378c70",
+          "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+          "amarrage/configuration.py": "af96f708251b26d944b95a540687f910a2fc17ebe9d4b0912a77036e9717f7a4",
+          "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
+          "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+          "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+          "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+          "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
+          "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
+          "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
+          "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
+          "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
+          "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+          "erreurs.py": "cacb60f4e9b745c6418b50397eee35a87474e5519d9060976b44ad1ee037752b",
+          "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+          "filtrage/artefact.py": "2facb0e401a0ab20cca89e2386c91bd37d112f4ac17ea14e2f5080dfe4e7fcfc",
+          "filtrage/configuration.py": "7b676c645854564fde6eacdc3716fa3361e354493ddd3e7a4397eec1da15e1d0",
+          "filtrage/criteres.py": "00fdc19849c0c8d391b22305b22f95739645cec78575a0870495651a4f01a82b",
+          "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+          "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
+          "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
+          "ligands/echantillon.py": "c0085bb2d8569eefa16e6ada971a9bb2f7e83f6df0097171db285cccfb9deef9",
+          "ligands/manifeste.py": "8ea76046169ac7c144e3c61fc9e386c100ad26da4985d5ec935019cf4a3cafcc",
+          "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
+          "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+          "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+          "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
+          "validation/metriques_reglage.py": "f0278e1fd9a0ebf65f7b14097294e04a8155706e5f7f0e58a56e3aa3750dba90"
+        }
+      }
+    },
+    "versions": {
+      "python": "3.11.16",
+      "implementation": "CPython",
+      "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "bibliotheques": {
+        "rdkit": "2026.03.1",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "pandas": "3.0.6",
+        "sklearn": "1.9.1",
+        "openbabel": "3.2.1"
+      },
+      "executables": {
+        "vina": "AutoDock Vina f458505-mod",
+        "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+      }
+    },
+    "git": {
+      "commit": "77446150777e12cb6fbc93c2ec51f28878629e99",
+      "branche": "main",
+      "arbre_propre": false,
+      "n_fichiers_modifies": 3,
+      "avertissement": null
+    }
+  }
+}

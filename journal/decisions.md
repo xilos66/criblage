@@ -1555,3 +1555,60 @@ L'entrée du 2026-09-29 dénombrait trois contrôles qui s'étaient trompés, et
 Il n'a été trouvé qu'en regardant les taux de rejet par classe, c'est-à-dire en lisant un chiffre que rien n'obligeait à lire.
 
 **Le sens d'erreur favorable n'est donc pas une propriété des contrôles, c'est une propriété de leur place dans le pipeline.** Un contrôle dont l'échec bloque se voit ; un contrôle dont l'échec n'alimente qu'un chiffre ne se voit que si quelqu'un lit le chiffre. La confiance accordée le 2026-09-29 valait pour les premiers, pas pour les seconds.
+
+---
+
+## 2026-09-30 — Comptage des motifs reproduit par le dépôt, et ce que les trois cibles montrent
+
+La réserve de méthode du 2026-09-27 est levée : `scripts/compter_motifs.py` et `config/comptage_motifs.json` reproduisent le comptage avec empreintes et provenance. **Les deux jeux de patrons sont versionnés et comptés**, non le seul retenu.
+
+### Le comptage de `casp3` est reproduit à la décimale
+
+| | bac à sable, 2026-09-27 | dépôt, 2026-09-30 |
+|---|---|---|
+| warhead, actifs | 51,8 % | **51,76 %** |
+| warhead, leurres | 7,9 % | **7,93 %** |
+| enrichissement | 6,5× | **6,523×** |
+| warhead + acide, actifs | 17,1 % | **17,09 %** |
+| warhead + acide, leurres | 0,9 % | **0,87 %** |
+| enrichissement | 19,7× | **19,657×** |
+
+### Ce que les deux autres cibles établissent, et qui manquait
+
+Le comptage du 2026-09-27 ne portait que sur `casp3`. Il n'avait donc **aucun point de comparaison** : rien ne disait si l'enrichissement mesuré était propre à cette cible ou un artefact des patrons choisis.
+
+Enrichissement en warhead, jeu resserré :
+
+| cible | actifs | leurres | enrichissement |
+|---|---|---|---|
+| **casp3** | 51,76 % | 7,93 % | **6,523×** |
+| aces | 1,54 % | 3,61 % | **0,428×** |
+| esr1 | 0,26 % | 2,63 % | **0,099×** |
+
+**Sur `aces` et `esr1`, les actifs sont APPAUVRIS en warheads**, d'un facteur 2,3 et 10. Le jeu de patrons ne fabrique donc pas le signal : s'il était trop large, il enrichirait partout. Il n'enrichit que là où la chimie le prédit — `casp3` est une protéase à cystéine, `aces` une hydrolase à sérine, `esr1` un récepteur nucléaire.
+
+**C'est ce qui rend le chiffre portable au §12**, et ce qui manquait le 2026-09-27. Une mesure sur une cible seule ne se distingue pas d'un artefact de méthode ; la même mesure sur trois cibles dont deux servent de témoins négatifs, si.
+
+### La dépendance à la définition, mesurée sur les trois cibles
+
+Enrichissement en warhead selon le jeu de patrons :
+
+| cible | resserrés | larges |
+|---|---|---|
+| casp3 | **6,523×** | 1,602× |
+| aces | 0,428× | 0,951× |
+| esr1 | 0,099× | 0,806× |
+
+Le jeu large ramène les trois cibles autour de 1 : il ne discrimine rien, sur aucune cible. Cela confirme ce qui n'était qu'une présomption le 2026-09-27 — une cétone à groupe partant générique attrape amides et esters, une énone conjuguée attrape chromones et quinones, et ces motifs sont partout.
+
+**Les deux jeux restent versionnés.** Ne garder que le retenu masquerait la dépendance au lieu de la rendre mesurable, et c'est cette dépendance qui interdisait au chiffre d'entrer au protocole.
+
+### Ce que le comptage n'établit toujours pas
+
+Une présence de sous-structure est un **indice** de mécanisme covalent, non une démonstration. Le comptage ne dit rien du mécanisme réel d'une molécule donnée.
+
+Il porte de plus sur les **effectifs bruts** des fichiers distribués, sans agrégation par parente : il ne partage donc pas le dénominateur des métriques du verdict et ne s'y compare pas directement.
+
+### État de la question du §12
+
+Le chiffre est désormais reproductible, versionné, empreint, et étayé par deux témoins négatifs. **La décision de le porter au §12 du protocole gelé reste entière et appartient à l'utilisateur** : elle modifierait un protocole gelé, ce que ni le script ni la présente entrée ne font.
