@@ -1460,3 +1460,75 @@ Les critères de propriétés et les filtres chimiques (PAINS, groupes réactifs
 **L'artefact se calcule à chaque passage**, sous le nom `auc_artefactuelle_si_regime_a`, avec en clair au manifeste qu'il ne s'agit d'aucune mesure de performance. Le nom est délibérément lourd : un chiffre flatteur mal étiqueté finit par être cité.
 
 **Le refus est par défaut, non sur renvoi.** Appliquer le filtre à l'amarrage est refusé par le code, sans clé de configuration qui puisse le lever. La différence compte : une décision au journal peut se prendre à la légère, un refus par défaut oblige à écrire pourquoi on l'écarte — et ici à toucher au code, au gel et au journal ensemble.
+
+---
+
+## 2026-09-30 — Correction d'une inférence inversée, et l'argument plus fort contre le régime A
+
+### 1. L'inférence à corriger
+
+Il avait été inféré du couple « +0,0403 à g = 0, +0,0034 à g = 5 % » qu'un filtre **réellement discriminant** produit un gain modeste et un filtre **aveugle** un gros gain, la métrique récompensant alors l'inverse de ce qu'on cherche.
+
+**L'inférence est inversée.** `g` = 0 — le filtre ne rejette **aucun** actif — est le cas **le plus** discriminant, non le plus aveugle. Table complète, à A = 0,798 :
+
+| | g = 0 % | g = 5 % | g = 10 % | g = 20 % |
+|---|---|---|---|---|
+| f = 10 % | **+0,0202** | −0,0183 | −0,0567 | −0,1335 |
+| f = 20 % | **+0,0403** | +0,0034 | −0,0335 | −0,1074 |
+| f = 50 % | **+0,1008** | +0,0684 | +0,0359 | −0,0290 |
+
+Un filtre aveugle au sens strict rejette les deux classes au même taux, `f` = `g`, et il **perd** :
+
+| f = g | gain |
+|---|---|
+| 10 % | **−0,0567** |
+| 20 % | **−0,1074** |
+| 50 % | **−0,2238** |
+
+**La métrique récompense donc la discrimination et punit l'aveuglement.** C'est le sens rassurant, et il faut le constater avant de chercher plus loin.
+
+### 2. L'argument plus fort, et il est ailleurs
+
+Mesuré sur les scores réels d'`esr1`, en faisant varier **quels** leurres le filtre rejette, à taux constant de 20 % :
+
+| leurres rejetés | AUC | gain |
+|---|---|---|
+| **ceux aux meilleurs scores** | 0,9083 | **+0,1100** |
+| au hasard | 0,8382 | +0,0398 |
+| ceux aux pires scores | 0,8019 | **+0,0036** |
+
+**Le gain est concentré là où l'amarrage échoue.** Un leurre que Vina score bien est un faux positif : il ne contribue presque rien à l'AUC, et le filtrer lui fait contribuer 1,00. Un leurre que Vina score déjà mal contribuait déjà presque 1,00, et le filtrer ne rapporte rien — +0,0036, trente fois moins.
+
+**Le régime A crédite donc le filtre exactement des erreurs de l'amarrage.** Plus le docking est mauvais sur une molécule, plus il est rentable de ne pas la docker. Un pipeline dont l'amarrage se dégraderait verrait le rendement de son filtre augmenter — la métrique compenserait la dégradation au lieu de la montrer.
+
+Le mécanisme profond : **le pire rang confond deux affirmations différentes.** « Cette molécule n'est pas un ligand plausible » est ce qu'un filtre peut soutenir. « Cette molécule s'amarre plus mal que tous les actifs » est ce qu'il ne peut pas. Le régime A tire la seconde de la première.
+
+C'est un argument plus fort que la pompe arithmétique, parce qu'il ne dépend d'aucun taux de rejet : même un filtre parfaitement justifié, appliqué à un taux modeste, serait crédité pour ce que l'amarrage n'a pas su faire.
+
+### 3. L'erreur sur `CG`, et ce qui compte dedans
+
+**L'erreur elle-même est mineure.** La liste déclarée des types AutoDock omettait `CG`, le carbone de fermeture d'un macrocycle produit par Meeko — un **vrai** carbone, que Vina paramètre, à distinguer des pseudo-atomes `G0` à `G9` que le critère ignorait correctement. La distinction était écrite dans `src/criblage/cible/pdbqt.py` depuis le 2026-09-27 et a été omise ici. Corrigée en un passage.
+
+**Ce qui compte est que la réfutation dormait déjà sur le disque.** Le premier passage a rejeté 56 molécules du sous-échantillon d'`esr1`, dont 29 actifs, en déclarant leur type non paramétré par Vina. **Ces 56 molécules s'étaient toutes amarrées sans échec**, parmi les 7 650 amarrages du §8 achevés le matin même. Le filtre affirmait contre une mesure acquise, sans la consulter.
+
+Effet chiffré de l'erreur, pour mémoire : le taux de rejet était de 7,59 % chez les actifs contre 2,35 % chez les leurres — le filtre rejetait **préférentiellement les actifs**, parce que ce sont eux qui portent les macrocycles. Sous un régime A, il aurait **déprimé** l'AUC de 0,055.
+
+### 4. Le principe qui en découle, et qui dépasse ce cas
+
+**Un contrôle qui peut être réfuté par les mesures déjà au dépôt doit l'être automatiquement, non sur relecture.**
+
+`03_filtrer.py` refuse désormais en code CONFORMITE tout rejet contredit par un amarrage réussi, parce que l'erreur est alors dans la **déclaration** et non dans la molécule. Le filtre devient falsifiable par ce que le dépôt contient déjà.
+
+C'est la différence entre **un dépôt qui conserve des mesures et un dépôt qui s'en sert.** Les 7 650 amarrages étaient là, avec leur provenance et leurs empreintes ; rien ne les confrontait à quoi que ce soit. Une mesure qu'aucun contrôle n'interroge n'est qu'une archive.
+
+La règle vaut au-delà du filtrage. Partout où une déclaration affirme quelque chose que le dépôt peut démentir — un type non supporté, un effectif annoncé, une empreinte attendue, une composition déclarée — la confrontation doit être dans le code.
+
+### 5. Quatrième contrôle fautif, et le premier qui l'a été en silence
+
+L'entrée du 2026-09-29 dénombrait trois contrôles qui s'étaient trompés, et concluait que **le sens d'erreur était le bon** : un contrôle trop strict refuse à tort, ce qui se voit, coûte une correction, et l'on repart.
+
+**`CG` est le quatrième, et il qualifie cette conclusion.** Les trois premiers ont refusé bruyamment : le script s'arrêtait, en code non nul, avec son motif. Celui-ci a refusé **en silence** — le passage a conclu en code 0, écrit son manifeste, et rendu un artefact de −0,055 qui n'avait l'air de rien d'anormal. Le régime C absorbe les rejets du filtre dans une **mesure** au lieu d'un blocage : un rejet fautif n'y arrête donc rien.
+
+Il n'a été trouvé qu'en regardant les taux de rejet par classe, c'est-à-dire en lisant un chiffre que rien n'obligeait à lire.
+
+**Le sens d'erreur favorable n'est donc pas une propriété des contrôles, c'est une propriété de leur place dans le pipeline.** Un contrôle dont l'échec bloque se voit ; un contrôle dont l'échec n'alimente qu'un chiffre ne se voit que si quelqu'un lit le chiffre. La confiance accordée le 2026-09-29 valait pour les premiers, pas pour les seconds.
