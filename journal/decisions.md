@@ -1269,3 +1269,43 @@ Le relèvement de la borne reste consigné et daté ; il n'est pas rétracté. S
 Le registre garde désormais trace de **toute** exécution touchant une cible d'étalonnage, non des seuls passages producteurs de verdict. L'interprétation du 2026-09-28 tient — une préparation n'est pas un passage, l'étape 1 n'écrivant aucune AUC — mais elle n'en fait pas quelque chose qui puisse rester sans trace. Un registre qui ne garderait que les passages ne dirait rien de ce qui les a précédés, et le jour où un vrai passage y sera consigné, on verra qu'il s'inscrit dans une suite dont rien n'a été omis.
 
 Ces deux lignes ne consomment pas le passage unique que le gel prévoit par cible : elles ne produisent aucune métrique.
+
+---
+
+## 2026-09-30 — Un motif : le dépôt est plus prudent que la mémoire, et toujours dans le même sens
+
+Consigné ici parce que c'est là qu'on le relira, et parce qu'un motif qui se répète trois fois en quatre jours n'est pas une coïncidence.
+
+### Les trois cas, sans les aplatir
+
+Ils ne sont pas de même nature, et les présenter comme un seul affaiblirait l'observation.
+
+**1. 2026-09-28 — une condition oubliée.** Le 2026-09-27, l'utilisateur avait posé que l'interprétation du §10 « devra être consignée au journal avant toute préparation d'`aces` ou de `casp3` ». Le 2026-09-28 il a demandé de préparer les deux cibles sans mentionner cette condition. Le journal ne portait rien ; l'entrée a été écrite avant le passage.
+
+**2. 2026-09-29 — une règle réelle, mal attribuée en objet et en date.** Il a été demandé de retenir `m` = 5,75 au titre d'une règle de départage par le plus petit `m`, « proposée le 2026-09-26 et validée ». Vérification : absente du journal, des configurations, du protocole et du gel ; et **chronologiquement impossible**, la notion de balayage naissant le 2026-09-27. L'utilisateur a précisé ensuite que la règle avait bien été discutée le 2026-09-26, mais **à propos du second sous-échantillon**, et jamais écrite.
+
+**3. 2026-09-30 — un chiffre réel, mal attribué en source et en statut.** Il a été attribué à l'entrée du 2026-09-26 une prédiction ponctuelle de σ(AUC) à 0,000325, soit 1,1 % du seuil. L'entrée écrit une **fourchette** : « entre 0,0004 et 0,0034 selon les hypothèses ». L'utilisateur a précisé que 0,000325 venait d'un tableau de calcul, non de l'entrée.
+
+### Ce qu'ils ont en commun
+
+**Dans les trois cas, quelque chose de réel était bien en mémoire — mais avec plus de précision, plus d'autorité, ou plus d'antériorité que le dépôt ne lui en accorde.** Jamais une invention : toujours une compression. Une fourchette devient un point, une discussion devient une règle validée, une intention devient une condition remplie.
+
+Le sens est constant, et il n'est pas surprenant : la mémoire retient la conclusion et perd l'incertitude qui l'accompagnait, parce que c'est la conclusion qui sert. Ce qui disparaît en chemin est précisément ce qui rendrait la conclusion contestable.
+
+### La contre-observation, sans laquelle l'entrée serait malhonnête
+
+**Sur le fond, les corrections de l'utilisateur contre moi ont été régulièrement justes.** Le critère géométrique pour `m` était vide à cause du ligand covalent de `casp3`, ce que je n'avais pas vu ; ma mesure de coût du 2026-09-26 était supplantée et non contredite, distinction que je formulais mal ; la symétrie entre les deux critères non déclarés m'aurait échappé s'il ne l'avait pas nommée ; seize molécules n'avaient pas la puissance de trancher un signe.
+
+**Le motif est donc spécifique à la provenance, non au jugement.** C'est une distinction à tenir : ce qui se dégrade en mémoire, ici, ce sont les dates, les statuts et les degrés de certitude — pas la compétence sur le fond.
+
+### La leçon de méthode, qui est la partie utile
+
+Dans le cas 2, **le journal seul n'a pas suffi.** Son silence était ambigu : ne pas trouver une règle peut signifier qu'elle n'existe pas, ou qu'on cherche mal. Ce qui a tranché est **l'histoire des commits** — le mot « balayage » entre au journal le 2026-09-27, et le champ de configuration naît le même jour.
+
+**Règle à appliquer désormais : toute affirmation d'antériorité se vérifie sur les dates du dépôt, non sur le seul contenu du journal.** Un journal dit ce qu'il contient ; seul `git log` dit quand il l'a contenu. Les deux sont nécessaires, et le second est celui qu'on oublie de consulter.
+
+### Pourquoi ce motif ne discrédite rien
+
+Aucun des trois cas n'a produit de résultat faux, et c'est le dispositif qui l'explique : chaque décision est datée, chaque chiffre a une source consignée, chaque configuration a une empreinte. Une mémoire qui resserre ne fait alors de dégât que si personne ne vérifie.
+
+Le risque réel n'est pas là. Il est que ces vérifications deviennent rituelles — faites, mais sans attention — au moment précis où elles contrarieraient une décision qu'on a envie de prendre. Les trois cas se sont tous produits à un moment de ce genre : la veille d'un passage, au choix d'une valeur, à la mise en jeu d'une prédiction.

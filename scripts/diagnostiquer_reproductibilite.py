@@ -92,7 +92,7 @@ def echecs_amont(cible: str, jeu: str) -> tuple[list[dict[str, Any]], int]:
 def amarrer(cible: str, jeu: str, graine: int, travail: Path) -> None:
     """Délègue à l'étape 4, pour que le diagnostic mesure ce que le pipeline fait."""
     commande = [
-        sys.executable, str(RACINE / "scripts" / "04_amarrer.py"),
+        sys.executable, "-u", str(RACINE / "scripts" / "04_amarrer.py"),
         "--cible", cible, "--jeu", jeu, "--graine", str(graine),
         "--travail", str(travail),
     ]

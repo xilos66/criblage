@@ -139,7 +139,7 @@ def amarrer(cible: str, jeu: str, manifeste_boite: Path, travail: Path) -> None:
     l'étape 4 garantit que le balayage mesure bien ce que le pipeline fera.
     """
     commande = [
-        sys.executable, str(RACINE / "scripts" / "04_amarrer.py"),
+        sys.executable, "-u", str(RACINE / "scripts" / "04_amarrer.py"),
         "--cible", cible, "--jeu", jeu,
         "--boite", str(manifeste_boite), "--travail", str(travail),
     ]
