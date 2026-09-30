@@ -1612,3 +1612,49 @@ Il porte de plus sur les **effectifs bruts** des fichiers distribués, sans agr�
 ### État de la question du §12
 
 Le chiffre est désormais reproductible, versionné, empreint, et étayé par deux témoins négatifs. **La décision de le porter au §12 du protocole gelé reste entière et appartient à l'utilisateur** : elle modifierait un protocole gelé, ce que ni le script ni la présente entrée ne font.
+
+---
+
+## 2026-09-30 — Modification du protocole gelé : §12 point 10, la covalence des actifs de `casp3`
+
+**Décision de l'utilisateur.** Première modification du protocole depuis son gel du 2026-09-25.
+
+### Nature de la modification, et ce qu'elle n'est pas
+
+**Modification du protocole, non d'un paramètre.** Le §10.4 ne s'applique donc pas : aucun paramètre des étapes 1 à 6 n'est touché, aucun réglage n'est rouvert, et rien de ce qui a été mesuré ne change de valeur. La modification **ajoute une limite reconnue** au §12 ; elle ne modifie ni une métrique, ni un seuil, ni une règle de décision.
+
+Le gel opérationnel `07_validation.gel.json` est **inchangé** : sa version reste 0.9.0 et son empreinte `3b8f94a989d9f1a5…` est identique avant et après. Seul le document change.
+
+### Empreintes, comme le §0.4 l'exige
+
+| | |
+|---|---|
+| Version du document, avant | 0.12.0 |
+| Version du document, après | **0.13.0** |
+| SHA-256 de `07_validation.md`, avant | `6c2cc69a338f5d05feb07a544095e43704af89bec710228ba6f5e6cdb6c26e66` |
+| SHA-256 de `07_validation.md`, après | **`f0d299637c34234c63d9f76826b582d389df12f8b17e1dfd87aef73dd525241f`** |
+| SHA-256 du gel, avant et après | `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
+
+`protocoles/07_validation.sha256` est mis à jour **dans le même commit**, comme le §0.4 le prescrit.
+
+### Ce que la limite dit
+
+Les actifs de `casp3` sont enrichis d'un facteur **6,52** en motifs électrophiles propres aux protéases à cystéine — 51,76 % contre 7,93 % chez les leurres — et la signature complète, électrophile plus acide mimant l'aspartate P1, d'un facteur **19,66**. Le ligand co-cristallisé de 2CNK est lui-même lié de façon covalente à CYS163, à **1,816 Å**. Une méthode non covalente interroge donc sur cette cible des molécules dont une part de l'affinité repose sur une liaison chimique qu'elle ne modélise pas.
+
+**La mesure est spécifique de la cible et non un artefact des patrons** : les deux autres cibles, comptées avec les mêmes patrons, montrent un appauvrissement des actifs — enrichissement 0,428 sur `aces`, 0,099 sur `esr1`. C'est ce point qui rendait le chiffre portable au protocole, et il manquait le 2026-09-27.
+
+### Ce que la limite n'implique pas, et c'est l'erreur corrigée
+
+**Elle ne désavantage pas le pipeline face à la référence.** DOCK 3.6 a mesuré 0,7194 en amarrage non covalent sur exactement cette population : le handicap pèse identiquement des deux côtés, et la référence reste opposable au sens du §2.
+
+C'était l'erreur du 2026-09-27, retirée par l'utilisateur le jour même. Elle est inscrite dans le protocole sous cette forme corrigée, de sorte que la lecture erronée ne puisse pas se reformer.
+
+### Ce qu'elle implique
+
+Un **plafond absolu** sur ce qu'une méthode non covalente peut atteindre ici, indépendant de la qualité du pipeline. Et un **risque accru que l'enrichissement vienne du tri physicochimique** plutôt que du mode de liaison : 42,71 % d'acides carboxyliques chez les actifs contre 15,42 % chez les leurres, quand la poche S1 reconnaît un aspartate — un classement par charge suffirait à enrichir sans qu'aucune pose soit juste.
+
+Le protocole instrumentait déjà ce risque par la ligne de base « propriétés seules » du §8 et la condition de lecture du §7. **Ce que la limite ajoute est la raison chimique de s'y attendre sur cette cible précise**, et non sur les deux autres.
+
+### Ce qui reste ouvert
+
+Une sous-structure électrophile est un indice de covalence, non une démonstration. La part exacte de l'affinité qui repose sur la liaison covalente n'est pas mesurée, et le protocole ne la mesure pas.

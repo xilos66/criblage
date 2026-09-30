@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.12.0 |
+| Version | 0.13.0 |
 | Statut | **gelé** le 2026-09-25 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
@@ -297,6 +297,26 @@ Inscrites ici pour être lues avec le résultat, pas découvertes après.
    *Ce qui reste ouvert* : rien ne dit qu'un tiers, partant de la page seule et sans faire le comptage, aurait désigné ces mêmes colonnes. La sémantique retenue est inférée, pas documentée par la source.
 
    *Portée dans le temps* : la limite ne vaut que pour cette première acquisition. Les effectifs sont désormais inscrits au gel et à la configuration ; **à partir du prochain téléchargement, le critère 4 redevient indépendant** et tout écart basculera la référence en `a_verifier`.
+
+10. **Les actifs de `casp3` sont en majorité des inhibiteurs covalents, et la méthode ne modélise pas la covalence.**
+
+    Comptage de sous-structures par `scripts/compter_motifs.py`, patrons déclarés et versionnés dans `config/comptage_motifs.json`, antérieur à tout amarrage : **51,76 % des actifs de `casp3` portent un motif électrophile** de la classe qui réagit avec une cystéine catalytique — aldéhyde, cétone α-halogénée, α-dicarbonyle, époxyde, cétone à méthylène activé — contre **7,93 % des leurres**, soit un enrichissement de **6,52**. La signature classique de l'inhibiteur de caspase, motif électrophile **et** acide carboxylique mimant l'aspartate P1, est présente chez **17,09 %** des actifs contre **0,87 %** des leurres, soit **19,66**.
+
+    **La mesure est spécifique de la cible, non un artefact des patrons.** Les deux autres cibles, comptées avec les mêmes patrons, montrent un **appauvrissement** des actifs : enrichissement **0,428** sur `aces`, **0,099** sur `esr1`. Des patrons trop larges enrichiraient partout ; ceux-ci n'enrichissent que là où la chimie le prédit — protéase à cystéine contre hydrolase à sérine et récepteur nucléaire.
+
+    **Le ligand co-cristallisé de la structure de référence est lui-même covalent.** Dans 2CNK, le soufre de CYS163 se trouve à **1,816 Å** du carbone C7 du ligand `MY2` : c'est une longueur de liaison simple carbone–soufre, non un contact.
+
+    Une méthode d'amarrage non covalente interroge donc, sur `casp3`, des molécules dont une part de l'affinité repose sur une liaison chimique qu'elle ne modélise pas.
+
+    *Ce que cette limite n'implique pas.* **Elle ne désavantage pas le pipeline face à la référence.** DOCK 3.6 a mesuré 0,7194 en amarrage non covalent sur exactement cette population : le handicap pèse identiquement des deux côtés de la comparaison, et la référence reste opposable au sens du §2.
+
+    *Ce qu'elle implique.* D'abord un **plafond absolu** sur ce qu'une méthode non covalente peut atteindre sur cette cible, indépendant de la qualité du pipeline. Ensuite un **risque accru que l'enrichissement obtenu vienne du tri physicochimique plutôt que du mode de liaison** : les actifs de `casp3` portent un acide carboxylique à **42,71 %** contre **15,42 %** des leurres, et la poche S1 reconnaissant un aspartate, un classement par charge suffirait à produire de l'enrichissement sans qu'aucune pose soit juste.
+
+    Le protocole instrumente déjà ce second risque — ligne de base « propriétés seules » du §8, condition de lecture des propriétés du §7 — et ne l'instrumente pas mieux du fait de la présente limite. **Ce que la limite ajoute est la raison chimique de s'y attendre sur cette cible précise**, et non sur les deux autres. Un enrichissement sur `casp3` proche de celui de la ligne de base « propriétés seules » devra donc être lu comme le §7 le prescrit, en sachant pourquoi il était prévisible.
+
+    *Ce qui reste ouvert.* Le comptage établit la présence d'un motif, non le mécanisme réel d'une molécule donnée : une sous-structure électrophile est un indice de covalence, pas une démonstration. La part exacte de l'affinité qui repose sur la liaison covalente n'est pas mesurée, et le protocole ne la mesure pas.
+
+    Chiffres reproductibles par `scripts/compter_motifs.py` ; manifestes sous `data/comptage_motifs/<cible>/MANIFESTE.json`. Consigné au journal les 2026-09-27 et 2026-09-30.
 
 ---
 
