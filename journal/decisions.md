@@ -1735,3 +1735,83 @@ Un consensus plus riche existait — fonctions physiques et fonctions apprises, 
 C'est écrit ici parce qu'un lecteur doit le trouver plutôt que le déduire d'une absence. Un consensus à deux fonctions voisines pourrait passer pour un manque d'ambition ou d'information ; c'est un choix, et son prix est connu d'avance.
 
 **Conséquence pour la lecture du verdict.** Si le consensus des étapes 5 et 6 n'améliore pas ou peu le score Vina brut — ligne de base obligatoire du §8 — cela ne montrera pas que le rescoring est sans valeur en général, mais que **deux fonctions voisines ne se corrigent guère l'une l'autre**. La distinction devra figurer au verdict.
+
+---
+
+## 2026-09-30 — Deux corrections de mon fait : un coût annoncé sans mesure, et une conclusion tirée d'un affichage insuffisant
+
+### 1. Le coût du rescoring, corrigé
+
+**Ce que j'avais écrit**, en présentant les options du rescoring : « rescorer 9 poses × 58 670 molécules par `--score_only` coûte des minutes, pas des jours » et « le rescoring est donc presque gratuit ». **Affirmé sans mesure.**
+
+**Ce que la mesure donne :**
+
+| voie | par pose et par fonction | jeux complets, 1 056 060 scores |
+|---|---|---|
+| ligne de commande | ~970 ms | **≈ 293 cœur-h** |
+| **API Python** | ~290 ms | **≈ 85 cœur-h** |
+
+Par la voie retenue, l'API Python, cela fait **≈ 6,1 h de mur sur 14 travailleurs**, soit **5 % du coût de l'amarrage** (1 672 cœur-h). Sur le sous-échantillon d'`esr1`, ≈ 2,2 cœur-h, quelques minutes.
+
+**Ce n'est donc ni gratuit ni bloquant, et ma formulation était trois ordres de grandeur trop optimiste.** Le coût en ligne de commande est presque entièrement du démarrage de processus — 9,7 s utilisateur contre 7,7 s système sur 18 appels — ce que l'API supprime en chargeant le récepteur une fois par cible.
+
+La voie retenue passe par des **cartes de grille**, là où `--score_only` calcule directement. Un contrôle de concordance entre les deux voies est donc **bloquant**, avec seuil déclaré : au-delà de quelques millièmes de kcal/mol, les deux voies ne calculent pas la même chose, et il n'y a rien à sauver en continuant. Même raisonnement que pour `incoherence_de_signe`.
+
+### 2. « Vinardo ne distingue pas les poses » — conclusion fausse, tirée de deux nombres
+
+**Ce que j'avais écrit** : que Vinardo « ne distingue même pas les poses entre elles », et qu'un rescoring sans discrimination de pose se réduirait à un score par molécule.
+
+**L'inférence était fautive.** J'avais imprimé deux nombres — « pose 1 = −6,693 » et « minimum sur 9 = −6,693 » — et j'en avais conclu que les neuf valeurs étaient égales. Or **le minimum égale la pose 1 dès que la pose 1 est la meilleure**, ce qui n'a rien de remarquable. Il fallait neuf nombres ; j'en avais deux et j'ai comblé le manque par une inférence.
+
+**Les neuf valeurs, mesurées :**
+
+| pose | vina | vinardo |
+|---|---|---|
+| 1 | −8,383 | **−6,693** |
+| 2 | −8,333 | −6,603 |
+| 3 | −8,249 | −6,669 |
+| 4 | −8,158 | −6,358 |
+| 5 | −7,950 | −5,866 |
+| **6** | **−8,430** | −5,452 |
+| 7 | −7,895 | −4,865 |
+| 8 | −7,547 | −4,749 |
+| 9 | −7,580 | −4,965 |
+
+| | étendue | valeurs distinctes | meilleure pose |
+|---|---|---|---|
+| vina | 0,883 | 9/9 | **6** |
+| vinardo | **1,944** | 9/9 | **1** |
+
+**Vinardo discrimine deux fois plus que Vina**, et les deux fonctions **ne s'accordent pas sur la meilleure pose**. Les ordres complets diffèrent : `[6,1,2,3,4,5,7,9,8]` contre `[1,3,2,4,5,6,9,7,8]`.
+
+### Ce que cette erreur a coûté, et en quoi elle diffère des quatre précédentes
+
+C'est le **cinquième défaut de mon fait** depuis le 2026-09-27. Les quatre premiers étaient des contrôles mal placés ou mal définis, et coûtaient du temps.
+
+**Celui-ci est le premier à avoir produit une instruction de l'utilisateur plutôt qu'un simple retard.** Sur la foi de ma conclusion, une troisième voie a été conçue — minimiser localement avec Vinardo, conserver deux géométries et deux scores, le consensus portant sur les rangs par molécule. Cette conception était juste dans son raisonnement et **résolvait un problème inexistant**.
+
+La leçon n'est pas « vérifier davantage » mais plus précise : **une conclusion sur une distribution ne se tire pas de deux de ses statistiques.** Le minimum et une valeur particulière ne disent rien de la dispersion, et c'est exactement la dispersion que j'affirmais nulle.
+
+### 3. `score_only` retenu, et le motif décisif
+
+**Décision de l'utilisateur : `score_only` seul.**
+
+Le motif retenu n'est pas le coût mais l'interprétabilité : **la géométrie évaluée est celle que l'amarrage a produite**, donc le désaccord entre Vina et Vinardo est un désaccord de **score sur une même pose**, non un désaccord de géométrie. Le consensus porte alors sur quelque chose de commun.
+
+`local_only` donnerait à chaque fonction sa pose optimale — ce qu'un consensus de rangs suppose en principe — mais au prix que ce qui est consensé ne soit plus la même géométrie selon la fonction.
+
+### 4. Une mesure posée et écartée, avec son motif
+
+La question « que la minimisation locale apporterait-elle à Vinardo ? » a été **posée et écartée**, non laissée en suspens.
+
+Motif : ce serait un paramètre de plus à régler sur `esr1`, donc un réglage supplémentaire au sens du §12.5, pour un gain qui n'est plus motivé par rien — Vinardo discrimine déjà mieux **en étant pénalisée** par des poses optimisées pour Vina.
+
+Et le motif de forme, qui vaut au-delà de ce cas : **une mesure qu'on fait « pour voir » devient un choix à justifier dès qu'on en connaît le résultat.** Mesurer ce que la minimisation apporte obligerait à expliquer pourquoi on ne la retient pas si elle apporte quelque chose — c'est-à-dire à décider au vu d'un chiffre une question qu'on avait tranchée sur un principe.
+
+### 5. Ce qui reste à mesurer, et qui décide de l'intérêt de l'étape 6
+
+**Que les deux fonctions classent les poses différemment ne garantit pas qu'elles classeront les molécules différemment.** C'est le second qui importe pour l'AUC, et c'est lui qui décide de ce qu'un consensus peut apporter.
+
+À mesurer dès que l'étape 5 tournera sur le sous-échantillon : **corrélation des rangs par molécule entre Vina et Vinardo**, et **AUC de chacune séparément**.
+
+Si les deux classements sont quasi identiques, l'étape 6 n'aura pas grand-chose à consenser — et il faudra **l'écrire avant de la concevoir**, non après. C'est la même discipline que pour le régime du filtrage : le constat commande la conception.
