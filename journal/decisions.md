@@ -1687,3 +1687,51 @@ Deux réserves à peser avant de le faire, et c'est pourquoi ceci est un point e
 
 1. le §0.4 attribue le contrôle à `07_valider.py`. L'exercer ailleurs et plus tôt fait **plus** que ce que le protocole prescrit, ce qui demande d'être écrit — un contrôle ajouté reste une modification du dispositif, même quand il le renforce ;
 2. un tel contrôle rendrait **toute** étape inexécutable dès que le protocole est modifié sans mise à jour de son empreinte, y compris en cours de rédaction d'une modification légitime. Le remède devra le dire, sans quoi le premier réflexe sera de le désactiver — et un contrôle qu'on désactive ne protège plus rien.
+
+---
+
+## 2026-09-30 — Critère d'admissibilité d'une fonction de rescoring, et ce qu'il coûte
+
+**Décision de l'utilisateur : consensus Vina et Vinardo. RF-Score et NNScore écartés.**
+
+### Le critère, formulé pour servir au-delà de ce cas
+
+> **Une fonction de rescoring est admissible ici si sa capacité de mémorisation est nulle ou négligeable — et non selon qu'elle a vu ou non nos cibles.**
+
+L'exposition aux données ne peut pas être le critère, parce qu'elle ne discrimine rien : **Vina lui-même a été entraîné sur PDBbind 2007**, Vinardo sur des jeux curés par ses auteurs, et DOCK 3.6 — la référence — a aussi des paramètres ajustés. Si la présence de nos cibles dans un jeu d'entraînement disqualifiait, elle disqualifierait Vina, donc le pipeline entier, donc la référence à laquelle on le compare.
+
+Le test opératoire est la **capacité** :
+
+| fonction | nature | capacité de mémoriser |
+|---|---|---|
+| Vina, Vinardo | cinq à six termes, poids globaux | **nulle** — aucun degré de liberté propre à une cible |
+| RF-Score | forêt aléatoire sur ~36 comptages de paires d'atomes, 1 105 complexes | **réelle** — peut associer une signature de famille à une affinité |
+| NNScore 2.0 | ensemble de 20 réseaux choisis parmi 1 000 | **réelle** |
+
+Six poids globaux n'ont **nulle part où ranger** une cible particulière. Une forêt sur des comptages de paires d'atomes, si.
+
+### Les deux motifs de l'exclusion, le second étant le principal
+
+**Motif principal — la question posée change.** Même **sans aucune fuite**, opposer un modèle appris de haute capacité à une référence physique modifie ce que la comparaison mesure. Un gain dirait qu'*un modèle appris ajouté en aval* bat DOCK 3.6 ; il ne dirait pas que *notre amarrage* le bat. **Le §1 pose la seconde question, pas la première.**
+
+**Motif second — la fuite ne peut pas être exclue.** Pour NNScore 2.0, aucune liste d'entraînement n'est publiée : la question est **intranchable**. Pour RF-Score elle est tranchable en principe — PDBbind 2007 refined set moins core set, N = 1 105, liste `INDEX_refined_data.2007` — mais au prix d'une inscription externe, d'un téléchargement hors des sources déclarées à l'étape 0, d'un appariement code PDB vers protéine, et d'une quantification de parenté au niveau de la séquence, le refined set étant groupé par similarité. Coûteuse et incomplète.
+
+S'y ajoute un fait à verser au dossier : la validation publiée de NNScore 2.0 s'est faite **sur DUD**, qui compte l'acétylcholinestérase et le récepteur des œstrogènes α parmi ses 40 cibles, dont DUD-E reprend 38. `aces` et `esr1` sont des cibles héritées de DUD.
+
+### Ce que le critère écarte au-delà de ce cas, et c'est délibéré
+
+**Ce critère écarte toute fonction apprise future, quelle que soit sa performance annoncée.** Les réseaux convolutifs sur grilles, les modèles de graphes, les fonctions entraînées sur PDBbind 2020 ou postérieur : tous ont une capacité de mémorisation réelle, et tous tomberaient sous le motif principal, qui ne dépend d'aucune fuite.
+
+**C'est voulu, et il faut l'écrire pour qu'on ne le prenne pas pour un retard.** Le projet ne cherche pas la meilleure AUC atteignable ; il cherche à savoir si un pipeline d'amarrage physique, entièrement vérifiable, franchit une barre publiée. Adjoindre un modèle appris répondrait à une autre question, et une meilleure AUC obtenue ainsi ne serait pas une réponse à celle-ci.
+
+Un projet qui voudrait la meilleure AUC devrait retenir le critère inverse. Le nôtre a pour objet l'outil et son opposabilité, non la performance.
+
+### La limite que cela crée, et qui en est bien une
+
+**Le consensus se limite à deux fonctions corrélées entre elles.** Vinardo est dérivée de Vina : mêmes termes fonctionnels, rayons atomiques et poids réajustés. Leur accord n'apporte donc qu'une information limitée, et **le pouvoir de discrimination du consensus sera modeste**.
+
+Un consensus plus riche existait — fonctions physiques et fonctions apprises, décorrélées, dont la littérature rapporte des gains réels. **Il a été écarté pour une raison de méthode, non de performance.**
+
+C'est écrit ici parce qu'un lecteur doit le trouver plutôt que le déduire d'une absence. Un consensus à deux fonctions voisines pourrait passer pour un manque d'ambition ou d'information ; c'est un choix, et son prix est connu d'avance.
+
+**Conséquence pour la lecture du verdict.** Si le consensus des étapes 5 et 6 n'améliore pas ou peu le score Vina brut — ligne de base obligatoire du §8 — cela ne montrera pas que le rescoring est sans valeur en général, mais que **deux fonctions voisines ne se corrigent guère l'une l'autre**. La distinction devra figurer au verdict.
