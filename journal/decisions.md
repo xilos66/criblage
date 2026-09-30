@@ -1369,3 +1369,94 @@ Même graine, même nombre de fils, même boîte, mêmes résultats. **C'est la 
 Ce que le diagnostic établit, exactement : **il n'y a pas de raison de relever l'exhaustivité au vu de ce qu'on peut mesurer aujourd'hui.** Il n'établit pas que σ se conserve à l'échelle du verdict.
 
 Les deux autres limites : le diagnostic porte sur l'AUC du score Vina brut, non sur le classement consensus des étapes 5 et 6 qui n'existent pas ; et la demi-largeur employée est celle du sous-échantillon, non l'IC du verdict, qui sera calculé sur le jeu complet avec contrôle BCa, lignes de base et métriques secondaires.
+
+---
+
+## 2026-09-30 — Le rang le plus mauvais est conservateur pour un échec, il est une pompe pour un rejet
+
+**Conception de l'étape 3, filtrage amont. Écrit avant le code, parce que le constat commande la conception.**
+
+### Le constat
+
+Un filtre amont qui rejette des molécules **et leur donne le rang le plus mauvais** — ce que le gel prescrit pour les échecs d'amarrage — **fabrique de l'AUC sans rien discriminer.**
+
+Mesuré sur les scores réels d'`esr1`, graine 20260929, `m` = 6,5, avec un filtre **aveugle à la classe** : tirage au hasard parmi les leurres, quarante répétitions par taux.
+
+| leurres rejetés | AUC obtenue | gain | formule (1−f)·A + f |
+|---|---|---|---|
+| 0 % | 0,7984 | — | — |
+| 5 % | 0,8081 | +0,0098 | 0,8084 |
+| 10 % | 0,8179 | +0,0196 | 0,8185 |
+| **20 %** | **0,8378** | **+0,0394** | 0,8387 |
+| 30 % | 0,8583 | +0,0599 | 0,8588 |
+| 50 % | 0,8982 | +0,0999 | 0,8992 |
+
+Le mécanisme est arithmétique. Donner à un leurre le pire score, c'est décréter que **tous** les actifs le battent : sa contribution à l'AUC passe de 0,80 à 1,00.
+
+**Un filtre rejetant 15 % des leurres au hasard porterait l'AUC d'`esr1` de 0,798 à 0,828, donc au-dessus de la référence d'`aces` (0,8067), sans aucun apport du pipeline.**
+
+### La borne, écrite d'avance pour que personne ne la redécouvre
+
+Pour un filtre **aveugle à la classe** rejetant une fraction `f` des leurres, `A` étant l'AUC sans filtre :
+
+> **gain artefactuel = f × (1 − A)**
+
+À `A` = 0,798, cela donne **0,202 × f**. Tout taux de rejet a donc son gain connu d'avance : 2 % pour f = 10 %, 4 % pour f = 20 %, 10 % pour f = 50 %.
+
+Si le filtre rejette en outre une fraction `g` des actifs, les rejets des deux classes partagent le pire score et s'y trouvent ex aequo, ce qui donne :
+
+> **AUC = (1 − g)·[(1 − f)·A + f] + 0,5·g·f**
+
+Le cas `g` = 0 redonne la formule précédente. Un filtre qui rejette des actifs paie donc, mais moins qu'il ne gagne à rejeter des leurres, ce qui ne corrige pas le biais — cela le rend seulement moins visible.
+
+### Ce que ce n'est pas : une violation du gel
+
+**C'est une règle détournée de son objet.** `echec_amarrage: rang_le_plus_mauvais` a été écrit pour un **échec** : on a essayé, on n'a pas pu, et le pire rang est alors une convention **conservatrice** — elle refuse de créditer une molécule qu'on n'a pas su évaluer.
+
+Appliquée à un **rejet délibéré**, la même règle devient une **pompe** : « je n'ai pas essayé » y devient « certainement inactif ». Le gel n'est pas enfreint ; il est lu à la lettre dans un contexte pour lequel il n'a pas été écrit.
+
+Deux conséquences de forme, qui sont le vrai enseignement :
+
+**La métrique récompense l'agressivité du filtre, pas sa justesse.** Un filtre parfaitement inutile mais énergique gagne plus qu'un filtre juste mais prudent. Il n'existe aucun taux de rejet auquel un filtre aveugle perde.
+
+**Et le gain est indiscernable d'un gain réel dans le chiffre final.** Rien dans une AUC de 0,838 ne dit d'où viennent les 0,040 qui la séparent de 0,798.
+
+### Le second constat : sur DUD-E, un filtre de propriétés ne peut pas enrichir
+
+DUD-E **apparie** ses leurres aux actifs sur masse, logP, liaisons rotables, donneurs, accepteurs et charge. C'est sa définition même. Sur le sous-échantillon d'`esr1` :
+
+| | actifs | leurres |
+|---|---|---|
+| atomes | 55,77 (σ 14,46) | 50,01 (σ 14,57) |
+| liaisons rotables | 6,44 (σ 3,14) | 5,21 (σ 2,71) |
+
+L'appariement est imparfait, et **il penche du côté qui aggrave les choses** : les actifs sont un peu plus gros et plus flexibles. Un filtre de taille ou de flexibilité rejetterait donc préférentiellement les **actifs**, et déprimerait l'AUC.
+
+Dans l'autre sens, tout filtre de propriétés qui *enrichirait* signalerait un **défaut de l'appariement de DUD-E**, non une qualité du pipeline — et c'est précisément ce que la ligne de base « propriétés seules » et la `condition_lecture_proprietes` du gel sont faites de détecter.
+
+### Le régime retenu : C
+
+Trois régimes étaient possibles. **Décision de l'utilisateur : le régime C.**
+
+| régime | description | pourquoi écarté ou retenu |
+|---|---|---|
+| A | filtre appliqué, rejets au pire rang | conforme à la lettre du gel, **inacceptable** : c'est la pompe ci-dessus |
+| B | filtre appliqué, rejets exclus du calcul | supprime la pompe mais rompt `effectifs_bruts` et la comparabilité avec DOCK 3.6, qui a tout criblé ; demanderait une modification du gel |
+| **C** | **le filtre existe dans l'outil et n'est pas appliqué à l'évaluation** | **retenu** |
+
+Le motif n'est pas la prudence. **L'objet déclaré du projet est l'outil, pas un candidat.** Un filtre amont sert un criblage prospectif, où l'on cherche à ne pas amarrer un million de molécules inutiles. Sur un jeu d'étalonnage dont les leurres sont appariés, il n'a **rien de légitime à retirer**, et tout ce qu'il retirerait gonflerait le chiffre qu'on prétend juger.
+
+### Ce que l'étape 3 fera, et ce qu'elle refusera
+
+**Deux critères seulement**, tous deux sans paramètre réglable :
+
+| critère | nature | pourquoi il est admissible |
+|---|---|---|
+| la molécule tient-elle dans la boîte | géométrique | un conformère de diamètre supérieur à la diagonale de la boîte ne peut y être placé dans **aucune** orientation. Le rejet est indiscutable et ne dépend d'aucun seuil choisi |
+| type d'atome sans paramètres Vina | technique | serait un échec d'amarrage de toute façon ; le filtre le nomme plus tôt |
+
+Les critères de propriétés et les filtres chimiques (PAINS, groupes réactifs) sont **écartés**, et le second l'est pour une raison qui ne se devine pas : il retirerait les warheads électrophiles, donc **la moitié des actifs de `casp3`** (51,8 %, comptage du 2026-09-27).
+
+**L'artefact se calcule à chaque passage**, sous le nom `auc_artefactuelle_si_regime_a`, avec en clair au manifeste qu'il ne s'agit d'aucune mesure de performance. Le nom est délibérément lourd : un chiffre flatteur mal étiqueté finit par être cité.
+
+**Le refus est par défaut, non sur renvoi.** Appliquer le filtre à l'amarrage est refusé par le code, sans clé de configuration qui puisse le lever. La différence compte : une décision au journal peut se prendre à la légère, un refus par défaut oblige à écrire pourquoi on l'écarte — et ici à toucher au code, au gel et au journal ensemble.
