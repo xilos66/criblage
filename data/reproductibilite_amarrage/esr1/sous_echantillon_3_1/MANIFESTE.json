@@ -1,0 +1,347 @@
+{
+  "schema": "criblage/diagnostic-reproductibilite/1",
+  "objet": "diagnostic du §8 — variabilité stochastique du chercheur de Vina",
+  "cible": "esr1",
+  "jeu": "sous_echantillon_3_1",
+  "marge_boite_angstroms": 6.5,
+  "portee": "Interprétation du 2026-09-26 : la clause du §8 prescrivant un réglage, elle s'exerce sur la seule cible de développement, sur le sous-échantillon 3:1, et sur l'AUC du score brut de l'étape 4. Son verdict s'applique ensuite aux trois cibles.",
+  "graines_declarees": [
+    20260929,
+    20260930,
+    20260931,
+    20260932,
+    20260933
+  ],
+  "graines_employees": [
+    20260929,
+    20260930,
+    20260931,
+    20260932,
+    20260933
+  ],
+  "n_reexecutions": 5,
+  "auc_par_graine": {
+    "20260929": 0.798352,
+    "20260930": 0.79113,
+    "20260931": 0.793626,
+    "20260932": 0.794709,
+    "20260933": 0.795319
+  },
+  "critere_du_gel": {
+    "regle": "si ecart_type > demi_largeur_ic_bootstrap, l'exhaustivite de Vina est insuffisante et doit etre relevee",
+    "ecart_type_auc_entre_reexecutions": 0.002626,
+    "demi_largeur_ic_bootstrap": 0.025718,
+    "rapport_ecart_type_sur_demi_largeur": 0.1021,
+    "exhaustivite_insuffisante": false,
+    "exhaustivite_employee": 8,
+    "les_deux_termes_sur_la_meme_population": true,
+    "commentaire": "Les deux grandeurs portent sur le même sous-échantillon, comme l'interprétation du 2026-09-26 l'exige : comparer un σ mesuré sur un jeu à un IC calculé sur un autre comparerait deux populations."
+  },
+  "ic_bootstrap": {
+    "auc_observee": 0.798352,
+    "ic_bas": 0.772365,
+    "ic_haut": 0.823801,
+    "demi_largeur": 0.025718,
+    "largeur": 0.051435,
+    "n_replicats": 10000,
+    "niveau_ic": 0.95,
+    "methode": "percentile",
+    "stratification": [
+      "actifs",
+      "leurres"
+    ],
+    "effectifs": {
+      "actifs": 383,
+      "leurres": 1149,
+      "conserves": true
+    },
+    "graine": 20261004,
+    "ecart_type_des_replicats": 0.013172,
+    "portee": "Demi-largeur servant de second terme au critère du §8. CE N'EST PAS l'IC du verdict : ni contrôle BCa, ni ligne de base, ni métrique secondaire, ni règle de décision. Elle porte de plus sur le sous-échantillon, non sur le jeu complet."
+  },
+  "dispersion": {
+    "auc_minimale": 0.79113,
+    "auc_maximale": 0.798352,
+    "auc_moyenne": 0.794627,
+    "etendue": 0.007222
+  },
+  "par_graine": {
+    "20260929": {
+      "graine": 20260929,
+      "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260929",
+      "auc": 0.798352,
+      "mesure": {
+        "auc": 0.798352,
+        "n_actifs": 383,
+        "n_leurres": 1149,
+        "n_etats": 1533,
+        "n_parentes": 1532,
+        "n_actifs_sans_amarrage": 1,
+        "n_leurres_sans_amarrage": 2,
+        "n_echecs_amont_transmis": 3,
+        "conservation_verifiee": true,
+        "score_classement_moyen": {
+          "actifs": 9.446,
+          "leurres": 8.0981
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1533,
+          "n_parentes": 1532,
+          "n_parentes_sans_aucun_etat_amarre": 3,
+          "n_parentes_en_echec_amont": 3,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      },
+      "controle_determinisme": {
+        "applicable": true,
+        "reference": "data/balayage_marge/esr1/sous_echantillon_3_1/m_6.5/amarrage",
+        "n_compares": 1530,
+        "n_identiques": 1530,
+        "n_divergents": 0,
+        "deterministe": true,
+        "exemples_divergents": [],
+        "portee": "Même graine, même nombre de fils, même boîte : les scores doivent être identiques. Une divergence signalerait que la reproductibilité annoncée n'est pas obtenue, ce qu'aucune autre mesure ne montrerait."
+      }
+    },
+    "20260930": {
+      "graine": 20260930,
+      "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260930",
+      "auc": 0.79113,
+      "mesure": {
+        "auc": 0.79113,
+        "n_actifs": 383,
+        "n_leurres": 1149,
+        "n_etats": 1533,
+        "n_parentes": 1532,
+        "n_actifs_sans_amarrage": 1,
+        "n_leurres_sans_amarrage": 2,
+        "n_echecs_amont_transmis": 3,
+        "conservation_verifiee": true,
+        "score_classement_moyen": {
+          "actifs": 9.4322,
+          "leurres": 8.1098
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1533,
+          "n_parentes": 1532,
+          "n_parentes_sans_aucun_etat_amarre": 3,
+          "n_parentes_en_echec_amont": 3,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      },
+      "controle_determinisme": {
+        "applicable": false,
+        "motif": "graine 20260930 distincte de celle du balayage"
+      }
+    },
+    "20260931": {
+      "graine": 20260931,
+      "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260931",
+      "auc": 0.793626,
+      "mesure": {
+        "auc": 0.793626,
+        "n_actifs": 383,
+        "n_leurres": 1149,
+        "n_etats": 1533,
+        "n_parentes": 1532,
+        "n_actifs_sans_amarrage": 1,
+        "n_leurres_sans_amarrage": 2,
+        "n_echecs_amont_transmis": 3,
+        "conservation_verifiee": true,
+        "score_classement_moyen": {
+          "actifs": 9.4337,
+          "leurres": 8.11
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1533,
+          "n_parentes": 1532,
+          "n_parentes_sans_aucun_etat_amarre": 3,
+          "n_parentes_en_echec_amont": 3,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      },
+      "controle_determinisme": {
+        "applicable": false,
+        "motif": "graine 20260931 distincte de celle du balayage"
+      }
+    },
+    "20260932": {
+      "graine": 20260932,
+      "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260932",
+      "auc": 0.794709,
+      "mesure": {
+        "auc": 0.794709,
+        "n_actifs": 383,
+        "n_leurres": 1149,
+        "n_etats": 1533,
+        "n_parentes": 1532,
+        "n_actifs_sans_amarrage": 1,
+        "n_leurres_sans_amarrage": 2,
+        "n_echecs_amont_transmis": 3,
+        "conservation_verifiee": true,
+        "score_classement_moyen": {
+          "actifs": 9.4187,
+          "leurres": 8.1087
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1533,
+          "n_parentes": 1532,
+          "n_parentes_sans_aucun_etat_amarre": 3,
+          "n_parentes_en_echec_amont": 3,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      },
+      "controle_determinisme": {
+        "applicable": false,
+        "motif": "graine 20260932 distincte de celle du balayage"
+      }
+    },
+    "20260933": {
+      "graine": 20260933,
+      "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260933",
+      "auc": 0.795319,
+      "mesure": {
+        "auc": 0.795319,
+        "n_actifs": 383,
+        "n_leurres": 1149,
+        "n_etats": 1533,
+        "n_parentes": 1532,
+        "n_actifs_sans_amarrage": 1,
+        "n_leurres_sans_amarrage": 2,
+        "n_echecs_amont_transmis": 3,
+        "conservation_verifiee": true,
+        "score_classement_moyen": {
+          "actifs": 9.4359,
+          "leurres": 8.1117
+        },
+        "incoherence_de_signe": null,
+        "agregation": {
+          "n_etats": 1533,
+          "n_parentes": 1532,
+          "n_parentes_sans_aucun_etat_amarre": 3,
+          "n_parentes_en_echec_amont": 3,
+          "unite": "identifiant_dude",
+          "regle": "meilleur score de classement des états, soit la meilleure affinité",
+          "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
+        },
+        "portee": "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner des valeurs de paramètre entre elles et n'est opposable à aucune référence : ni bootstrap, ni intervalle de confiance, ni ligne de base, ni contrôle de biais. Voir l'étape 7 pour le verdict."
+      },
+      "controle_determinisme": {
+        "applicable": false,
+        "motif": "graine 20260933 distincte de celle du balayage"
+      }
+    }
+  },
+  "limites_declarees": [
+    "Le diagnostic porte sur le sous-échantillon 3:1, non sur le jeu complet : σ y est mesuré sur 1 532 parentes quand le verdict en comptera 21 068 pour esr1. Rien n'établit que σ s'y conserve.",
+    "Il porte sur l'AUC du score Vina brut, non sur le classement consensus des étapes 5 et 6, qui n'existent pas.",
+    "La demi-largeur d'IC employée est celle du sous-échantillon. Elle n'est pas l'IC du verdict, qui sera calculé sur le jeu complet avec contrôle BCa, lignes de base et métriques secondaires."
+  ],
+  "provenance": {
+    "schema": "criblage/provenance/1",
+    "horodatage_utc": "2026-09-30T08:09:24+00:00",
+    "graine": {
+      "valeur": 20260929,
+      "motif_absence": null
+    },
+    "empreintes": {
+      "script": {
+        "chemin": "scripts/diagnostiquer_reproductibilite.py",
+        "sha256": "5a3b6ecda8358d4f6ac4c7978ffb7748d54cdb1becdfb2403162bbbdc1fcda6d"
+      },
+      "configurations": [
+        {
+          "chemin": "config/amarrage.json",
+          "sha256": "6cb2429eccd133ca3efb0f20510a984687afcea9932e58c7d69c3333a0d7ae2d"
+        },
+        {
+          "chemin": "protocoles/07_validation.gel.json",
+          "sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2"
+        }
+      ],
+      "code": {
+        "racine": "src/criblage",
+        "motif": "*.py",
+        "n_fichiers": 25,
+        "agregat_sha256": "2c1163d7174b4e68650287da524c3c8ba713de40c34b4a078c45ad18ebe674af",
+        "par_fichier": {
+          "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+          "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
+          "amarrage/configuration.py": "af96f708251b26d944b95a540687f910a2fc17ebe9d4b0912a77036e9717f7a4",
+          "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
+          "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
+          "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
+          "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+          "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
+          "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
+          "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
+          "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
+          "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
+          "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
+          "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+          "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+          "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
+          "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
+          "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
+          "ligands/echantillon.py": "c0085bb2d8569eefa16e6ada971a9bb2f7e83f6df0097171db285cccfb9deef9",
+          "ligands/manifeste.py": "8ea76046169ac7c144e3c61fc9e386c100ad26da4985d5ec935019cf4a3cafcc",
+          "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
+          "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
+          "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+          "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
+          "validation/metriques_reglage.py": "02bf4bf1126fc726a5a85c02713e968eabbb5841700544d51e3e54f7c7f9b82c"
+        }
+      }
+    },
+    "versions": {
+      "python": "3.11.16",
+      "implementation": "CPython",
+      "plateforme": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+      "bibliotheques": {
+        "rdkit": "2026.03.1",
+        "numpy": "2.4.6",
+        "scipy": "1.17.1",
+        "pandas": "3.0.6",
+        "sklearn": "1.9.1",
+        "openbabel": "3.2.1"
+      },
+      "executables": {
+        "vina": "AutoDock Vina f458505-mod",
+        "obabel": "Open Babel 3.2.1 -- Aug 19 2026 -- 17:02:44"
+      }
+    },
+    "git": {
+      "commit": "a0b44abe916cd6fd4354de7c5af7b33c0aba9376",
+      "branche": "main",
+      "arbre_propre": false,
+      "n_fichiers_modifies": 2,
+      "avertissement": null
+    },
+    "complements": {
+      "graines_reexecutions": [
+        20260929,
+        20260930,
+        20260931,
+        20260932,
+        20260933
+      ],
+      "graine_bootstrap": 20261004
+    }
+  }
+}

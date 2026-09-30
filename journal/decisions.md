@@ -1309,3 +1309,63 @@ Dans le cas 2, **le journal seul n'a pas suffi.** Son silence était ambigu : ne
 Aucun des trois cas n'a produit de résultat faux, et c'est le dispositif qui l'explique : chaque décision est datée, chaque chiffre a une source consignée, chaque configuration a une empreinte. Une mémoire qui resserre ne fait alors de dégât que si personne ne vérifie.
 
 Le risque réel n'est pas là. Il est que ces vérifications deviennent rituelles — faites, mais sans attention — au moment précis où elles contrarieraient une décision qu'on a envie de prendre. Les trois cas se sont tous produits à un moment de ce genre : la veille d'un passage, au choix d'une valeur, à la mise en jeu d'une prédiction.
+
+---
+
+## 2026-09-30 — Diagnostic du §8 : l'exhaustivité 8 tient, et ce que la mesure coûte à une prédiction
+
+### 1. Les deux termes, et le verdict
+
+Cinq réexécutions de l'étape 4 sur le sous-échantillon 3:1 d'`esr1`, à `m` = 6,5 Å, exhaustivité 8, graines déclarées avant lancement.
+
+| graine | AUC |
+|---|---|
+| 20260929 | 0,798352 |
+| 20260930 | 0,791130 |
+| 20260931 | 0,793626 |
+| 20260932 | 0,794709 |
+| 20260933 | 0,795319 |
+
+| terme du critère | valeur |
+|---|---|
+| **σ(AUC) entre réexécutions** | **0,002626** |
+| **demi-largeur de l'IC bootstrap** | **0,025718** |
+| rapport σ / demi-largeur | **0,1021** |
+
+Les deux grandeurs portent sur le **même** sous-échantillon, comme l'interprétation du 2026-09-26 l'exige. IC bootstrap : [0,772365 ; 0,823801], 10 000 réplicats stratifiés à effectifs conservés (383/1149), graine 20261004.
+
+**σ vaut 10,21 % de la demi-largeur. Le §8 ne prescrit aucun relèvement de l'exhaustivité.**
+
+**Conséquence : l'exhaustivité est figée à 8 pour les trois cibles**, le verdict du diagnostic s'appliquant à `aces` et `casp3` par l'interprétation du 2026-09-26. **Le budget de toutes les étapes suivantes en dépend** : à 0,0285 cœur-h par molécule mesurés à `m` = 6,5, les jeux complets représentent 21 068 + 26 703 + 10 899 = 58 670 parentes, soit ≈ 1 672 cœur-h, ≈ 5 jours sur 14 travailleurs — et cela pour un seul passage, sans rescoring ni consensus. Un relèvement de l'exhaustivité aurait multiplié ce chiffre.
+
+La marge est large mais finie : **un facteur 10, non un facteur 100.**
+
+### 2. Confrontation à la prédiction du 2026-09-26, sans l'adoucir
+
+| lecture | prédit | mesuré | verdict |
+|---|---|---|---|
+| fourchette écrite au journal | [0,0004 ; 0,0034] | 0,002626 | **dedans** |
+| point du tableau de calcul | 0,000325 | 0,002626 | **faux d'un facteur 8,08** |
+| demi-largeur d'IC | 0,0296 | 0,025718 | 0,87×, soit 13 % d'écart |
+
+**La fourchette a survécu parce qu'elle était large, non parce qu'elle était bonne.** Un intervalle couvrant un facteur 8,5 ne pouvait guère être démenti par une mesure. La propagation depuis 16 molécules a correctement encadré l'ordre de grandeur et n'a rien prédit de plus.
+
+**La mesure tombe près de la borne haute, pas au milieu** : elle est à 1,3× de 0,0034 et à 6,6× de 0,0004. Et le chiffre qui avait l'air le plus solide — 0,000325, le point le plus précisément calculé du tableau — **est celui dont la mesure s'écarte le plus.**
+
+C'est le pendant exact de l'observation consignée la veille sur la compression. Là, une fourchette devenait un point en mémoire ; ici, une propagation qui n'encadre qu'un ordre de grandeur avait produit un point qui paraissait précis. **Le mécanisme est le même dans les deux sens : la précision apparente d'un chiffre ne vient pas de ce qui l'a produit.**
+
+### 3. Contrôle de déterminisme
+
+La première graine du diagnostic étant celle du balayage, la comparaison était gratuite : **1 530 / 1 530 scores identiques** entre l'amarrage du diagnostic et celui du balayage à `m` = 6,5.
+
+Même graine, même nombre de fils, même boîte, mêmes résultats. **C'est la première vérification de bout en bout que la reproductibilité annoncée est obtenue**, et non seulement promise par la construction du code. Elle valide en particulier le choix du 2026-09-28 — graine passée telle quelle à chaque amarrage, un seul fil par amarrage — dont l'effet n'avait jusqu'ici été qu'argumenté.
+
+### 4. Les trois limites, dont la première est la plus sérieuse
+
+**σ est mesuré sur 1 532 parentes quand le verdict en comptera 21 068 pour `esr1`.** Rien n'établit que σ s'y conserve.
+
+**C'est la même faiblesse que la propagation depuis 16 molécules, d'un cran plus haut.** Le diagnostic n'échappe pas au reproche qu'il permettait d'adresser à la prédiction : il extrapole d'un échantillon à une population sans que rien ne garantisse le passage. L'écart d'échelle est simplement moindre — facteur 14 au lieu de facteur 96.
+
+Ce que le diagnostic établit, exactement : **il n'y a pas de raison de relever l'exhaustivité au vu de ce qu'on peut mesurer aujourd'hui.** Il n'établit pas que σ se conserve à l'échelle du verdict.
+
+Les deux autres limites : le diagnostic porte sur l'AUC du score Vina brut, non sur le classement consensus des étapes 5 et 6 qui n'existent pas ; et la demi-largeur employée est celle du sous-échantillon, non l'IC du verdict, qui sera calculé sur le jeu complet avec contrôle BCa, lignes de base et métriques secondaires.
