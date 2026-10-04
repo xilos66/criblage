@@ -2027,3 +2027,211 @@ n'établit l'utilité**. Si elle est conçue malgré tout, ce doit être en sach
 que le gain mesuré sur `esr1` à 3:1 est indistinguable de zéro, et que tout gain
 ultérieur plus favorable aura été obtenu sur un jeu différent — ce qui devra
 être écrit au verdict.
+
+---
+
+## 2026-10-04 — Déclaration d'avance : ce que la mesure du consensus sur le jeu complet d'`esr1` peut décider, et ce qu'elle ne peut pas
+
+### 0. Pourquoi cette entrée précède le lancement
+
+Le §9 de `REPRISE.md` établit qu'aucune des quatre différences mesurées sur le
+sous-échantillon 3:1 d'`esr1` n'est distinguable de zéro, et que l'étape 6 n'a
+donc pas d'objet démontré. La mesure sur le jeu complet — 21 068 états pour
+21 046 parentes, quatorze fois plus — est légitime au titre du §10.1 du
+protocole, qui nomme explicitement la « règle de consensus » parmi ce qui se
+règle sur la cible de développement et sur elle seule.
+
+Cette entrée est écrite et commise **avant** le lancement de l'amarrage. Son
+objet est de rendre impossible, et non seulement interdite, la recherche
+ultérieure de la variante de consensus qui sauve le résultat. Une règle de
+décision écrite après la mesure n'est pas une règle de décision : c'est une
+description du résultat obtenu.
+
+### 1. Le dispositif de mesure, figé
+
+| élément | valeur |
+|---|---|
+| jeu | `esr1`, **jeu complet**, 21 068 états / 21 046 parentes, 54:1 |
+| unité d'agrégation | identifiant DUD-E de la parente (interprétation du 2026-09-28) |
+| agrégation | `max` sur le **score de classement**, opposé de l'affinité |
+| grandeur décisive | différence **appariée** consensus − vina, mêmes parentes |
+| incertitude | bootstrap **apparié** sur les parentes, **10 000 réplicats**, IC 95 % percentile |
+| graine | déclarée au lancement, consignée en provenance |
+
+Dix mille réplicats et non les deux mille du §9 : la méthode d'incertitude du
+gel (§6 du protocole) en prescrit dix mille, et une décision qui ferme une étape
+du pipeline se prend avec la méthode du gel, non avec celle d'un diagnostic.
+
+La comparaison est **appariée**, et cela n'est pas un détail de méthode. L'erreur
+type marginale d'une AUC vaut ici 0,0145 ; opposer à cette erreur-là un écart
+entre deux AUC calculées sur les mêmes molécules serait trop conservateur, et
+conclurait à l'indistinguabilité par construction.
+
+### 2. L'ensemble des variantes candidates est clos
+
+Les variantes admissibles sont **exactement deux**, celles qui existent déjà et
+dont les chiffres sont au §9 :
+
+1. **moyenne des rangs** par molécule ;
+2. **moyenne des scores centrés-réduits** par fonction.
+
+**Aucune troisième variante ne pourra être ajoutée après la mesure.** Ni
+pondération apprise, ni sélection de pose commune, ni combinaison à poids
+réglés, ni troncature de rang. Cette clôture est la pièce maîtresse de la
+déclaration : sans elle, les deux règles qui suivent se contourneraient en une
+ligne de code, puisqu'il suffirait d'essayer jusqu'à trouver.
+
+Si une variante nouvelle paraissait un jour justifiée, elle ne pourrait l'être
+que par une entrée de journal antérieure à sa mesure, et son résultat porterait
+`post_hoc: true` sans pouvoir valoir verdict de réussite (§10.5 du protocole).
+
+### 3. La règle de décision, déclarée avant la mesure
+
+> **L'étape 6 est RETENUE si et seulement si la borne inférieure de l'IC 95 % de
+> la différence appariée consensus − vina dépasse 0,002626.**
+>
+> **Sinon l'étape 6 est ABANDONNÉE définitivement**, et le pipeline est figé au
+> rescoring Vina seul pour le verdict.
+
+Trois cas sont donc tous des abandons, et c'est voulu :
+
+- l'IC contient zéro — le gain n'est pas distinguable ;
+- l'IC est entièrement négatif — le consensus dégrade, de façon distinguable ;
+- l'IC exclut zéro par le haut mais sa borne basse ne dépasse pas 0,002626 — le
+  gain est distinguable sans être exploitable.
+
+« Définitivement » signifie : pas de nouvelle mesure sur un autre jeu, pas de
+nouvelle variante, pas de reprise sur `aces` ou `casp3` — cette dernière étant
+de toute façon interdite par le §10.1.
+
+### 4. Le seuil d'ampleur, et son origine fixée sur une mesure déjà acquise
+
+Le seuil est **σ(AUC) = 0,002626**, écart-type de l'AUC entre cinq
+réexécutions de l'étape 4 à graines distinctes, mesuré sur le sous-échantillon
+3:1 d'`esr1` à exhaustivité 8 et `m` = 6,5 Å (journal du 2026-09-30,
+`resultats/reproductibilite/esr1/20260930T080924Z-6cb2429e/rapport.json`).
+
+**Motif de l'exigence d'ampleur** : un gain inférieur au bruit d'exécution n'est
+pas exploitable même s'il est statistiquement distinguable. Deux graines
+différentes font varier l'AUC de 0,0026 ; un consensus qui apporte moins que
+cela n'apporte rien qu'on puisse opposer. C'est la distinction entre
+**significatif** et **substantiel**, et le verdict se joue sur du substantiel :
+il demande +0,03 sur `aces` et +0,04 sur `casp3` par rapport à ce qu'un pipeline
+fondé sur Vina produit habituellement.
+
+**Motif du choix de ce σ-là, et non de celui qui sera mesuré sur le jeu
+complet** : le σ du jeu complet sera probablement plus petit à 21 046 parentes.
+Adopter alors ce nouveau σ reviendrait à **desserrer le critère au moment même
+où il déciderait** — la forme exacte du défaut que ce projet a déjà commis trois
+fois. Le seuil est fixé sur une mesure **déjà acquise**, pas sur une mesure à
+venir. Le σ du jeu complet, s'il est mesuré un jour, sera consigné comme
+information et n'aura aucun effet sur cette règle.
+
+### 5. Ce que la comparaison au σ n'est pas
+
+À écrire avec la règle, parce que le taire serait présenter comme homogènes deux
+grandeurs qui ne le sont pas.
+
+σ = 0,002626 est la variabilité inter-réexécutions d'une **AUC marginale**. Le
+seuil s'applique à une **différence appariée**, calculée à l'intérieur d'un seul
+passage d'amarrage. Ce ne sont pas les mêmes grandeurs.
+
+La grandeur homogène serait le σ de la différence appariée entre réexécutions,
+qui **n'est pas mesuré** — le mesurer coûterait cinq amarrages du jeu complet,
+soit ≈ 3 000 cœur-heures. Il est très probablement **plus petit** que 0,002626,
+les deux AUC d'un même passage partageant le bruit de l'amarrage et se déplaçant
+donc en partie ensemble.
+
+**Le sens de l'écart est donc connu : le seuil retenu est plus sévère que la
+grandeur homogène ne l'exigerait.** C'est ce qui le rend défendable malgré
+l'hétérogénéité — un seuil conservateur dont on connaît le sens d'erreur, non
+une approximation dont on ignore la direction. Si l'étape 6 est abandonnée par
+ce seuil, le verdict devra écrire que le seuil était sévère et pourquoi.
+
+### 6. La règle de choix de variante, déclarée avant de voir les deux chiffres
+
+Elle ne s'exerce que si **les deux** variantes franchissent la règle du §3. Si
+une seule la franchit, c'est elle qui est retenue, et cette règle ne s'applique
+pas.
+
+> **Si les deux variantes franchissent le seuil, la moyenne des rangs est
+> retenue.**
+
+**Motif, indépendant de toute AUC** : la moyenne des rangs est invariante sous
+toute transformation monotone croissante appliquée séparément à chaque fonction.
+Elle ne suppose donc ni échelles comparables, ni formes de distribution
+comparables entre Vina et Vinardo. Le centrage-réduction suppose les deux, et
+sa moyenne comme son écart-type sont sensibles à la queue de distribution des
+scores — queue dont on sait déjà qu'elle existe, les deux fonctions ne retenant
+la même pose que dans 46,9 % des cas.
+
+**La règle s'applique même si le centrage-réduction mesure l'AUC la plus haute
+sur le jeu complet.** Une règle qui ne peut pas contredire les chiffres n'est
+pas une règle : c'est une préférence qu'on habille après coup. *Un essai qui ne
+peut pas échouer ne valide rien* (§12 de `REPRISE.md`), et cela vaut aussi d'une
+règle de choix.
+
+**Réserve d'honnêteté, qui doit être écrite ici et non déduite** : l'ordre des
+deux variantes sur le sous-échantillon est **déjà connu** au moment où cette
+règle est posée — 0,803317 pour les rangs contre 0,802597 pour les
+centrés-réduits. Le critère d'invariance **concorde** avec cet ordre connu. Il
+ne peut donc pas être présenté comme choisi à l'aveugle, et il ne l'est pas. Ce
+qui est vrai est plus faible, et c'est cela qui est consigné : le critère est
+justifiable sans invoquer l'ordre observé, l'écart entre les deux variantes sur
+le sous-échantillon était de +0,00072 pour un IC de [−0,00060 ; +0,00211] donc
+indistinguable de zéro, et la règle est posée avant la mesure qui décidera.
+
+### 7. Ce que la mesure ne pourra pas décider
+
+- **Rien sur `aces` ni sur `casp3`.** Le §10.1 réserve le réglage à la cible de
+  développement. Un gain mesuré sur `esr1` ne s'y transporte pas, il s'y
+  applique sans y avoir été vérifié — et c'est exactement le régime que le
+  protocole impose à tous les autres paramètres du pipeline.
+- **Les deux variantes sont transductives.** Le rang d'une molécule et son score
+  centré-réduit dépendent tous deux des **autres molécules présentes dans le
+  jeu**. Le gain mesuré sur `esr1` à 54:1 n'est donc pas un estimateur du gain
+  sur `aces` (26 250/453, soit 57,9:1) ni sur `casp3` (10 700/199, soit 53,8:1).
+  Les ratios sont voisins, la composition chimique ne l'est pas.
+- **La mesure ne décide pas du sort du projet, seulement de l'existence de
+  l'étape 6.** Même un gain distinguable et substantiel de l'ordre de +0,005
+  reste à un ordre de grandeur de ce que le critère de réussite exige. Aucun
+  résultat de cette mesure ne peut faire franchir les barres, et aucun ne peut
+  les rendre inatteignables.
+- **Elle ne dit rien du consensus en général**, ni d'un consensus à plus de deux
+  fonctions, ni d'un consensus de fonctions moins corrélées que Vina et Vinardo
+  (Spearman 0,836, Kendall 0,650).
+
+### 8. Prédiction datée, posée avant la mesure
+
+Projection par √n, à partir de l'IC apparié du sous-échantillon :
+
+| terme | valeur |
+|---|---|
+| demi-largeur de l'IC apparié, 1 532 parentes | 0,009595 |
+| facteur √(21 046 / 1 532) | 3,706 |
+| demi-largeur projetée, 21 046 parentes | ≈ 0,002589 |
+| estimation ponctuelle supposée inchangée | +0,00462 |
+| **IC 95 % attendu** | **≈ [+0,0020 ; +0,0072]** |
+
+**Conséquence attendue : le gain devient distinguable de zéro, et reste sous le
+seuil d'ampleur** — borne basse 0,0020 contre seuil 0,002626. Si la mesure
+confirme cette projection, **l'étape 6 est abandonnée.**
+
+Si la mesure la démentit, la projection par √n était fausse, et **cela devra
+être expliqué avant de conclure** quoi que ce soit du résultat. Les deux formes
+de démenti ne s'expliquent pas de la même manière : une demi-largeur plus large
+que projetée signalerait que les parentes du jeu complet sont moins
+indépendantes que celles du sous-échantillon — séries chimiques redondantes,
+que le §9 du protocole mesure précisément ; une estimation ponctuelle déplacée
+signalerait que le gain du consensus dépend du ratio actifs/leurres, donc qu'il
+n'était pas la même grandeur aux deux échelles.
+
+La projection suppose deux choses qui peuvent être fausses, et c'est à ce titre
+qu'elle est mise en jeu : que l'estimation ponctuelle ne se déplace pas, et que
+l'incertitude décroît en √n. Ni l'une ni l'autre n'est garantie.
+
+**Précédent qui justifie de l'écrire ainsi** : la prédiction du 2026-09-26 sur
+σ(AUC) avait survécu par la largeur de sa fourchette et non par sa justesse,
+son point central étant faux d'un facteur 8,08. La prédiction ci-dessus est un
+intervalle étroit et réfutable, pas une fourchette couvrant un ordre de
+grandeur.

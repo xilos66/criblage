@@ -4,7 +4,8 @@ Document de reprise, à lire entièrement avant d'agir. Il vit **dans le dépôt
 et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la
 même fragilité que les chiffres d'un bac à sable.
 
-Dernière mise à jour : 2026-10-04, après l'étape 5.
+Dernière mise à jour : 2026-10-04, après la déclaration d'avance du §9 bis et le
+lancement du jeu complet d'`esr1`.
 
 Dépôt : `/home/xilos/criblage`. Environnement conda `criblage`, à activer avant
 tout lancement : `export PATH=~/miniforge3/envs/criblage/bin:$PATH`.
@@ -131,11 +132,11 @@ complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
 |---|---|
 | 0 — acquisition | **fait**. `aces` 453/26 250, `casp3` 199/10 700, `esr1` 383/20 685. Zéro squelette partagé actifs/leurres sur les trois |
 | 1 — préparation cible | **fait**, trois cibles à `m` = 6,5 Å figée. RMSD d'auto-amarrage : `aces` 0,459 / `esr1` 0,476 / `casp3` 7,961 |
-| 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs consignés). **Jeux complets non produits** |
+| 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs consignés). Jeu complet d'`esr1` **en production depuis le 2026-10-04**. Coût mesuré avant lancement sur 400 états tirés du jeu complet : ETKDG + MMFF **25,0 min** [23,1 ; 27,0], Meeko **2,8 min** projetées contre un délai de 900 s — **≈ 28 min au total, la reprise est donc inutile ici** (1 % du budget d'amarrage) |
 | 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000 |
 | 4 — amarrage | **fait comme outil**. Jamais lancé sur un jeu complet |
 | 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
-| 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (voir §9) |
+| 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (§9). La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
 | 7 — validation | **n'existe pas** |
 | §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
 
@@ -264,6 +265,48 @@ d'amarrage, ≈ 1,8 jour sur 14 travailleurs.
 d'une AUC vaut ici 0,0145 ; comparer à cette erreur-là un écart entre deux AUC
 calculées sur les mêmes molécules serait trop conservateur.
 
+### 9 bis. La règle qui décidera, déclarée le 2026-10-04 avant le lancement
+
+Entrée complète au journal des décisions, 2026-10-04. Elle est écrite **avant**
+l'amarrage du jeu complet, et son objet est de rendre la recherche de « la
+variante qui sauve le résultat » impossible plutôt qu'interdite.
+
+> **L'étape 6 est RETENUE si et seulement si la borne inférieure de l'IC 95 % de
+> la différence appariée consensus − vina dépasse 0,002626. Sinon elle est
+> ABANDONNÉE définitivement**, et le pipeline est figé au rescoring Vina seul.
+
+- **Dispositif** : jeu complet d'`esr1`, 21 046 parentes, agrégation `max` sur le
+  score de classement, bootstrap **apparié** sur les parentes, **10 000**
+  réplicats (la méthode du gel, non les 2 000 d'un diagnostic), IC 95 %
+  percentile.
+- **Trois cas sont des abandons** : IC contenant zéro ; IC entièrement négatif ;
+  IC excluant zéro par le haut sans que la borne basse dépasse le seuil —
+  distinguable sans être exploitable.
+- **Le seuil est σ(AUC) = 0,002626**, inter-réexécutions, mesuré le 2026-09-30.
+  **Fixé sur une mesure déjà acquise, et non sur le σ du jeu complet** : celui-ci
+  sera probablement plus petit, et l'adopter desserrerait le critère au moment
+  où il décide.
+- **Ce n'est pas une comparaison homogène** : σ est la variabilité d'une AUC
+  marginale, le seuil s'applique à une différence appariée. La grandeur homogène
+  — σ de la différence appariée entre réexécutions — n'est pas mesurée et
+  coûterait ≈ 3 000 cœur-heures. Elle est très probablement **plus petite**, les
+  deux AUC d'un même passage partageant le bruit d'amarrage. **Le sens de l'écart
+  est donc connu : le seuil est plus sévère que nécessaire**, et c'est ce qui le
+  rend défendable.
+- **L'ensemble des variantes est clos à deux** — moyenne des rangs, scores
+  centrés-réduits. Aucune troisième ne pourra être ajoutée après la mesure.
+- **Choix de variante, si les deux franchissent le seuil : la moyenne des
+  rangs**, sur un critère indépendant de toute AUC — elle est invariante sous
+  toute transformation monotone de chaque fonction, quand le centrage-réduction
+  suppose échelles et formes comparables. **La règle s'applique même si les
+  centrés-réduits mesurent l'AUC la plus haute.** Réserve consignée : l'ordre des
+  deux variantes sur le sous-échantillon est déjà connu et concorde avec le
+  critère — celui-ci n'est donc pas choisi à l'aveugle, et l'entrée de journal
+  le dit.
+- **Prédiction datée, mise en jeu** : IC attendu ≈ **[+0,0020 ; +0,0072]**, donc
+  distinguable mais **sous** le seuil d'ampleur ⇒ abandon attendu. Un démenti
+  obligera à expliquer la projection par √n avant de conclure.
+
 ---
 
 ## 10. Limites déclarées, à ne pas oublier au verdict
@@ -294,9 +337,13 @@ calculées sur les mêmes molécules serait trop conservateur.
 
 ## 11. Ce qui reste à faire
 
-1. **Décider si l'étape 6 a un objet**, au vu du §9. La réponse mesurée est non.
+1. **Décider si l'étape 6 a un objet.** La règle est déclarée (§9 bis) ; la
+   mesure qui l'applique est en production depuis le 2026-10-04 sur le jeu
+   complet d'`esr1`. **Ne pas rouvrir la règle au vu du résultat.**
 2. Produire les **jeux complets** de ligands (58 670 parentes, ≈ 1 672 cœur-h
-   d'amarrage, ≈ 5 jours sur 14 travailleurs).
+   d'amarrage, ≈ 5 jours sur 14 travailleurs). `esr1` en cours ; `aces` et
+   `casp3` restent à produire, et ne peuvent l'être qu'une fois les paramètres
+   des étapes 1 à 6 figés et empreintés (§10.2 du protocole).
 3. Écrire l'**étape 7**, qui exige tout ce que `metriques_reglage` n'a pas :
    bootstrap stratifié, contrôle BCa, quatre lignes de base, métriques
    secondaires, contrôles de biais, règle de décision, écart de déduplication.
