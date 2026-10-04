@@ -329,6 +329,20 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
 - **Conformère unique** : biais **conservateur**, qui pénalise les actifs
   (41,8 % de cycles saturés contre 24,9 % chez les leurres) et déprime donc
   l'AUC — il ne peut pas fabriquer une fausse réussite.
+- **σ d'amarrage sur les cibles d'étalonnage : critère affaibli, déclaré le
+  2026-10-04.** Le §8 sera mesuré sur un **sous-échantillon 3:1** d'`aces` et de
+  `casp3` (≈ 372 cœur-h, ≈ 1,1 jour) et non sur les jeux complets (5 358 cœur-h,
+  ≈ 16 jours), le diagnostic ne dépendant pas de la taille du jeu. **Les deux
+  termes du critère portent sur le sous-échantillon de la cible, jamais σ d'un
+  sous-échantillon contre l'IC du jeu complet** — le piège que l'interprétation
+  du 2026-09-28 a fermé. Conséquence déclarée : le critère étant un rapport, un
+  petit jeu gonfle son dénominateur et **affaiblit le test** ; `casp3` n'a que
+  199 actifs, son critère sera donc plus facile à franchir que celui d'`esr1`.
+  Le rapport σ / demi-largeur est consigné par cible pour que ce soit visible.
+  **Ce σ ne peut pas rouvrir l'exhaustivité** (ce serait régler un paramètre sur
+  une cible d'évaluation) : s'il dépasse la demi-largeur, le verdict écrit que
+  l'AUC de cette cible est moins stable que son IC ne le suggère. Rapporté, non
+  décisionnel.
 - **Le §0.4 attend son code** : aucune vérification automatique des empreintes du
   protocole et du gel, `07_valider.py` n'existant pas. *Une empreinte que
   personne ne recalcule ne protège que par convention.*
@@ -348,6 +362,17 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
    bootstrap stratifié, contrôle BCa, quatre lignes de base, métriques
    secondaires, contrôles de biais, règle de décision, écart de déduplication.
 4. Porter le **contrôle d'empreinte du §0.4**.
+5. Mesurer **σ d'amarrage sur `aces` et `casp3`**, sous-échantillon 3:1,
+   dispositif entièrement déclaré au journal le 2026-10-04 — **après** la
+   décision sur l'étape 6, pour rendre la question du §10.2 sans objet plutôt
+   que discutable. Ne consomme pas le passage unique du §10.3 :
+   `diagnostiquer_reproductibilite.py` n'écrit pas de `verdict.json`, et c'est
+   structural. Inscription au registre `journal/evaluations.md` obligatoire.
+6. **Contrôle de cohérence document/gel**, point ouvert du 2026-10-04 : aucun
+   contrôle ne compare le protocole à son gel. Les empreintes protègent contre
+   une modification non déclarée, pas contre une incohérence interne — c'est
+   ainsi que le §13 a pu affirmer neuf jours durant un statut que le gel avait
+   quitté. À trancher avec le §0 de l'étape 7.
 
 ---
 

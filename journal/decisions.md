@@ -2317,3 +2317,164 @@ document/gel — statut, version du gel, empreinte inscrite — serait écrivabl
 n'existe pas. Il n'est pas ajouté ici, parce que l'ajouter dans le même commit
 qu'une correction documentaire mélangerait deux choses. À trancher avec l'étape 7,
 dont le §0 est le lieu naturel.
+
+---
+
+## 2026-10-04 — Déclaration d'avance : comment `ecart_type_auc_reexecutions` sera mesuré sur `aces` et `casp3`
+
+Déclaration posée **avant toute mesure**, et avant même que l'étape 7 soit
+écrite. Le champ est obligatoire à la sortie du gel (`sorties.champs`), et le
+contrôle de schéma que l'étape 7 portera refusera d'écrire un verdict si un
+champ obligatoire ne peut pas être calculé. Le choix de dispositif est donc
+bloquant, non facultatif.
+
+### 1. L'issue retenue, et ce qu'elle évite
+
+Le §8 prescrit cinq réexécutions de l'étape 4 par cible. Sur jeux complets, à
+0,0285 cœur-h par état mesurés à `m` = 6,5 :
+
+| | états | un passage | cinq passages |
+|---|---|---|---|
+| `aces` | 26 703 | 761 cœur-h | 3 805 cœur-h |
+| `casp3` | 10 899 | 311 cœur-h | 1 553 cœur-h |
+| **total** | | 1 072 cœur-h | **5 358 cœur-h ≈ 16 jours sur 14 travailleurs** |
+
+**Retenu : mesure sur un sous-échantillon de chaque cible d'étalonnage**, inscrit
+au registre `journal/evaluations.md`.
+
+**Motif** : le §8 est un diagnostic de convergence du chercheur stochastique de
+Vina. Sa conclusion ne dépend pas de la taille du jeu — c'est l'interprétation
+du 2026-09-28 qui l'a établi. Les 16 jours n'achèteraient donc rien.
+
+### 2. Les paramètres du sous-échantillon ne sont pas de nouveaux paramètres
+
+C'est la propriété qui rend ce dispositif défendable : **rien n'est choisi ici.**
+
+| élément | valeur | origine |
+|---|---|---|
+| ratio | **3:1** | `sous_echantillon.ratio_leurres_par_actif` du gel, valeur globale |
+| graine du tirage | **20260928** | `sous_echantillon.graine`, valeur globale |
+| actifs retenus | **tous** | le ratio ne porte que sur les leurres, règle déclarée |
+| graines d'amarrage | **20260929** + quatre incréments de 1 | les cinq graines déjà déclarées en configuration |
+| exhaustivité | **8** | figée, verdict du §8 du 2026-09-30 |
+| `m` | **6,5 Å** | figée |
+
+**Aucun bloc par cible n'est créé**, conformément au §2 de `REPRISE.md` : les
+paramètres sont globaux, et c'est leur application à une cible nouvelle qui
+produit le sous-échantillon. La faute reste **impossible** plutôt
+qu'interdite.
+
+**La taille n'est pas un paramètre, c'est une conséquence** : tous les actifs,
+plus trois leurres parentes par actif, au tirage de graine 20260928. Les
+effectifs exacts seront fixés par ce tirage et consignés au manifeste. Ordre de
+grandeur, pour le budget seul : ≈ 1 800 états sur `aces`, ≈ 800 sur `casp3`,
+soit ≈ 372 cœur-h pour les cinq passages des deux cibles, **≈ 1,1 jour sur 14
+travailleurs**. Facteur 14 par rapport aux jeux complets.
+
+### 3. À quel IC le σ sera comparé — le piège que l'interprétation du 2026-09-28 avait fermé
+
+Le critère du §8 est un **rapport** entre deux grandeurs, et l'interprétation du
+2026-09-28 impose qu'elles portent sur la **même population**.
+
+> **Les deux termes sont calculés sur le sous-échantillon de la cible, et sur
+> lui seul.**
+>
+> - σ : écart-type de l'AUC entre les cinq réexécutions, sur le sous-échantillon
+>   de cette cible ;
+> - demi-largeur : IC 95 % bootstrap stratifié, **10 000 réplicats**, percentile,
+>   effectifs conservés, graine 20261004, calculé sur **le même
+>   sous-échantillon de la même cible**, sur l'AUC du passage à la graine de
+>   production 20260929.
+>
+> **Interdit explicitement : comparer un σ mesuré sur un sous-échantillon à la
+> demi-largeur de l'IC du jeu complet.** C'est exactement le piège que
+> l'interprétation du 2026-09-28 a fermé pour `esr1`, et il ne se rouvre pas
+> pour `aces` ni pour `casp3`.
+
+Les deux grandeurs portent de plus sur **l'AUC du score brut de l'étape 4**, sans
+rescoring ni consensus, comme sur `esr1` — le diagnostic porte sur le chercheur
+de Vina, non sur le pipeline.
+
+### 4. Conséquence déclarée : le critère est plus faible sur le petit jeu, et c'est écrit
+
+Le critère étant un rapport, **réduire le sous-échantillon gonfle son
+dénominateur et affaiblit le test.** La demi-largeur de l'IC croît quand le
+nombre d'actifs décroît, et les actifs sont le facteur limitant : 383 sur
+`esr1`, 453 sur `aces`, **199 sur `casp3`**.
+
+Conséquence attendue, déclarée avant la mesure : la demi-largeur sera **plus
+large sur `casp3` que sur `esr1`**, donc le critère y sera **plus facile à
+franchir**. Franchir le §8 sur `casp3` est par construction une preuve plus
+faible que le franchir sur `esr1`.
+
+**Ce qui est donc exigé** : le rapport σ / demi-largeur est consigné **par
+cible**, à côté des deux termes bruts, pour que l'affaiblissement soit visible
+et non déduit d'une absence. Un rapport qui serait bas uniquement parce que le
+dénominateur est grand doit pouvoir être lu comme tel.
+
+Cet affaiblissement ne se corrige pas en élargissant le sous-échantillon sans
+rouvrir le choix de l'issue 2, ni en comparant au jeu complet sans rouvrir
+l'interprétation du 2026-09-28. **Il est déclaré, non levé.**
+
+### 5. Ce que ce σ peut décider, et ce qu'il ne peut pas
+
+C'est le point où ce dispositif pourrait devenir un essai qui ne peut pas
+échouer, et il doit donc être tranché d'avance.
+
+**Il ne peut pas décider de l'exhaustivité.** L'interprétation du 2026-09-26
+établit que la clause de réglage du §8 s'exerce sur la seule cible de
+développement, et son verdict du 2026-09-30 a figé l'exhaustivité à 8 pour les
+trois cibles. Un σ mesuré sur `aces` ou `casp3` ne peut pas rouvrir ce réglage :
+le faire serait régler un paramètre au vu d'une mesure prise sur une cible
+d'évaluation, ce que le §10.1 interdit.
+
+**Ce qu'il décide alors, et qui n'est pas rien** :
+
+> **Si, sur une cible d'étalonnage, σ dépasse la demi-largeur de l'IC, le
+> verdict de cette cible l'écrit en toutes lettres et déclare que son AUC est
+> moins stable que son IC ne le suggère** — l'IC bootstrap ne couvrant que la
+> variabilité d'échantillonnage du jeu, jamais celle du chercheur (§6 du
+> protocole, clause de portée).
+
+Le σ est donc **rapporté et non décisionnel**, au même régime que les métriques
+secondaires : il ne change ni REUSSITE ni ECHEC, et il se lit au même rang que
+le verdict, sur le modèle de la condition de lecture des propriétés du §7.
+
+Cette règle est posée **avant** la mesure, de sorte qu'un σ défavorable ne
+puisse pas être relu après coup comme un détail, ni servir à rouvrir
+l'exhaustivité.
+
+### 6. Ce passage ne consomme pas le passage unique prévu par le gel
+
+Le §10.3 prévoit **un passage par cible d'étalonnage**. Le présent passage n'en
+est pas un, pour une raison structurale et non déclarative :
+
+**`scripts/diagnostiquer_reproductibilite.py` n'écrit pas de `verdict.json`.**
+Il écrit un `rapport.json` sous `resultats/reproductibilite/<cible>/`. Il ne
+calcule ni ligne de base, ni métrique secondaire, ni IC BCa, ni règle de
+décision, et il n'oppose aucune valeur à une référence. Il ne peut donc pas
+produire de verdict, et ce n'est pas une convention : c'est ce que le script
+fait et ne fait pas.
+
+**Il est néanmoins inscrit au registre** `journal/evaluations.md`, dont la
+portée est élargie à *toute* exécution touchant `aces` ou `casp3`, et non aux
+seules exécutions produisant un verdict. La distinction est exactement celle
+que cette portée élargie a été écrite pour servir.
+
+### 7. Quand il sera lancé, et pourquoi pas avant
+
+**Après la décision sur l'étape 6**, et non avant.
+
+Le §10.2 n'autorise le calcul d'`aces` et de `casp3` qu'une fois les paramètres
+des étapes 1 à 6 figés et empreintés. Le diagnostic ne consomme en fait que les
+étapes 1 à 4 — dont les paramètres sont figés — et ne lit aucune sortie des
+étapes 5 ou 6 ; on pourrait donc soutenir qu'il échappe au §10.2.
+
+**Cet argument n'est pas retenu, et il est inutile :** la chaîne d'`esr1` tourne
+pour 1,8 jour, le diagnostic en coûte 1,1, et rien n'est gagné à le lancer
+d'abord. Le lancer après rend la question du §10.2 **sans objet** plutôt que
+discutable — *rendre la faute impossible plutôt qu'interdite*, §2 de
+`REPRISE.md`.
+
+Le diagnostic devra de plus vérifier dans son code qu'il ne lit aucune sortie
+des étapes 5 et 6, et non le déclarer seulement.
