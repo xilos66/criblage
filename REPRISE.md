@@ -1,0 +1,365 @@
+# Reprise de travail — projet « criblage »
+
+Document de reprise, à lire entièrement avant d'agir. Il vit **dans le dépôt**
+et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la
+même fragilité que les chiffres d'un bac à sable.
+
+Dernière mise à jour : 2026-10-04, après l'étape 5.
+
+Dépôt : `/home/xilos/criblage`. Environnement conda `criblage`, à activer avant
+tout lancement : `export PATH=~/miniforge3/envs/criblage/bin:$PATH`.
+16 cœurs disponibles. Travail en français.
+
+---
+
+## 1. Objet
+
+Pipeline réutilisable de criblage virtuel de petites molécules, automatisé et
+étalonné. **L'objectif est l'outil lui-même, pas un candidat.**
+
+| cible | rôle | PDB | référence DUD-E |
+|---|---|---|---|
+| `aces` | étalonnage | 1e66 | AUC 0,8067 |
+| `casp3` | étalonnage | 2cnk | AUC 0,7194 |
+| `esr1` | **développement**, réservée au réglage | 1sj0 | — |
+
+**Critère de réussite, figé avant tout calcul** : la borne inférieure de l'IC
+95 % doit dépasser la référence, **sur les deux cibles d'étalonnage à la fois**.
+
+Consigné également avant les calculs : **l'échec est l'issue la plus probable.**
+Franchir les barres demande une AUC ponctuelle de l'ordre de 0,83 et 0,76, quand
+un pipeline fondé sur Vina se situe habituellement vers 0,55-0,60 sur DUD-E. Un
+verdict négatif documenté est un résultat livrable du projet.
+
+---
+
+## 2. Règles de travail non négociables
+
+- Tout résultat chiffré est reproductible : graine consignée, empreintes
+  SHA-256 du script et de la configuration, fichier de provenance.
+- **Un échec silencieux est un bug.** Tout script qui ne peut pas conclure sort
+  en code retour non nul, jamais 0. Un verdict **négatif** sort en 0 : la
+  distinction est « a conclu » contre « n'a pas pu conclure », non « succès »
+  contre « échec ».
+- Les verdicts négatifs sont des résultats et se consignent comme tels.
+- Aucune donnée ni aucun fichier d'un autre projet n'entre ici.
+- **Aucun paramètre ne s'ajuste en ligne de commande.** Les options portent sur
+  *ce qui* est traité, jamais sur *la manière* — sinon l'empreinte de
+  configuration consignée au manifeste ne décrirait plus le passage. Les options
+  qui *sélectionnent* parmi des valeurs déclarées (`--valeurs`, `--graine`) sont
+  admises, et refusent toute valeur hors déclaration.
+- Les configurations ne portent **aucun bloc par cible**, sauf nécessité
+  structurale (URL, corrections d'`aces`). Motif : le §10.1 réserve tout réglage
+  à `esr1` seule, et l'absence de bloc rend la faute **impossible** plutôt
+  qu'interdite.
+
+---
+
+## 3. Protocole gelé
+
+| fichier | rôle |
+|---|---|
+| `protocoles/07_validation.md` | protocole, **version 0.13.0**, gelé le 2026-09-25 |
+| `protocoles/07_validation.gel.json` | valeurs opérationnelles, version 0.9.0 |
+| `protocoles/07_validation.sha256` | empreinte du document |
+
+Toute modification du document s'accompagne de la mise à jour de son empreinte
+**dans le même commit** (§0.4), et d'une entrée de journal datée.
+
+Le gel verrouille : la métrique primaire (AUC ROC), l'interdiction de promouvoir
+une métrique secondaire, les références opposables, la règle de décision, le
+dénominateur (effectifs bruts), les décisions de traitement du §5, la méthode
+d'incertitude (bootstrap stratifié, 10 000 réplicats, IC 95 % percentile), les
+quatre lignes de base obligatoires, la discipline d'évaluation du §10.
+
+**Huit codes retour, verrouillés** : 0 `CONCLU`, 1 `ERREUR_INATTENDUE`,
+2 `CONFIGURATION`, 3 `DONNEE_INTROUVABLE`, 4 `INTEGRITE`, 5 `CONFORMITE`,
+6 `GEL_PROVISOIRE`, 7 `DISCIPLINE`. **Ne pas en ajouter** : le gel est gelé, et
+un neuvième code supposerait de le modifier après coup.
+
+---
+
+## 4. Journaux — à lire avant toute décision
+
+| fichier | contenu |
+|---|---|
+| `journal/decisions.md` | toutes les décisions, datées, avec motifs, coûts et moyens de les contester |
+| `journal/evaluations.md` | registre des passages sur cibles d'étalonnage, **portée élargie** : toute exécution touchant `aces` ou `casp3`, pas seulement celles produisant un verdict |
+| `journal/alertes.md` | registre des alertes non bloquantes, versionné |
+
+**Règle de vérification, apprise à ses dépens** : toute affirmation d'antériorité
+se vérifie sur **les dates du dépôt** (`git log`), non sur le seul contenu du
+journal. Un journal dit ce qu'il contient ; seul `git log` dit *quand* il l'a
+contenu. Trois fois dans ce projet une règle ou un chiffre a été présenté comme
+antérieur alors que le dépôt le démentait.
+
+---
+
+## 5. Architecture
+
+### Scripts
+
+| script | rôle |
+|---|---|
+| `00_acquerir_references.py` | acquisition DUD-E, critères d'opposabilité, contamination actifs/leurres à l'InChIKey **et au squelette constitutionnel**, dénombrement des parentes à états multiples |
+| `01_preparer_cible.py` | récepteur, normalisation colonne élément, corrections déclarées, PDBQT par Meeko, boîte, site, contrôle d'auto-amarrage, manifeste |
+| `02_preparer_ligands.py` | conformère unique (ETKDG + MMFF), PDBQT, index `molecules.json`, sous-échantillon 3:1 |
+| `03_filtrer.py` | filtrage amont en **régime C** (voir §7) |
+| `04_amarrer.py` | amarrage Vina, reprenable |
+| `05_rescorer.py` | rescoring Vina + Vinardo, `score_only` |
+| `balayer_marge.py` | outil de réglage de `m` — sans numéro : ce n'est pas une étape |
+| `diagnostiquer_reproductibilite.py` | diagnostic du §8 |
+| `compter_motifs.py` | comptage SMARTS de motifs électrophiles |
+
+### Modules
+
+`src/criblage/` : `erreurs.py` (Conclusion/Echec, codes, accord avec le gel),
+`provenance.py`, `manifeste.py` (écriture commune, refus en `DISCIPLINE` si
+impossible — un passage non consigné ne vaut rien), `alertes.py` (registre +
+bandeau affiché **avant** le verdict), puis les paquets `cible/`, `ligands/`,
+`filtrage/`, `amarrage/`, `rescoring/`, `validation/`.
+
+**`validation/metriques_reglage.py` n'est pas l'étape 7** et son en-tête le dit.
+Il calcule une AUC ponctuelle pour *ordonner des paramètres*, sans bootstrap
+complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
+
+---
+
+## 6. État des étapes
+
+| étape | état |
+|---|---|
+| 0 — acquisition | **fait**. `aces` 453/26 250, `casp3` 199/10 700, `esr1` 383/20 685. Zéro squelette partagé actifs/leurres sur les trois |
+| 1 — préparation cible | **fait**, trois cibles à `m` = 6,5 Å figée. RMSD d'auto-amarrage : `aces` 0,459 / `esr1` 0,476 / `casp3` 7,961 |
+| 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs consignés). **Jeux complets non produits** |
+| 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000 |
+| 4 — amarrage | **fait comme outil**. Jamais lancé sur un jeu complet |
+| 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
+| 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (voir §9) |
+| 7 — validation | **n'existe pas** |
+| §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
+
+---
+
+## 7. Décisions arrêtées, à ne pas rouvrir sans passer par le journal
+
+- **Récepteur DUD-E tel quel**, trous non comblés, protonation conservée.
+- **Exception nommée sur `aces`** : retrait des 4 hydrogènes `HSG` des cystéines
+  engagées dans un pont disulfure (impossibilité chimique), et correction du
+  rotamère d'`ARG46` qui s'interpénétrait avec `GLU163` (NE–OE1 à 1,953 Å). Les
+  deux sont **nécessaires et suffisantes**. Conséquence déclarée au §12.7 : le
+  récepteur d'`aces` n'est plus celui que DUD-E distribue, alors que la
+  référence y a été mesurée.
+- **Centre de boîte = centroïde** du ligand co-cristallisé ; **dimensions =
+  étendue + 2m**, `m` = 6,5 Å. Le centroïde ne coïncide pas avec le milieu de
+  l'étendue, donc les marges diffèrent d'une face à l'autre. **Et surtout : la
+  boîte décrit l'espace de recherche, non l'enveloppe des poses** — 2,15 % des
+  poses d'`esr1` en sortent, jusqu'à 1,112 Å.
+- **Conformère unique** par molécule, ETKDG + MMFF, graine 20260927 passée **à
+  chaque molécule** et non avancée d'appel en appel : indépendance à l'ordre et
+  au parallélisme.
+- **Amarrage** : exhaustivité 8, graine 20260929, **un seul fil par amarrage**.
+  À graine égale, Vina n'est déterministe qu'à nombre de fils égal.
+- **Agrégation des états multiples par identifiant DUD-E**, au meilleur score —
+  non par squelette InChIKey, qui perdrait 1 837 leurres sur `esr1` et
+  dédupliquerait les doublons exacts. Interprétation datée du 2026-09-28.
+  `effectifs_bruts` est **infléchi** par cette lecture, et c'est écrit.
+- **Convention de signe** : le score de classement est l'**opposé** de
+  l'affinité Vina. L'agrégation « max » du gel porte sur ce score, non sur
+  l'affinité brute — les confondre retiendrait la pire pose de chaque parente.
+- **Rescoring** : Vina + Vinardo, `score_only`, API Python. **Critère
+  d'admissibilité : une fonction est admissible si sa capacité de mémorisation
+  est nulle**, non selon qu'elle a vu ou non nos cibles — Vina lui-même a été
+  entraîné sur PDBbind 2007, et DOCK 3.6 a aussi des paramètres ajustés. Le
+  critère écarte **toute fonction apprise**, délibérément ; son motif principal
+  ne dépend d'aucune fuite : opposer un modèle appris de haute capacité à une
+  référence physique **change la question posée**.
+- **Filtrage en régime C** : le filtre rend un verdict et **n'est pas appliqué à
+  l'évaluation**. Motif mesuré : en régime A, rejeter une fraction `f` de leurres
+  au rang le plus mauvais gonfle l'AUC de `f × (1 − A)` par pure arithmétique —
+  20 % de rejets portent l'AUC d'`esr1` de 0,798 à 0,838. Le pire rang est
+  conservateur pour un **échec**, il devient une **pompe** pour un **rejet
+  délibéré**. Et le gain se concentre là où l'amarrage échoue : rejeter les
+  leurres aux meilleurs scores gagne +0,110, aux pires scores +0,004.
+
+---
+
+## 8. Contrôles — leur philosophie est le cœur du projet
+
+267 refus bloquants dans le code. Les principaux :
+
+- **conservation** des atomes (étape 1), des molécules (2), des observations (5),
+  du dénominateur de poses (5) ;
+- **additivité** de la normalisation, vérifiée sur le fichier **relu du disque** ;
+- **exception sur les thiols** : la condition est vérifiée par le **code**, non
+  déduite de la déclaration ; aucun atome lourd retirable ; **aucun atome
+  corrigé ne peut être dans la boîte d'amarrage**, ce qui rend structurellement
+  impossible qu'une correction modifie un score ;
+- **cohérence de signe** de l'AUC (bloquant) ;
+- **déterminisme** à graine égale (bloquant) ;
+- **taux de rejet du filtre** nul attendu sur un jeu de référence, l'attente
+  étant déclarée **par nature de jeu** et déterminée par le gel — imposer zéro
+  partout rendrait le filtre inutilisable en prospectif, et *un contrôle qu'on
+  désactive ne protège plus rien* ;
+- **concordance grille/directe** du rescoring (bloquant, seuil 0,01 kcal/mol) ;
+- **schéma des relevés versionné**, exigé par la reprise : vérifier la présence
+  d'une clé ne suffit pas, la forme change dès qu'une décision change ;
+- **tout rejet du filtre contredit par un amarrage réussi refuse** : un contrôle
+  réfutable par les mesures déjà au dépôt doit l'être **automatiquement**, non
+  sur relecture. C'est la différence entre un dépôt qui conserve des mesures et
+  un dépôt qui s'en sert.
+
+**Alertes non bloquantes**, consignées au registre et affichées en bandeau avant
+le verdict : RMSD d'auto-amarrage > 2 Å (jamais bloquant — un diagnostic qui
+arrêterait `aces` ou `casp3` déciderait de leur sort au vu d'une mesure faite
+sur elles), asymétrie des échecs, marges asymétriques, récepteur corrigé, poses
+hors boîte, fonctions quasi redondantes.
+
+**Règle sur la place des contrôles** : un contrôle dont l'échec **bloque** se
+voit ; un contrôle dont l'échec **n'alimente qu'un chiffre** ne se voit que si
+quelqu'un lit le chiffre. Le sens d'erreur favorable n'est pas une propriété des
+contrôles, c'est une propriété de **leur place dans le pipeline**.
+
+---
+
+## 9. Ce qui décide de l'étape 6
+
+Rescoring du sous-échantillon d'`esr1`, 1 530 molécules, 26 524 poses-fonctions.
+
+| | AUC |
+|---|---|
+| vina | 0,798696 |
+| vinardo | 0,786087 |
+| consensus, moyenne des rangs | 0,803317 |
+| consensus, scores centrés-réduits | 0,802597 |
+
+Spearman des rangs par molécule **0,836**, Kendall **0,650**, même pose retenue
+dans **46,9 %** des cas. La divergence est donc réelle — mais nécessaire, non
+suffisante.
+
+**Bootstrap apparié, 2 000 réplicats, mêmes parentes :**
+
+| différence | observée | IC 95 % | |
+|---|---|---|---|
+| consensus (rangs) − vina | +0,00462 | [−0,00512, +0,01407] | **contient 0** |
+| consensus (centrés) − vina | +0,00390 | [−0,00593, +0,01343] | **contient 0** |
+| vinardo − vina | −0,01261 | [−0,03100, +0,00520] | **contient 0** |
+| entre les deux variantes | +0,00072 | [−0,00060, +0,00211] | **contient 0** |
+
+**Aucune des quatre différences n'est distinguable de zéro.** L'étape 6 n'a donc
+pas d'objet démontré, et ce constat est **consigné avant toute conception** —
+c'est la seule chose qui empêchera plus tard de chercher la variante de
+consensus qui sauve le résultat.
+
+**Ce que le constat ne dit pas** : il ne dit pas que le consensus est inutile en
+général. Il dit qu'il n'apporte rien de distinguable **sur ce sous-échantillon de
+1 532 parentes à 3:1**. Le jeu complet d'`esr1` compte 21 068 états pour 21 046
+parentes à 54:1, quatorze fois plus, où un gain de +0,0046 pourrait devenir
+distinguable. **Le mesurer là serait légitime** — `esr1` est la cible de
+développement, c'est exactement ce que le §10.1 autorise. Ce qui en sortirait
+serait de le mesurer sur `aces` ou `casp3` pour décider. Coût : ≈ 600 cœur-heures
+d'amarrage, ≈ 1,8 jour sur 14 travailleurs.
+
+**La comparaison pertinente est toujours appariée.** L'erreur type marginale
+d'une AUC vaut ici 0,0145 ; comparer à cette erreur-là un écart entre deux AUC
+calculées sur les mêmes molécules serait trop conservateur.
+
+---
+
+## 10. Limites déclarées, à ne pas oublier au verdict
+
+- **§12.7 aggravé pour `aces` seule** : son récepteur est corrigé.
+- **§12.10** : 51,76 % des actifs de `casp3` portent un motif électrophile de
+  protéase à cystéine contre 7,93 % des leurres (6,52×), et le ligand de 2CNK
+  est covalent (CYS163 SG — C7 à 1,816 Å). Spécificité établie par **deux
+  témoins négatifs** : enrichissement 0,428 sur `aces`, 0,099 sur `esr1`.
+  **Ce que cela n'implique pas** : aucun désavantage face à la référence, DOCK
+  3.6 ayant mesuré 0,7194 en non covalent sur cette même population. Ce que cela
+  implique : un plafond absolu, et un risque que l'enrichissement vienne du tri
+  physicochimique (42,71 % d'acides chez les actifs contre 15,42 %).
+- `m` est réglée sur le score Vina **brut**, non sur le consensus. Le jeu amarré
+  **n'est pas filtré**. Le sous-échantillon est à **3:1** quand le verdict sera à
+  54:1. Tout réglage de `m` postérieur aux étapes 3, 5 ou 6 est un **second
+  réglage**, avec `post_hoc = true`.
+- **Plateau de `m`** : 6,5 ne se distingue ni de 5,75 ni de 7,25. Le choix dans
+  cet intervalle n'est pas soutenu par la mesure.
+- **Conformère unique** : biais **conservateur**, qui pénalise les actifs
+  (41,8 % de cycles saturés contre 24,9 % chez les leurres) et déprime donc
+  l'AUC — il ne peut pas fabriquer une fausse réussite.
+- **Le §0.4 attend son code** : aucune vérification automatique des empreintes du
+  protocole et du gel, `07_valider.py` n'existant pas. *Une empreinte que
+  personne ne recalcule ne protège que par convention.*
+
+---
+
+## 11. Ce qui reste à faire
+
+1. **Décider si l'étape 6 a un objet**, au vu du §9. La réponse mesurée est non.
+2. Produire les **jeux complets** de ligands (58 670 parentes, ≈ 1 672 cœur-h
+   d'amarrage, ≈ 5 jours sur 14 travailleurs).
+3. Écrire l'**étape 7**, qui exige tout ce que `metriques_reglage` n'a pas :
+   bootstrap stratifié, contrôle BCa, quatre lignes de base, métriques
+   secondaires, contrôles de biais, règle de décision, écart de déduplication.
+4. Porter le **contrôle d'empreinte du §0.4**.
+
+---
+
+## 12. Discipline de travail attendue
+
+Ce projet a une exigence inhabituelle, et elle est le cœur du travail :
+**l'honnêteté méthodologique prime sur l'avancement.**
+
+- **Ne jamais affirmer un chiffre sans l'avoir mesuré.** Six défauts de ce type
+  ont été commis et consignés ; chacun avait la même forme.
+- **Un essai de validation se dimensionne par le mode de défaillance cherché**,
+  pas par la commodité. *Un essai qui ne peut pas échouer ne valide rien.*
+  Exemples réels : 20 actifs triés par nom ne pouvaient pas révéler un biais de
+  classe ; deux statistiques ne pouvaient pas révéler une dispersion ; une
+  molécule ne pouvait pas révéler un taux de 2 %.
+- **Trois formes d'un compteur fautif, par gravité croissante** :
+  compter **trop peu** (se corrige en agrandissant) ; compter **la mauvaise
+  chose** (reste faux à n'importe quelle taille, et résiste donc à
+  l'agrandissement) ; compter **la bonne chose sur la mauvaise population** (ne
+  se corrige que par une question qu'on ne pense pas à poser — *sur quoi ce
+  compte porte-t-il ?* — et une population sélectionnée par un échec antérieur
+  est biaisée **dans le sens exact du phénomène mesuré**).
+- **Un seuil ne protège rien s'il s'applique à une population non vérifiée.**
+- Si l'utilisateur affirme qu'une règle, un chiffre ou une décision est
+  antérieure, **vérifie-le dans le dépôt avant de l'écrire**. Cela s'est produit
+  trois fois, et la mémoire resserrait toujours dans le même sens : une
+  fourchette devenait un point, une discussion devenait une règle validée, une
+  intention devenait une condition remplie.
+- **Si une instruction repose sur une prémisse fausse, dis-le avant
+  d'exécuter.** C'est arrivé : une conception entière a été élaborée pour
+  résoudre un problème inexistant.
+- Préfère **un contrôle qui refuse par défaut** à une autorisation sur renvoi :
+  une décision au journal peut se prendre à la légère, un refus par défaut
+  oblige à écrire pourquoi on l'écarte.
+- **Écris les limites** plutôt que de les laisser déduire d'une absence.
+- Ne choisis **jamais** un paramètre au vu d'un résultat sans le déclarer
+  `post_hoc`.
+- **Montre le code avant de l'exécuter** quand il engage une décision.
+
+---
+
+## 13. Commandes
+
+```
+export PATH=~/miniforge3/envs/criblage/bin:$PATH
+
+python scripts/00_acquerir_references.py --hors-ligne
+python scripts/01_preparer_cible.py --hors-ligne
+python scripts/02_preparer_ligands.py --cibles esr1 --jeu sous-echantillon
+python scripts/03_filtrer.py --cible esr1 --jeu sous_echantillon_3_1
+python scripts/04_amarrer.py --cible esr1 --jeu sous_echantillon_3_1 \
+    --graine 20260929 --travail <dossier stable>
+python scripts/05_rescorer.py --cible esr1 --jeu sous_echantillon_3_1 \
+    --poses data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260929
+python scripts/balayer_marge.py
+python scripts/diagnostiquer_reproductibilite.py
+python scripts/compter_motifs.py
+```
+
+Les travaux longs se lancent en arrière-plan. **Les dossiers de travail sont
+stables** (non horodatés) pour que la reprise fonctionne ; les comptes rendus
+sont horodatés sous `resultats/`.

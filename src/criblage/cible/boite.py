@@ -268,6 +268,12 @@ class Boite:
                 "size_x": self.dimensions[0], "size_y": self.dimensions[1],
                 "size_z": self.dimensions[2],
             },
+            "portee_des_marges": (
+                "Ces marges décrivent l'espace de RECHERCHE, non l'enveloppe des "
+                "poses. Vina autorise des atomes au-delà des limites déclarées — "
+                "jusqu'à 1,112 Å mesurés le 2026-09-30 sur esr1. La marge "
+                "effective se lit en le sachant."
+            ),
             "commentaire_marges": (
                 "Le centre est le centroïde, les dimensions sont l'étendue + 2m : "
                 "les deux décisions ne coïncident que pour un ligand symétrique. "
@@ -340,7 +346,7 @@ def verifier_ligand_contenu(boite: Boite, atomes_ligand: Sequence[Atome]) -> Non
     marges = boite.marges_effectives()
     negatives = {face: valeur for face, valeur in marges.items() if valeur < 0}
     raise ErreurConformite(
-        f"{len(dehors)} atome(s) du ligand cristallin hors de la boîte produite",
+        f"{len(dehors)} atome(s) de la POSE CRISTALLINE hors de la boîte produite",
         remede=(
             "le décalage entre le centroïde et le milieu de l'étendue atteint m : "
             "augmenter m, ou rouvrir la décision « centre = centroïde ». Aucun des "

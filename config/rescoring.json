@@ -1,0 +1,48 @@
+{
+  "_aide": "Configuration de l'etape 5 (rescoring). Les cibles sont lues du gel. Ce fichier ne porte que des parametres, tous globaux — meme raison qu'aux etapes 2, 3 et 4.",
+  "schema": "criblage/rescoring/1",
+  "decisions_arretees": {
+    "_note": "Decisions prises avant ecriture du code, sur les mesures consignees au journal le 2026-09-30. Le script les applique, il ne les rediscute pas.",
+    "fonctions": "Vina et Vinardo, toutes deux fournies par le meme binaire AutoDock Vina 1.2.7. Aucune dependance nouvelle.",
+    "critere_d_admissibilite": "Une fonction est admissible si sa CAPACITE DE MEMORISATION est nulle ou negligeable, et non selon qu'elle a vu ou non nos cibles. L'exposition ne discrimine rien : Vina lui-meme a ete entraine sur PDBbind 2007, et DOCK 3.6, la reference, a aussi des parametres ajustes. Six poids globaux n'ont nulle part ou ranger une cible ; une foret sur des comptages de paires d'atomes, si.",
+    "fonctions_ecartees": "RF-Score et NNScore, pour deux motifs dont le principal ne depend d'aucune fuite : opposer un modele appris de haute capacite a une reference physique change la question posee — un gain dirait qu'un modele appris ajoute en aval bat DOCK 3.6, non que notre amarrage le bat, et le §1 pose la seconde question. Le critere ecarte donc TOUTE fonction apprise future, quelle que soit sa performance annoncee, et c'est delibere.",
+    "mode": "score_only : la pose est scoree telle que l'amarrage l'a produite, sans minimisation.",
+    "motif_mode": "Interpretabilite et non cout. La geometrie evaluee etant celle de l'amarrage, le desaccord entre fonctions est un desaccord de SCORE sur une meme pose, non un desaccord de geometrie, et le consensus porte sur quelque chose de commun. local_only donnerait a chaque fonction sa pose optimale, au prix que ce qui est consense ne soit plus la meme geometrie selon la fonction.",
+    "voie": "API Python de Vina, qui charge le recepteur une fois par cible. Trois fois plus rapide que la ligne de commande — 290 ms contre 970 ms par pose et par fonction — le cout en ligne de commande etant presque entierement du demarrage de processus.",
+    "limite_du_consensus": "Les deux fonctions sont correlees entre elles, Vinardo etant derivee de Vina : memes termes fonctionnels, rayons et poids reajustes. Le pouvoir de discrimination du consensus sera donc modeste. Un consensus plus riche existait ; il a ete ecarte pour une raison de methode, non de performance."
+  },
+  "parametres": {
+    "_portee": "Tous globaux. Aucun bloc par cible.",
+    "fonctions": [
+      "vina",
+      "vinardo"
+    ],
+    "_fonctions": "Ordre significatif : la premiere sert de reference au controle de concordance et a la comparaison avec le score d'amarrage. Toute fonction hors de la liste des fonctions admissibles du binaire est refusee.",
+    "mode": "score_only",
+    "_mode": "Seule valeur admise. 'local_only' demanderait de rouvrir la decision du 2026-09-30 au journal, non de changer un mot ici.",
+    "cpu_par_fonction": 1,
+    "n_travailleurs": 14,
+    "_n_travailleurs": "N'a aucun effet sur les scores : score_only est deterministe, sans tirage. Ne regle que la duree.",
+    "concordance_grille_directe": {
+      "_objet": "L'API Python passe par des cartes de grille la ou --score_only calcule directement. Verifier plutot que supposer.",
+      "actif": true,
+      "n_molecules_verifiees": 12,
+      "_n_molecules_verifiees": "Echantillon tire a graine consignee parmi les molecules du jeu, toutes poses confondues. Douze molecules font 108 poses par fonction, assez pour voir une divergence systematique sans couter une passe entiere.",
+      "graine": 20261005,
+      "seuil_ecart_kcal_mol": 0.01,
+      "_seuil_ecart_kcal_mol": "BLOQUANT. Au-dela de ce seuil, les deux voies ne calculent pas la meme chose et il n'y a rien a sauver en continuant — meme raisonnement que pour incoherence_de_signe. L'essai du 2026-09-30 donnait un ecart nul au millieme sur la pose testee ; le seuil laisse dix fois cette precision. L'ecart maximal et median observes sont consignes au manifeste, de sorte qu'un seuil frole se voie avant de bloquer.",
+      "commande_directe": "vina"
+    },
+    "poses_hors_boite": {
+      "_objet": "Vina autorise des atomes au-dela des limites de la boite pendant la recherche — 2,157 % des poses d'esr1 en sortent, jusqu'a 1,112 A, mesure le 2026-09-30. La boite du manifeste decrit l'espace de RECHERCHE, non l'enveloppe des poses.",
+      "traitement": "ecartees",
+      "_traitement": "Seule valeur admise. ECARTEES et non portees au rang le plus mauvais : une pose hors boite n'est pas une observation manquante mais une pose que Vina a produite et ne sait pas relire. Lui donner le pire rang lui attribuerait un statut — evaluee, jugee mauvaise — qu'elle n'a pas. L'ecarter en la comptant dit ce qui s'est passe.",
+      "_critere": "GEOMETRIQUE et declare : marge signee positive, c'est-a-dire au moins un atome hors des limites. Ce critere ne depend pas de la tolerance interne de Vina, qui n'est pas documentee — et c'est delibere : un changement futur de cette tolerance echouera bruyamment au lieu de replier en silence.",
+      "_verification": "Mesure du 2026-09-30 : la grille accepte les 200 poses interieures de PLUS FAIBLE MARGE du jeu, jusqu'a 0,0020 A d'une face, sans un refus. Epreuve dimensionnee pour chercher un contre-exemple et non pour constater un succes. Etabli pour ce jeu, cette boite et Vina 1.2.7 ; non etabli en general.",
+      "fraction_molecules_sans_pose_scorable_maximale": 0.0,
+      "_fraction_molecules_sans_pose_scorable_maximale": "BLOQUANT. Zero, sans gradation. Contrairement au taux de poses ecartees, cette grandeur n'a pas de valeur normale non nulle a tolerer : une molecule sans pose scorable EST une observation perdue, et le §5 l'interdit. Un seuil a 0,5 % dirait qu'on accepte d'en perdre sept sur 1 530, ce que rien ne justifie. Si cela devenait non nul, le refus est le bon comportement : il faudrait DECIDER si ces molecules relevent du pire rang, et cette decision doit etre prise explicitement, non absorbee par un seuil. Mesure du 2026-09-30 : zero molecule sur 1 530, la pire en perdant 6 poses sur 9.",
+      "fraction_poses_ecartees_alerte": 0.05,
+      "_fraction_poses_ecartees_alerte": "ALERTE, non bloquante : aucune observation n'est menacee tant qu'il reste une pose par molecule. Cinq pour cent contre 2,157 % mesures — un doublement se verrait sans que du bruit ne declenche."
+    }
+  }
+}

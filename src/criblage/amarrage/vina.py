@@ -42,6 +42,22 @@ from criblage.erreurs import ErreurConfiguration, ErreurConformite
 # possible, ce qui lui donne le rang le plus mauvais sans cas particulier.
 SCORE_ECHEC = float("-inf")
 
+# Schéma des relevés par ligand. **La reprise l'exige**, et ne se contente pas de
+# la présence d'une clé : la forme d'un relevé change dès qu'une décision change,
+# et une reprise qui accepterait deux formes mêlerait deux définitions dans un
+# même manifeste. Le cas s'est produit à l'étape 5 le 2026-09-30, où un taux
+# sommé sur les seuls relevés du nouveau schéma portait sur une population
+# sélectionnée par l'échec précédent — biaisée dans le sens exact du phénomène
+# mesuré.
+SCHEMA_RESULTAT = "criblage/resultat-amarrage/1"
+
+# `None` désigne la forme sans champ « schema », antérieure au versionnage du
+# 2026-09-30. Elle est **déclarée équivalente à la version 1** : les 7 650
+# amarrages du §8 et les 9 180 du balayage la portent, et leur contenu est
+# identique à ce que produit la version 1. Toute modification ultérieure de la
+# forme incrémente la version et invalide ces relevés, ce qui est le but.
+SCHEMAS_ACCEPTES = (None, SCHEMA_RESULTAT)
+
 
 @dataclass(frozen=True)
 class Boite:
@@ -104,16 +120,25 @@ def boite_du_manifeste(chemin: str | Path) -> Boite:
 # --------------------------------------------------------------------------
 
 def _lire_resultat(chemin: Path) -> dict[str, Any] | None:
-    """Résultat déjà écrit, s'il est relisible et complet. Sinon `None`."""
+    """Résultat déjà écrit, **du schéma accepté**. Sinon `None`, donc refait.
+
+    Deux motifs de rejet, et le second est celui qui manquait :
+
+    - un résultat **tronqué** par une interruption est traité comme absent,
+      plutôt que tenu pour acquis ;
+    - un résultat d'un **autre schéma** l'est aussi. Vérifier la seule présence
+      d'une clé ne suffit pas : la forme change dès qu'une décision change, et une
+      reprise qui accepterait deux formes mêlerait deux définitions.
+    """
     if not chemin.is_file():
         return None
     try:
         contenu = json.loads(chemin.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
-    # Un résultat tronqué par une interruption est traité comme absent : la
-    # reprise le refera plutôt que de le tenir pour acquis.
     if not isinstance(contenu, dict) or "conclu" not in contenu:
+        return None
+    if contenu.get("schema") not in SCHEMAS_ACCEPTES:
         return None
     return contenu
 
@@ -162,7 +187,8 @@ def amarrer_un(travail: dict[str, Any]) -> dict[str, Any]:
     ]
 
     poses.parent.mkdir(parents=True, exist_ok=True)
-    releve: dict[str, Any] = {"nom": nom, "classe": travail["classe"],
+    releve: dict[str, Any] = {"schema": SCHEMA_RESULTAT, "nom": nom,
+                              "classe": travail["classe"],
                               "identifiant": travail["identifiant"]}
     # Durée de CE processus, à un fil. Sommée sur les molécules elle donne un
     # coût en cœur-secondes, indépendant du nombre de travailleurs. Le temps
@@ -324,6 +350,11 @@ def amarrer_lot(ligands: Sequence[dict[str, Any]], recepteur: str | Path,
         "n_amarres_ce_passage": len(travaux),
         "n_conclus": len(conclus),
         "n_echecs": len(echecs),
+        "schema_des_resultats": SCHEMA_RESULTAT,
+        "schemas_acceptes_a_la_reprise": [
+            "sans champ schema (antérieur au 2026-09-30, déclaré équivalent)",
+            SCHEMA_RESULTAT,
+        ],
         "reprise": len(deja) > 0,
         "cout": _cout(durees, len(travaux), parametres.n_travailleurs),
         "commentaire_reprise": (

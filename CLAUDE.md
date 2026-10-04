@@ -28,6 +28,10 @@ Consigné avant les calculs également : **l'échec est l'issue la plus probable
 6. Classement consensus
 7. Validation sur jeux de référence
 
+## Reprise de travail
+
+`REPRISE.md` porte l'état du projet, les décisions arrêtées, les contrôles et la discipline de travail attendue. **À lire entièrement avant d'agir.** Il est tenu à jour dans le dépôt, et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la même fragilité que les chiffres d'un bac à sable.
+
 ## Règles de travail
 - Tout résultat chiffré doit être reproductible : graine consignée, empreinte SHA-256 du script et de la configuration, fichier de provenance.
 - Un échec silencieux est un bug : tout script qui ne peut pas conclure sort en code retour non nul, jamais 0.

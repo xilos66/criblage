@@ -1815,3 +1815,215 @@ Et le motif de forme, qui vaut au-delà de ce cas : **une mesure qu'on fait « p
 À mesurer dès que l'étape 5 tournera sur le sous-échantillon : **corrélation des rangs par molécule entre Vina et Vinardo**, et **AUC de chacune séparément**.
 
 Si les deux classements sont quasi identiques, l'étape 6 n'aura pas grand-chose à consenser — et il faudra **l'écrire avant de la concevoir**, non après. C'est la même discipline que pour le régime du filtrage : le constat commande la conception.
+
+---
+
+## 2026-10-04 — Étape 5 : six constats, dont l'étape 6 sans objet démontré
+
+Entrée écrite au moment où les constats sont faits, et non plus tard : une
+entrée qui attend s'écrit de moins en moins bien.
+
+### 1. La boîte du manifeste décrit l'espace de recherche, non l'enveloppe des poses
+
+**Correction de lecture des manifestes déjà produits. Les trois cibles sont
+concernées.**
+
+Mesuré sur le sous-échantillon d'`esr1`, 13 262 poses : **286 poses, soit
+2,157 %, ont au moins un atome hors des limites de la boîte déclarée**, avec un
+dépassement allant jusqu'à **1,112 Å**. Vina contraint la recherche et pénalise
+les débordements ; **il ne les interdit pas.**
+
+Rien ne le disait. Les manifestes de l'étape 1 portent `dimensions`, `centre` et
+`marge_effective_minimale` sans préciser que ces grandeurs décrivent l'espace où
+l'on cherche, non le volume où les résultats se trouvent.
+
+**Conséquence de lecture, pour les trois cibles** : `marge_effective_minimale`
+— 5,305 Å sur `aces`, 5,474 sur `esr1`, 5,816 sur `casp3` à m = 6,5 — se lit en
+sachant que des atomes peuvent sortir d'environ 1 Å au-delà. Ces marges restent
+confortables ; ce qui change est leur statut, qui n'est pas une garantie de
+contenance.
+
+Deux corrections portées au code : `verifier_ligand_contenu` dit désormais qu'il
+porte sur **la pose cristalline et sur elle seule**, et le manifeste gagne un
+champ `portee_des_marges` qui porte la réserve au plus près des chiffres. **Le
+contrôle est inchangé** — il reste juste, puisqu'il n'a jamais rien promis sur
+les poses amarrées ; c'est son intitulé qui promettait plus qu'il ne tenait.
+
+### 2. Les trois formes d'un compteur fautif, par gravité croissante
+
+Trois défauts de la même famille en une journée, et ils ne se corrigent pas de
+la même façon.
+
+**Compter trop peu.** Vingt actifs triés par nom pour estimer un coût ; une
+molécule pour valider une voie de calcul. Se corrige en agrandissant
+l'échantillon.
+
+**Compter la mauvaise chose.** Pour estimer le taux de poses problématiques,
+j'ai compté *les refus de la grille* — qui dépendent d'une tolérance interne à
+Vina, non documentée — au lieu de compter *les poses hors boîte*, qui est le
+fait géométrique. Résultat : 0,04 % au lieu de 2,157 %, cinquante fois moins.
+**Un compteur qui compte la mauvaise chose reste faux à n'importe quelle
+taille**, et c'est plus dangereux que le premier cas, puisque la faute résiste à
+l'augmentation de l'échantillon.
+
+**Compter la bonne chose sur la mauvaise population.** La plus grave. Le taux de
+poses écartées s'est trouvé sommé sur 726 poses au lieu de 27 540, parce que la
+reprise avait accepté des relevés d'un ancien schéma dépourvus du champ : la
+somme ne portait donc que sur les molécules **restées à faire**, c'est-à-dire
+celles qui avaient fait échouer le passage précédent, donc **les plus riches en
+poses hors boîte**. Le taux obtenu, 5,234 %, aurait déclenché l'alerte à 5 %.
+
+Ni une meilleure définition ni un échantillon plus grand ne l'auraient corrigé.
+**Seule une question qu'on ne pense pas à poser l'aurait fait : sur quoi ce
+compte porte-t-il ?** Et le pire y est structurel — **une population sélectionnée
+par un échec antérieur est biaisée dans le sens exact du phénomène qu'on
+mesure**, jamais dans l'autre.
+
+**Règle qui en découle, et qui généralise celle du dimensionnement :** un essai
+de validation se dimensionne par le mode de défaillance cherché, et un compte se
+vérifie sur un dénominateur établi indépendamment. Un essai qui ne peut pas
+échouer ne valide rien ; un seuil ne protège rien s'il s'applique à une
+population non vérifiée.
+
+### 3. Le défaut de reprise, et sa correction
+
+**La reprise validait la présence d'une clé, non la forme d'un relevé.** Or la
+forme change dès qu'une décision change — ce qui est arrivé trois fois sur le
+seul module de rescoring en une journée.
+
+Correction : **le schéma des relevés est versionné, et la reprise l'exige à
+l'identique.** Un relevé d'un autre schéma est traité comme absent et refait, ce
+qui coûte un recalcul et garantit qu'un manifeste ne porte qu'une définition.
+
+Vérifié sur les autres étapes :
+
+| étape | reprise | état |
+|---|---|---|
+| 2 | aucune reprise par molécule, tout est régénéré | sans objet |
+| 3 | aucune reprise | sans objet |
+| 4 | même défaut | **corrigé** |
+| 5 | défaut constaté | **corrigé** |
+
+S'ajoute le contrôle que le cas révélait manquant : **le dénominateur des poses
+est compté indépendamment**, en lisant les balises `MODEL` des fichiers d'amarrage
+sans toucher aux relevés de rescoring, et le script refuse si les deux comptes
+diffèrent. Avec lui, l'incident aurait été refusé immédiatement, sans dépendre
+du `KeyError` survenu par chance deux lignes plus loin.
+
+### 4. L'équivalence des relevés historiques, établie sur pièce
+
+Exiger le nouveau schéma à l'étape 4 aurait invalidé **16 830 amarrages** déjà
+faits — 7 650 du §8, 9 180 du balayage — soit environ 185 cœur-heures. La forme
+sans champ `schema` a donc été déclarée équivalente à la version 1.
+
+Cette équivalence était **affirmée et non vérifiée**. Elle l'est désormais : la
+molécule `100045` a été réamarrée sous la version 1, à graine, boîte et nombre de
+fils égaux, et comparée au relevé historique.
+
+| | |
+|---|---|
+`affinite_kcal_mol`, `score_classement`, `conclu`, identité | **identiques** |
+`duree_secondes` | ignoré, temps de mur non déterministe |
+`schema` | absent → `criblage/resultat-amarrage/1` |
+**Fichier de poses** | **`495fedf5c1124f1e…` des deux côtés, octet pour octet** |
+
+Une minute de calcul contre 185 cœur-heures de refonte, et une affirmation qui
+portait 16 830 relevés devient un constat.
+
+**Bénéfice incident** : cela établit un déterminisme que nous n'avions pas
+vérifié — à deux jours d'intervalle et **après modification du code
+d'amarrage**, le fichier de poses est bit à bit le même. Les changements apportés
+depuis n'ont touché à rien de ce qui produit un score.
+
+### 5. Le rescoring, mesuré
+
+1 530 molécules, 26 524 poses-fonctions, mode `score_only`, Vina et Vinardo.
+
+| contrôle | résultat |
+|---|---|
+Dénominateur | 26 524 relevées = 26 524 attendues, comptées indépendamment |
+Poses hors boîte écartées | 570 / 26 524 = **2,149 %**, sous l'alerte de 5 % |
+Dépassement maximal | 1,112 Å |
+**Molécules sans pose scorable** | **0**, pour un seuil bloquant de 0 |
+Concordance grille/directe | 384 poses dont les 12 de plus faible marge, **écart maximal exactement 0,0** |
+
+Le 2,149 % confirme la mesure géométrique indépendante — 2,157 % — et dément le
+5,234 % du passage fautif.
+
+Les poses hors boîte sont **écartées et comptées**, non portées au rang le plus
+mauvais : une pose hors boîte n'est pas une observation manquante mais une pose
+que Vina a produite et ne sait pas relire. Lui donner le pire rang lui
+attribuerait un statut — évaluée, jugée mauvaise — qu'elle n'a pas.
+
+Le critère d'exclusion est **géométrique et déclaré**, non « ce que la grille
+refuse ». Ce choix fait qu'un changement futur de la tolérance interne de Vina
+**échouera bruyamment** au lieu de replier en silence. Vérification dimensionnée
+pour chercher un contre-exemple : la grille accepte les **200 poses intérieures
+de plus faible marge** du jeu, jusqu'à 0,0020 Å d'une face, sans un refus.
+Établi pour ce jeu, cette boîte et Vina 1.2.7 ; non établi en général.
+
+### 6. L'ÉTAPE 6 N'A PAS D'OBJET DÉMONTRÉ
+
+**Consigné avant toute conception de l'étape, et non après.** C'est la seule
+chose qui empêchera plus tard de chercher la variante de consensus qui sauve le
+résultat.
+
+| | AUC |
+|---|---|
+vina | 0,798696 |
+vinardo | 0,786087 |
+consensus, moyenne des rangs | 0,803317 |
+consensus, scores centrés-réduits | 0,802597 |
+
+Les deux fonctions classent bien les molécules **différemment** : Spearman
+0,836, Kendall 0,650, et elles ne retiennent la même pose que dans **46,9 %** des
+cas. La divergence est donc réelle — mais elle est nécessaire, non suffisante.
+
+**Bootstrap apparié, 2 000 réplicats, mêmes parentes :**
+
+| différence | observée | IC 95 % | |
+|---|---|---|---|
+| consensus (rangs) − vina | +0,00462 | [−0,00512, +0,01407] | **contient 0** |
+| consensus (centrés) − vina | +0,00390 | [−0,00593, +0,01343] | **contient 0** |
+| vinardo − vina | −0,01261 | [−0,03100, +0,00520] | **contient 0** |
+| entre les deux variantes | +0,00072 | [−0,00060, +0,00211] | **contient 0** |
+
+**Aucune des quatre différences n'est distinguable de zéro.** Ni le gain du
+consensus, ni l'infériorité de Vinardo, ni le choix de variante.
+
+L'infériorité de Vinardo n'étant pas établie, la lecture est la plus simple des
+deux possibles : **le consensus combine deux fonctions de valeur non
+distinguable, et leur combinaison n'apporte rien de mesurable.** Il n'y a pas
+lieu d'invoquer une complémentarité qui compenserait une infériorité, puisque
+ni l'une ni l'autre n'est démontrée.
+
+Et le choix de variante n'est pas soutenu par la mesure — **exactement comme le
+plateau de `m`** : 0,00072 d'écart pour un IC de ±0,0014.
+
+#### Ce que ce constat NE dit PAS
+
+**Il ne dit pas que le consensus est inutile en général.** Il dit qu'il
+n'apporte rien de distinguable **sur ce sous-échantillon de 1 532 parentes à
+3:1**, où la demi-largeur d'IC vaut 0,0257.
+
+Sur un jeu plus grand, l'incertitude serait plus faible, et un gain de +0,0046
+pourrait y devenir distinguable. Le jeu complet d'`esr1` compte **21 068 états
+pour 21 046 parentes à 54:1**, soit quatorze fois le sous-échantillon.
+
+**Précision qui corrige une formulation de l'utilisateur** : mesurer le
+consensus sur ce jeu plus grand **ne sortirait pas du §10.1**, `esr1` étant la
+cible de développement — c'est précisément ce que le §10.1 autorise, et même ce
+qu'il prescrit. Ce qui en sortirait serait de le mesurer sur `aces` ou `casp3`
+pour décider.
+
+Le coût de cette mesure est connu : **≈ 600 cœur-heures d'amarrage**, soit
+environ 1,8 jour sur 14 travailleurs, plus le rescoring. C'est donc une décision
+de budget, non de méthode — et elle reste ouverte.
+
+#### Ce qui est donc acquis
+
+Concevoir l'étape 6 aujourd'hui serait concevoir un dispositif dont **rien
+n'établit l'utilité**. Si elle est conçue malgré tout, ce doit être en sachant
+que le gain mesuré sur `esr1` à 3:1 est indistinguable de zéro, et que tout gain
+ultérieur plus favorable aura été obtenu sur un jeu différent — ce qui devra
+être écrit au verdict.
