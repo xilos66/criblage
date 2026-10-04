@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.13.0 |
+| Version | 0.13.1 |
 | Statut | **gelé** le 2026-09-25 |
 | Date de rédaction | 2026-09-24 |
 | Gel associé | `protocoles/07_validation.gel.json` |
@@ -333,4 +333,6 @@ Inscrites ici pour être lues avec le résultat, pas découvertes après.
 ~~Choix de la cible de développement~~ — levé le 2026-09-24 : ESR1.
 ~~Existence d'un jeu cruzaïne~~ — tranché le 2026-09-25 : absent des sources autorisées, cible remplacée par `casp3`.
 
-Le gel reste néanmoins au statut `provisoire` : le passage à `gele` est une **décision distincte**, à consigner au journal, et non une conséquence automatique de la levée des points. Tant qu'il n'est pas pris, aucun passage sur cible d'étalonnage n'est autorisé par le code.
+Le passage à `gele` était une **décision distincte**, à consigner au journal, et non une conséquence automatique de la levée des points. **Cette décision a été prise le 2026-09-25**, consignée dans `journal/decisions.md` (« Statut : `provisoire` → `gele` ») et commise en `c860bf3`, qui a porté `statut` à `"gele"` dans `07_validation.gel.json` et vidé son champ `en_attente`. Les passages sur cible d'étalonnage sont donc autorisés par le code depuis cette date, sous les conditions du §10 — paramètres des étapes 1 à 6 figés et empreintés, et entrée au registre `journal/evaluations.md`.
+
+*Correction du 2026-10-04, version 0.13.1.* Les deux phrases précédentes remplacent un paragraphe **résiduel** qui affirmait encore le statut `provisoire` et l'interdiction de tout passage. Le paragraphe n'était pas contradictoire avec une décision manquante : la décision existait et était datée, c'est sa trace dans le présent §13 qui n'avait pas suivi. `c860bf3` a corrigé l'en-tête du document et omis ce paragraphe. Le code lisant le gel et non le présent document, aucun passage n'a été autorisé ou refusé à tort ; seul un lecteur humain du document qui fait foi pouvait en être trompé.

@@ -2235,3 +2235,85 @@ l'incertitude décroît en √n. Ni l'une ni l'autre n'est garantie.
 son point central étant faux d'un facteur 8,08. La prédiction ci-dessus est un
 intervalle étroit et réfutable, pas une fourchette couvrant un ordre de
 grandeur.
+
+---
+
+## 2026-10-04 — Protocole 0.13.1 : un paragraphe résiduel du §13 affirmait un statut que le gel avait quitté neuf jours plus tôt
+
+### Le défaut
+
+Le dernier paragraphe du §13 du protocole affirmait :
+
+> « Le gel reste néanmoins au statut `provisoire` [...] Tant qu'il n'est pas
+> pris, aucun passage sur cible d'étalonnage n'est autorisé par le code. »
+
+C'était faux depuis le 2026-09-25. Le gel porte `statut: "gele"`, `date_gel:
+"2026-09-25"` et `en_attente: []`.
+
+### Ce que le défaut n'est pas
+
+**Ce n'est pas une décision manquante.** La décision existait, était datée et
+était consignée : entrée du 2026-09-25 au présent journal, « Statut :
+`provisoire` → **`gele`** ». Elle a été commise en `c860bf3` (« Gel du protocole
+de validation »), qui a touché trois fichiers — le gel, le journal, et le
+document, dont il a corrigé l'en-tête de `| Statut | **provisoire** — voir §13 |`
+à `| Statut | **gelé** le 2026-09-25 |`.
+
+**C'est une trace qui n'a pas suivi.** `c860bf3` a corrigé l'en-tête et omis le
+paragraphe du §13 qui disait la même chose à l'autre bout du document. Le
+paragraphe est **résiduel**, non contradictoire.
+
+### Portée réelle, qui est faible mais pas nulle
+
+**Aucun passage n'a été autorisé ni refusé à tort.** Le code lit
+`07_validation.gel.json`, non le document : `exiger_gel_gele()` interroge le
+champ `statut`, qui était juste. Le dispositif a fonctionné comme prévu.
+
+Ce qui était en jeu est autre chose, et c'est ce qui justifie une version :
+**le document est celui qui fait foi**, son empreinte est inscrite et vérifiée au
+titre du §0.4, et un lecteur humain qui s'y serait fié aurait conclu qu'aucun
+passage sur `aces` ou `casp3` n'était autorisé. Un document qui fait foi et qui
+se contredit d'un bout à l'autre ne fait plus foi de la même manière.
+
+### Correction
+
+| | |
+|---|---|
+| version du protocole | 0.13.0 → **0.13.1** |
+| gel | **inchangé**, version 0.9.0, empreinte `3b8f94a9…` |
+| `07_validation.sha256` | mis à jour **dans le même commit**, comme le §0 l'exige |
+
+Le paragraphe est remplacé par l'énoncé de la décision avec sa date, son
+commit et sa conséquence sous les conditions du §10, suivi d'une note de
+correction datée qui dit que le paragraphe était résiduel.
+
+**Incrément de correctif et non de version mineure** : aucune règle, aucun
+seuil, aucune référence, aucune métrique ni aucun code retour ne change. Ce qui
+change est l'exactitude d'un paragraphe descriptif. Le gel n'est pas touché,
+donc rien de ce qu'il verrouille n'est rouvert.
+
+### Comment ce défaut a été trouvé, et ce que cela dit du dispositif
+
+Il a été trouvé en lisant le protocole pour **concevoir l'étape 7**, sur le point
+précis du §0.2 — « refuse de s'exécuter sur une cible d'étalonnage tant que
+`statut != "gele"` ». La conception obligeait à savoir quel statut le code
+lirait ; la vérification a opposé le document au gel, et le `git log` a dit
+lequel des deux avait raison.
+
+C'est la règle du §4 de `REPRISE.md` qui a servi : *un journal dit ce qu'il
+contient ; seul `git log` dit quand il l'a contenu.* Ici elle a servi dans
+l'autre sens que les trois précédents — non pour démentir une antériorité
+affirmée, mais pour établir qu'une décision affirmée absente était bien
+présente.
+
+**Ce que cela dit du dispositif** : les empreintes protègent le document contre
+une modification non déclarée, elles ne protègent pas contre une incohérence
+interne introduite dans un commit régulier. Aucun contrôle du projet ne compare
+le document au gel. Le §0 que l'étape 7 doit porter vérifiera quatre empreintes ;
+il ne vérifiera pas que le document et le gel disent la même chose.
+
+**Point ouvert, consigné et non résolu** : un contrôle de cohérence
+document/gel — statut, version du gel, empreinte inscrite — serait écrivable et
+n'existe pas. Il n'est pas ajouté ici, parce que l'ajouter dans le même commit
+qu'une correction documentaire mélangerait deux choses. À trancher avec l'étape 7,
+dont le §0 est le lieu naturel.
