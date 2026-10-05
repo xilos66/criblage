@@ -132,12 +132,12 @@ complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
 |---|---|
 | 0 — acquisition | **fait**. `aces` 453/26 250, `casp3` 199/10 700, `esr1` 383/20 685. Zéro squelette partagé actifs/leurres sur les trois |
 | 1 — préparation cible | **fait**, trois cibles à `m` = 6,5 Å figée. RMSD d'auto-amarrage : `aces` 0,459 / `esr1` 0,476 / `casp3` 7,961 |
-| 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs consignés). Jeu complet d'`esr1` **en production depuis le 2026-10-04**. Coût mesuré avant lancement sur 400 états tirés du jeu complet : ETKDG + MMFF **25,0 min** [23,1 ; 27,0], Meeko **2,8 min** projetées contre un délai de 900 s — **≈ 28 min au total, la reprise est donc inutile ici** (1 % du budget d'amarrage) |
-| 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000 |
-| 4 — amarrage | **fait comme outil**. Jamais lancé sur un jeu complet |
+| 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs). **Jeu complet d'`esr1` fait** le 2026-10-04 : 21 058 états sur 21 068, **10 échecs consignés** (1 actif, 9 leurres), 716 non convergées à 500 itérations, 0 en ETKDG brut, 21 058 PDBQT en correspondance exacte, 2 alertes. Durée **43 min**, contre 28 prédites — prédiction fausse, conclusion (pas de reprise) juste par marge, voir §12 quatrième forme. Jeux complets d'`aces` et `casp3` non produits |
+| 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000. **Jeu complet d'`esr1` fait** le 2026-10-04 : 0 rejet sur 21 058 états, 0 sur 21 036 parentes, conforme à l'attente du gel |
+| 4 — amarrage | **fait comme outil**. **Lancé sur le jeu complet d'`esr1`** le 2026-10-04 à 22:14, graine 20260929, 21 058 ligands, travail `data/amarrage/esr1/complet/m_6.5` (stable, reprenable). Cadence mesurée 0,0310 cœur-h/ligand contre 0,0285 prédit ; **≈ 46,7 h, soit 1,95 jour** sur 14 travailleurs |
 | 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
 | 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (§9). La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
-| 7 — validation | **n'existe pas** |
+| 7 — validation | **en cours d'écriture** depuis le 2026-10-05. Conception validée, §3 (refus de verdict sur champ manquant) et §4.4 (registre lisible par machine) retenus |
 | §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
 
 ---
@@ -175,6 +175,20 @@ complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
   critère écarte **toute fonction apprise**, délibérément ; son motif principal
   ne dépend d'aucune fuite : opposer un modèle appris de haute capacité à une
   référence physique **change la question posée**.
+- **Dénominateur des métriques : la PARENTE**, décision du 2026-10-05 qui
+  tranche la tension que le §5 du protocole et le manifeste de l'étape 2
+  renvoyaient tous deux à l'étape 7. `effectifs_bruts` se lit **« non
+  dédupliqués », non « non agrégés »** : états → parentes défait un artefact
+  **qui est le nôtre** (notre étape 2 produit plusieurs conformères par
+  identifiant DUD-E, et un identifiant désigne un composé), tandis que
+  parentes → InChIKey défairait le contenu du fichier de DUD-E, ce que
+  `effectifs_bruts` interdit. Sur `esr1` : 21 046 parentes contre 21 068 états,
+  les 22 surnuméraires étant **toutes des leurres**, écart nul sur les actifs.
+  **Écart à la lettre du gel, assumé au nom d'une autre clause du même gel**,
+  donc jamais implicite : les **trois** AUC sont calculées et rapportées, celle
+  sur parentes décide, et un `ecart_agregation_auc` est ajouté en métrique
+  secondaire à côté de l'écart de déduplication que le gel exige déjà. Les deux
+  écarts se signalent en toutes lettres au-delà d'un millième.
 - **Filtrage en régime C** : le filtre rend un verdict et **n'est pas appliqué à
   l'évaluation**. Motif mesuré : en régime A, rejeter une fraction `f` de leurres
   au rang le plus mauvais gonfle l'AUC de `f × (1 − A)` par pure arithmétique —
@@ -395,6 +409,17 @@ Ce projet a une exigence inhabituelle, et elle est le cœur du travail :
   se corrige que par une question qu'on ne pense pas à poser — *sur quoi ce
   compte porte-t-il ?* — et une population sélectionnée par un échec antérieur
   est biaisée **dans le sens exact du phénomène mesuré**).
+- **Quatrième forme, aggravation de la première, apprise le 2026-10-05** :
+  **produire un intervalle de confiance qui masque qu'on a compté trop peu.**
+  Un bootstrap ré-échantillonne *ce qui a été tiré* ; il ne dit donc rien de la
+  masse non tirée. *Un IC calculé sur un échantillon qui n'a pas vu la queue ne
+  dit rien de la queue* — et il est étroit **parce qu'**il est faux. Cas réel :
+  coût de l'étape 2 prédit à 25,0 min, IC [23,1 ; 27,0], réalité 42 min 02 s,
+  à partir de 400 états sur 21 068. Compter trop peu annonce au moins son
+  incertitude par sa largeur ; un IC sur échantillon trop petit annonce une
+  précision qu'il n'a pas. Pour une grandeur à queue lourde, prédire le
+  **total** par un temps de mur, ou borner la queue par une variable
+  structurale, plutôt que tirer à l'aveugle.
 - **Un seuil ne protège rien s'il s'applique à une population non vérifiée.**
 - Si l'utilisateur affirme qu'une règle, un chiffre ou une décision est
   antérieure, **vérifie-le dans le dépôt avant de l'écrire**. Cela s'est produit
@@ -432,6 +457,10 @@ python scripts/diagnostiquer_reproductibilite.py
 python scripts/compter_motifs.py
 ```
 
-Les travaux longs se lancent en arrière-plan. **Les dossiers de travail sont
-stables** (non horodatés) pour que la reprise fonctionne ; les comptes rendus
-sont horodatés sous `resultats/`.
+Les travaux longs se lancent en arrière-plan, **avec `python -u`**. Sans lui la
+sortie est tamponnée et le journal reste muet : le 2026-10-04, quarante minutes
+d'étape 2 sans une ligne, alors que le script affichait sa progression tous les
+500 états. C'est la différence entre surveiller et attendre.
+
+**Les dossiers de travail sont stables** (non horodatés) pour que la reprise
+fonctionne ; les comptes rendus sont horodatés sous `resultats/`.

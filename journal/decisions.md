@@ -2478,3 +2478,193 @@ discutable — *rendre la faute impossible plutôt qu'interdite*, §2 de
 
 Le diagnostic devra de plus vérifier dans son code qu'il ne lit aucune sortie
 des étapes 5 et 6, et non le déclarer seulement.
+
+---
+
+## 2026-10-05 — Ma prédiction du coût de l'étape 2 était fausse, et mon IC masquait pourquoi
+
+### Les chiffres, sans adoucissement
+
+| | prédit le 2026-10-04 | réel | écart |
+|---|---|---|---|
+| ETKDG + MMFF | 25,0 min, IC 95 % [23,1 ; 27,0] | **42 min 02 s** | **+68 %**, hors IC |
+| Meeko + contrôles | 168 s | **≈ 58 s** | **surestimé d'un facteur 2,9** |
+| étape 2, total | ≈ 28 min | **43 min 00 s** | +54 % |
+
+Dispositif de la prédiction : 400 états tirés uniformément dans le jeu complet,
+graine de mesure 1, moyenne 71,2 ms par molécule, IC de la moyenne par bootstrap
+à 2 000 réplicats.
+
+### Les deux erreurs sont de sens opposés et de nature différente
+
+**ETKDG, sous-estimé : la queue lourde n'a pas été échantillonnée.** 400 états
+sur 21 068, soit 1,9 %. Le maximum tiré valait 631 ms. Il suffit qu'une petite
+fraction de molécules coûte plusieurs secondes — grands leurres flexibles, MMFF
+épuisant ses 500 itérations — pour que 400 tirages la manquent. Le relevé final
+le confirme indirectement : **716 molécules n'ont pas convergé en 500
+itérations**, soit 3,4 % du jeu, quand mon échantillon de 400 n'en comptait
+probablement qu'une poignée.
+
+**Meeko, surestimé : un coût fixe extrapolé linéairement.** Les 3,2 s mesurées
+sur 400 molécules étaient surtout du démarrage — import de Python et de Meeko —
+et non du travail marginal. Diviser par 400 puis multiplier par 21 068 a
+propagé ce coût fixe 52 fois.
+
+### Le défaut de méthode, qui est le point à retenir
+
+**Un bootstrap ré-échantillonne ce qui a été tiré.** Il ne peut donc rien dire
+de la masse qui n'a pas été tirée. Mon IC [23,1 ; 27,0] était étroit et il était
+faux, et il était étroit *parce qu'*il était faux : l'échantillon n'avait pas vu
+la queue, donc ses ré-échantillonnages ne la voyaient pas non plus. **Un IC
+calculé sur un échantillon qui n'a pas vu la queue ne dit rien de la queue.**
+
+C'est une aggravation de la **première** des trois formes du §12 de
+`REPRISE.md` — compter trop peu. La première forme « se corrige en
+agrandissant », et c'est vrai. Ce qui est ajouté ici est plus mauvais :
+**produire un intervalle de confiance qui masque qu'on a compté trop peu.** Un
+compteur qui compte trop peu annonce au moins son incertitude par sa largeur ;
+un IC bootstrap sur échantillon trop petit annonce une précision qu'il n'a pas.
+
+**À inscrire au §12 comme quatrième forme**, et pas seulement ici.
+
+Ce qui aurait dû être fait, et qui était à portée : prédire le **total** par le
+temps de mur d'un échantillon plus grand, ou borner la queue en comptant d'abord
+les molécules à fort nombre de liaisons rotables — la grandeur qui prédit le
+coût d'ETKDG — plutôt qu'en tirant à l'aveugle. La distribution du coût était
+prévisible depuis la structure des molécules, et je l'ai traitée comme une boîte
+noire.
+
+### Ce que cela n'invalide pas, et qui doit être écrit aussi
+
+**La conclusion tient : la reprise de l'étape 2 reste inutile.** 43 min contre
+≈ 47 h d'amarrage, soit 1,5 % du budget. Il aurait fallu un facteur **60** sur
+ma prédiction pour rendre la reprise nécessaire, non un facteur 1,54.
+
+**Mais une prédiction fausse dont la décision reste juste par marge n'est pas
+une prédiction juste.** La décision a survécu à l'erreur parce que la marge
+était de deux ordres de grandeur, non parce que la mesure était bonne. C'est
+exactement ce qui avait été écrit le 2026-09-30 de la prédiction sur σ(AUC) :
+« la fourchette a survécu parce qu'elle était large, non parce qu'elle était
+bonne ». Le même motif, à l'envers : ici c'est la **marge de décision** qui
+était large, non l'intervalle.
+
+Le risque qui restait ouvert — Meeko dépassant `DELAI_MEEKO = 900 s` sur un
+appel unique — ne s'est pas réalisé, et pour une raison qui n'était pas la
+mienne : Meeko est plus rapide que projeté, non plus lent.
+
+### Défaut opératoire, à ne pas reproduire
+
+Lancement sans `python -u`. Les `print` de progression ont été tamponnés, et le
+journal d'exécution est resté **muet pendant quarante minutes** alors que le
+script affichait sa progression tous les 500 états. Ce n'est pas une gêne
+d'ergonomie : c'est la différence entre **surveiller** et **attendre**. Les
+lancements longs se font désormais avec `python -u`.
+
+Second relevé, sans conséquence ici mais noté : l'étape 2 accumule tous les
+objets RDKit en mémoire, 1 393 Mo résidents en fin de passage, en croissance
+linéaire avec le nombre de molécules.
+
+### Relevé de l'amarrage, pour mémoire
+
+0,0310 cœur-h par ligand mesuré sur les 5 483 premiers, contre 0,0285 prédit
+d'après le balayage : **+8,8 %**. Total projeté ≈ 46,7 h, soit **1,95 jour** sur
+14 travailleurs, contre 1,8 annoncé.
+
+---
+
+## 2026-10-05 — La tension du §5 entre unité d'analyse et dénominateur, tranchée pour l'étape 7
+
+### La question, et qui l'a posée
+
+Le manifeste de l'étape 2 porte, en clair, une question qu'il renvoie
+explicitement à l'étape 7 :
+
+> « Le gel pose `unite_analyse = molecule_parente` avec `agregation = max`, et
+> `denominateur_metriques = effectifs_bruts`. Les deux ne s'appliquent pas
+> littéralement ensemble : agréger les états par parente réduit le compte,
+> calculer sur les effectifs bruts ne le réduit pas. La question relève de
+> l'étape 7 et n'est pas tranchée ici. »
+
+Le §5 du protocole la nomme aussi — « Noter la tension, assumée » — et donne
+dans la même phrase ce qui la résout.
+
+### Les trois dénominateurs possibles, chiffrés sur `esr1`
+
+| dénominateur | actifs | leurres | total | ce que la réduction défait |
+|---|---|---|---|---|
+| **états**, lignes telles que distribuées | 383 | 20 685 | 21 068 | rien |
+| **parentes**, identifiants DUD-E | 383 | 20 663 | 21 046 | les états d'ionisation et de stéréochimie, **produits par notre étape 2** |
+| parentes **dédupliquées** par InChIKey | 383 | ≈ 20 647 | ≈ 21 030 | les doublons internes **du fichier de DUD-E** |
+
+Vérifié sur l'index du jeu complet : les **22** parentes à plusieurs états sont
+**toutes des leurres**, aucune active. Et **16 InChIKey sont portés par 32
+parentes distinctes**, c'est-à-dire par des identifiants DUD-E différents.
+
+### La décision
+
+> **Le dénominateur de la métrique primaire est la PARENTE : 21 046 sur `esr1`.**
+> Les états d'une même parente sont agrégés au `max` du score de classement ;
+> **aucune déduplication par InChIKey n'est appliquée.**
+
+### Le motif, qui est dans le §5 lui-même
+
+Le §5 écrit que les deux règles « coexistent parce qu'elles servent deux fins
+distinctes — **l'agrégation des états d'une même molécule produite par notre
+étape 2**, et **la comparabilité avec un chiffre calculé ailleurs sur un fichier
+non dédupliqué** ».
+
+Les deux réductions ne sont donc pas de même nature, et c'est cela qui tranche :
+
+- **états → parentes défait un artefact qui est le nôtre.** DUD-E distribue
+  plusieurs lignes sous un même identifiant ; c'est notre étape 2 qui en fait
+  plusieurs conformères et plusieurs PDBQT. Un identifiant DUD-E désigne **un
+  composé**. Ne pas agréger reviendrait à compter deux fois un composé dont
+  notre pipeline a produit deux états, ce que `agregation = max` prescrit
+  précisément d'éviter.
+- **parentes → InChIKey défairait le contenu du fichier de DUD-E.** C'est cela
+  que `effectifs_bruts` interdit, et pour la raison que le §5 donne : rien
+  n'indique que DUD-E ait dédupliqué avant de calculer l'AUC qu'il publie.
+
+**`effectifs_bruts` se lit donc comme « non dédupliqués », non comme « non
+agrégés ».**
+
+### Ce que cette lecture coûte, et qui est déclaré
+
+**Le dénominateur n'est pas littéralement le nombre du gel.** Le gel inscrit
+26 250 leurres pour `aces` et 10 700 pour `casp3` : ce sont des comptes
+d'**états**, c'est-à-dire de lignes. Sur `esr1`, retenir les parentes fait passer
+les leurres de 20 685 à 20 663, soit **−0,106 %**. L'écart sur les actifs est
+**nul**, aucune parente active n'ayant plusieurs états.
+
+C'est un écart à la **lettre** du gel, assumé au nom d'une autre clause du même
+gel. Il ne peut donc pas rester implicite dans un dénominateur.
+
+### L'obligation qui accompagne la décision
+
+> **Les trois AUC sont calculées et les trois sont rapportées.** L'AUC sur
+> parentes décide ; l'AUC sur états et l'AUC sur parentes dédupliquées sont des
+> métriques secondaires, sans pouvoir décisionnel.
+>
+> - `ecart_agregation_auc` = AUC(états) − AUC(parentes), **champ nouveau**,
+>   symétrique de l'écart de déduplication que le gel exige déjà ;
+> - `ecart_deduplication_auc` = AUC(parentes dédupliquées) − AUC(parentes), déjà
+>   au gel, avec ses homologues sur l'EF et le logAUC ;
+> - **si l'un des deux écarts dépasse un millième, le verdict le signale en
+>   toutes lettres**, exactement comme le §5 l'impose déjà pour la
+>   déduplication.
+
+Motif de cette obligation : elle rend le choix de dénominateur **visible et
+réfutable** au lieu de le cacher dans un compte. Un lecteur qui jugerait ma
+lecture du §5 fausse trouvera au verdict le chiffre qu'il aurait voulu, et
+pourra conclure autrement sans relancer le calcul.
+
+### Ce que la décision ne fait pas
+
+Elle **ne modifie pas le gel**, ne touche pas au document, et ne rouvre rien de
+ce qui est verrouillé. `denominateur_metriques = effectifs_bruts` reste la
+règle ; c'est son application aux états surnuméraires de notre étape 2 qui est
+interprétée, et l'interprétation est datée, motivée et chiffrée ici.
+
+Elle est prise **avant** tout calcul d'AUC sur jeu complet et **avant** tout
+passage sur cible d'étalonnage. L'amarrage d'`esr1` tourne au moment où elle est
+écrite, et aucune AUC du jeu complet n'existe encore.
