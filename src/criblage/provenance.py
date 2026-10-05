@@ -50,6 +50,29 @@ DELAI_VERSION = 10
 # Empreintes
 # --------------------------------------------------------------------------
 
+def chemin_lisible(chemin: str | Path) -> str:
+    """Chemin relatif au dépôt s'il y est, absolu sinon. Ne lève jamais.
+
+    `Path.relative_to` lève `ValueError` dès que le chemin sort du dépôt ou
+    qu'il est relatif quand l'autre est absolu. Ces appels se trouvent presque
+    tous dans des **comptes rendus** et des **chemins de refus** — le code le
+    moins éprouvé —, où une exception remplace un message utile par un
+    `ERREUR_INATTENDUE`.
+
+    Ajouté le 2026-10-05 après que le défaut s'est produit **deux fois** : une
+    première dans le refus du §0.4 de `validation/gel.py`, corrigée sur place ;
+    une seconde dans `07_valider.py`, qui a interrompu son premier passage de
+    bout en bout. Corriger l'occurrence et non la classe laisse le défaut
+    réapparaître ailleurs : c'est la leçon, et c'est pourquoi le helper est ici
+    et non recopié.
+    """
+    chemin = Path(chemin)
+    try:
+        return str(chemin.resolve().relative_to(RACINE))
+    except (ValueError, OSError):
+        return str(chemin)
+
+
 def empreinte_fichier(chemin: str | Path) -> str:
     """SHA-256 d'un fichier, lu par blocs."""
     chemin = Path(chemin)

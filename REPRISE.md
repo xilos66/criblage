@@ -4,12 +4,52 @@ Document de reprise, à lire entièrement avant d'agir. Il vit **dans le dépôt
 et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la
 même fragilité que les chiffres d'un bac à sable.
 
-Dernière mise à jour : 2026-10-04, après la déclaration d'avance du §9 bis et le
-lancement du jeu complet d'`esr1`.
+Dernière mise à jour : 2026-10-05, après l'arrêt de l'amarrage à 30 % et le
+premier passage de l'étape 7. **Voir le §0 pour reprendre.**
 
 Dépôt : `/home/xilos/criblage`. Environnement conda `criblage`, à activer avant
 tout lancement : `export PATH=~/miniforge3/envs/criblage/bin:$PATH`.
 16 cœurs disponibles. Travail en français.
+
+---
+
+## 0. REPRISE APRÈS INTERRUPTION — à faire en premier
+
+L'amarrage du jeu complet d'`esr1` a été **arrêté le 2026-10-05 à 12:29** à
+**6 354 / 21 058 ligands** (30,2 %), machine éteinte pour déplacement. Arrêt
+ordonné, poses vérifiées, 0 douteuse. Trois choses, dans cet ordre :
+
+```bash
+export PATH=~/miniforge3/envs/criblage/bin:$PATH && cd /home/xilos/criblage
+
+# 1. Vérifier les poses AVANT de reprendre. Une extinction peut avoir tronqué
+#    un fichier, et l'étape 4 compterait ce fichier comme déjà amarré.
+python -u scripts/verifier_poses.py --poses data/amarrage/esr1/complet/m_6.5/poses --retirer
+
+# 2. Reprendre l'amarrage. Reprenable : il ne réamarre que les absents.
+#    ≈ 33 h restantes sur 14 travailleurs, à 451 ligands/h.
+nohup python -u scripts/04_amarrer.py --cible esr1 --jeu complet \
+    --graine 20260929 >> data/esr1_complet_execution.log 2>&1 &
+
+# 3. Quand l'amarrage est fini : BILAN D'ABORD, rescoring ensuite. Ne pas
+#    enchaîner automatiquement — 21 058 relevés dont aucun n'a été inspecté.
+python -u scripts/05_rescorer.py --cible esr1 --jeu complet \
+    --poses data/amarrage/esr1/complet/m_6.5
+```
+
+**Bilan attendu avant le rescoring** (demandé le 2026-10-05) : molécules
+conclues, échecs par classe, **taux de poses hors boîte et dépassement maximal
+comparés aux 2,15 % et 1,112 Å du sous-échantillon**. Un écart sur le jeu
+complet est une information, et il faut la voir avant que le rescoring ne
+s'empile dessus.
+
+**Coût du rescoring : à mesurer sur une tranche prise dans le jeu complet**, non
+extrapolée du sous-échantillon déjà rescoré ni d'un petit échantillon — voir au
+§12 la quatrième forme du défaut des compteurs, apprise à ses dépens le
+2026-10-04.
+
+Puis la mesure du consensus, sous la règle déclarée au **§9 bis**, qui est
+figée et ne se rouvre pas au vu du résultat.
 
 ---
 
@@ -152,10 +192,10 @@ primitives.
 | 1 — préparation cible | **fait**, trois cibles à `m` = 6,5 Å figée. RMSD d'auto-amarrage : `aces` 0,459 / `esr1` 0,476 / `casp3` 7,961 |
 | 2 — ligands | **fait sur le sous-échantillon 3:1 d'`esr1`** (1 532 parentes, 1 533 états, 1 530 conformères, 3 échecs). **Jeu complet d'`esr1` fait** le 2026-10-04 : 21 058 états sur 21 068, **10 échecs consignés** (1 actif, 9 leurres), 716 non convergées à 500 itérations, 0 en ETKDG brut, 21 058 PDBQT en correspondance exacte, 2 alertes. Durée **43 min**, contre 28 prédites — prédiction fausse, conclusion (pas de reprise) juste par marge, voir §12 quatrième forme. Jeux complets d'`aces` et `casp3` non produits |
 | 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000. **Jeu complet d'`esr1` fait** le 2026-10-04 : 0 rejet sur 21 058 états, 0 sur 21 036 parentes, conforme à l'attente du gel |
-| 4 — amarrage | **fait comme outil**. **Lancé sur le jeu complet d'`esr1`** le 2026-10-04 à 22:14, graine 20260929, 21 058 ligands, travail `data/amarrage/esr1/complet/m_6.5` (stable, reprenable). Cadence mesurée 0,0310 cœur-h/ligand contre 0,0285 prédit ; **≈ 46,7 h, soit 1,95 jour** sur 14 travailleurs |
+| 4 — amarrage | **fait comme outil**. Jeu complet d'`esr1` **interrompu à 6 354 / 21 058** le 2026-10-05 à 12:29 (voir §0). Graine 20260929, travail `data/amarrage/esr1/complet/m_6.5`, stable et reprenable. Cadence 451 ligands/h, 0,0310 cœur-h/ligand contre 0,0285 prédit. **Vina n'écrit pas ses poses atomiquement** : vérifier avec `verifier_poses.py` avant toute reprise |
 | 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
 | 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (§9). La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
-| 7 — validation | **écrite** le 2026-10-05 : huit modules, `07_valider.py`, `declarer_evaluation.py`, `config/validation.json`. **Jamais exécutée de bout en bout** : les épreuves lourdes et le premier passage attendent la fin de l'amarrage. 22/22 contrôles légers éprouvés (§0, §10.6, §7) ; le §6 et le §3 éprouvés séparément avant la mise en attente |
+| 7 — validation | **écrite ET exécutée de bout en bout** le 2026-10-05, sur le sous-échantillon d'`esr1`, code 0. Trois défauts trouvés à ce premier passage, qu'aucune épreuve de refus ne révélait (voir §9 ter). 22/22 contrôles légers éprouvés ; le §6 et le §3 éprouvés séparément |
 | §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
 
 ---
@@ -341,6 +381,39 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
 
 ---
 
+## 9 ter. Premier passage de l'étape 7 — les lignes de base battent le pipeline
+
+Sous-échantillon 3:1 d'`esr1`, 1 532 parentes. **Passage de validation du code,
+non une mesure opposable** : le gel réserve l'AUC opposable au jeu complet.
+Entrée complète au journal, 2026-10-05.
+
+| | AUC | IC 95 % |
+|---|---|---|
+| pipeline (rescoring Vina) | **0,796963** | [0,769586 ; 0,822507] |
+| Vina brut | 0,798352 | [0,771640 ; 0,823686] |
+| **similarité 2D** | **0,896706** | [0,871178 ; 0,919301] |
+| **propriétés seules** | **0,891237** | [0,872753 ; 0,907596] |
+| AUC pondérée par grappe | 0,782883 | — |
+
+**Les deux lignes de base triviales battent le pipeline d'environ 0,095.** La
+condition de lecture du §7 se déclenche dans le sens le plus défavorable : écart
+pipeline − propriétés = **−0,0943**, négatif et non seulement faible. Le verdict
+écrit en toutes lettres qu'*une réussite éventuelle ne peut pas être attribuée à
+l'amarrage*. **Le rescoring n'apporte rien** : −0,0014 contre le score brut.
+
+Ce qui l'explique, mesuré au §9 : similarité au plus proche voisin **0,6775**
+entre actifs contre **0,2003** des actifs aux leurres, écart **+0,4772**. C'est
+le biais topologique des leurres DUD-E, déclaré au §12.4 du protocole et
+désormais **mesuré sur nos données**. Et 383 actifs ne forment que **251
+grappes**.
+
+**Ce que cela ne dit pas** : rien sur `aces` ni `casp3` (§10.1), et rien sur le
+jeu complet à 54:1. Ce que cela déplace : le franchissement des barres devient
+encore moins probable qu'estimé le 2026-09-25, et une réussite serait d'autant
+plus suspecte d'être un effet de jeu.
+
+---
+
 ## 10. Limites déclarées, à ne pas oublier au verdict
 
 - **§12.7 aggravé pour `aces` seule** : son récepteur est corrigé.
@@ -380,10 +453,21 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
   cinquième contrôle compare le document au gel. Les six refus sont **éprouvés**
   par `scripts/eprouver_controles.py`, dont celui qui reproduit le défaut réel
   du §13.
-- **L'étape 7 n'a jamais tourné de bout en bout.** Elle est écrite et ses refus
-  sont éprouvés ; aucune AUC, aucune ligne de base, aucun contrôle de biais n'a
-  été calculé par elle. Un premier passage sur `esr1` est dû, et il peut révéler
-  ce qu'aucune épreuve de refus ne révèle.
+- ~~**L'étape 7 n'a jamais tourné de bout en bout.**~~ **Levé le 2026-10-05** :
+  premier passage sur le sous-échantillon d'`esr1`, code 0. Il a révélé **trois**
+  défauts qu'aucune épreuve de refus ne révélait — lignes de base calculées sur
+  la mauvaise population, un `relative_to` de la même classe que celui corrigé
+  la veille sur place et non en classe, et deux formes de relevés incompatibles.
+  **L'étape 7 n'a en revanche jamais tourné sur un jeu complet** : le coût du
+  bootstrap, de l'asymétrie chimique exacte (≈ 4,3 · 10⁸ paires) et du jackknife
+  y est d'un autre ordre, et n'est pas mesuré.
+- **Vina n'écrit pas ses poses atomiquement.** Une interruption laisse un fichier
+  tronqué, que l'étape 4 reprendrait comme valide. `verifier_poses.py` le
+  détecte, **sauf si la troncature tombe sur une frontière de modèle** — cas
+  observé le 2026-10-05 : les 3 fichiers en vol passaient les quatre contrôles
+  structurels. Seule la capture des ligands en vol **avant** l'arrêt permet de
+  les écarter, d'où l'option `--aussi`. Après une coupure non préparée, cette
+  information n'existe pas.
 
 ---
 
@@ -498,6 +582,10 @@ python scripts/declarer_evaluation.py --cible aces --nature verdict \
     --motif "<motif écrit, vingt caractères au moins>"
 python -u scripts/07_valider.py --cible esr1 --jeu complet \
     --rescoring data/rescoring/esr1/complet/graine_20260929
+
+# Intégrité des poses. À lancer AVANT toute reprise d'amarrage.
+python -u scripts/verifier_poses.py --poses <dossier>/poses [--retirer] \
+    [--aussi <fichiers qui étaient en cours d'écriture>]
 
 # Épreuve des contrôles. --leger quand un amarrage occupe les cœurs.
 python -u scripts/eprouver_controles.py

@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 from criblage.erreurs import ErreurConformite, ErreurDiscipline
+from criblage.provenance import chemin_lisible
 
 RACINE = Path(__file__).resolve().parent.parent.parent.parent
 REGISTRE_JSON = RACINE / "journal" / "evaluations.json"
@@ -83,7 +84,7 @@ def empreintes_du_pipeline() -> dict[str, Any]:
         for motif in motifs:
             for chemin in sorted(RACINE.glob(motif)):
                 if chemin.is_file() and "__pycache__" not in chemin.parts:
-                    fichiers[str(chemin.relative_to(RACINE))] = _sha256(chemin)
+                    fichiers[chemin_lisible(chemin)] = _sha256(chemin)
         condense = hashlib.sha256(
             "\n".join(f"{n}:{e}" for n, e in sorted(fichiers.items()))
             .encode("utf-8")).hexdigest()

@@ -79,8 +79,15 @@ def classements(parentes: Sequence[dict[str, Any]],
                 ) -> dict[str, dict[str, Any]]:
     """Construit les trois populations sur lesquelles les métriques se calculent.
 
-    `parentes` est la sortie de `noyau.agreger_par_parente` ; `etats` est la
-    liste non agrégée, nécessaire au seul écart d'agrégation.
+    `parentes` est la sortie de `noyau.agreger_par_parente`. `etats` est la
+    liste **non agrégée**, nécessaire au seul écart d'agrégation.
+
+    **Les deux doivent porter la même forme** : les clés `classe`, `score` et
+    `identifiant`, le score valant `noyau.SCORE_ECHEC` pour un échec. Les
+    relevés bruts de l'étape 5 portent `score_classement` et `conclu` : c'est à
+    l'appelant de les normaliser, et `normaliser_etats()` le fait. Les passer
+    tels quels levait un `KeyError: 'score'` — défaut trouvé le 2026-10-05 au
+    premier passage de bout en bout, qu'aucune épreuve de refus ne révélait.
     """
     jeux: dict[str, dict[str, Any]] = {}
 
@@ -122,6 +129,33 @@ def classements(parentes: Sequence[dict[str, Any]],
     jeux["parente_dedupliquee"]["n_sans_inchikey"] = sans_cle
 
     return jeux
+
+
+def normaliser_etats(etats: Sequence[dict[str, Any]],
+                    echecs_amont: Sequence[dict[str, Any]] = ()
+                    ) -> list[dict[str, Any]]:
+    """Met les relevés bruts de l'étape 5 à la forme que `classements` attend.
+
+    Les échecs amont — molécules sans conformère — n'ont aucun état dans les
+    relevés de l'étape 5 : elles n'ont jamais été amarrées. Elles entrent ici
+    pour **un** état chacune, au pire score. Les omettre les exclurait du
+    dénominateur « état », ce que le §5 interdit, et l'écart d'agrégation
+    comparerait alors deux populations au lieu de deux agrégations.
+    """
+    normalises = [
+        {"identifiant": e["identifiant"], "classe": e["classe"],
+         "nom_fichier": e.get("nom_fichier"),
+         "score": (e["score_classement"]
+                   if e.get("conclu") and e.get("score_classement") is not None
+                   else SCORE_ECHEC)}
+        for e in etats
+    ]
+    normalises.extend(
+        {"identifiant": e["identifiant"], "classe": e["classe"],
+         "nom_fichier": None, "score": SCORE_ECHEC}
+        for e in echecs_amont
+    )
+    return normalises
 
 
 def _separer(observations: Sequence[dict[str, Any]], cle_nom: str) -> dict[str, Any]:

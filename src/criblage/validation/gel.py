@@ -33,6 +33,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from criblage.provenance import chemin_lisible
 from criblage.erreurs import (
     ErreurConformite,
     ErreurConfiguration,
@@ -48,22 +49,6 @@ EMPREINTE_DOCUMENT = PROTOCOLES / "07_validation.sha256"
 
 STATUT_REQUIS = "gele"
 ROLES_SOUMIS_AU_GEL = ("etalonnage",)
-
-
-def _nom_lisible(chemin: Path) -> str:
-    """Chemin relatif au dépôt s'il y est, absolu sinon.
-
-    `relative_to` lève `ValueError` hors du dépôt, et ce code s'exécute dans le
-    chemin de REFUS — celui qui est toujours le moins éprouvé. Une exception
-    levée là aurait transformé un refus en code 4 INTEGRITE en un code 1
-    ERREUR_INATTENDUE : le script serait sorti non nul, donc sans échec
-    silencieux, mais avec le mauvais motif. Trouvé le 2026-10-05 en mettant les
-    contrôles du §0 en échec délibérément, dès le deuxième essai.
-    """
-    try:
-        return str(chemin.relative_to(RACINE))
-    except ValueError:
-        return str(chemin)
 
 
 def empreinte(chemin: Path) -> str:
@@ -146,7 +131,7 @@ def charger_gel_verifie() -> dict[str, Any]:
                 "et entrée de journal datée."
             ),
             details={"attendue": attendue, "calculee": reelle,
-                     "fichier_d_empreinte": _nom_lisible(EMPREINTE_DOCUMENT)},
+                     "fichier_d_empreinte": chemin_lisible(EMPREINTE_DOCUMENT)},
         )
 
     coherence = controler_coherence_document_gel(gel, entete)

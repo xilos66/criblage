@@ -49,6 +49,7 @@ from criblage.erreurs import (  # noqa: E402
 )
 from criblage.provenance import (  # noqa: E402
     Provenance,
+    chemin_lisible,
     dossier_de_resultat,
     empreinte_fichier,
 )
@@ -161,7 +162,7 @@ def lire_rescoring(dossier: Path, fonction: str) -> dict[str, Any]:
     return {"etats": etats, "etats_vina_brut": bruts,
             "n_fichiers": len(fichiers),
             "n_etats_sans_score": n_sans_score,
-            "racine": str(racine.relative_to(RACINE)),
+            "racine": chemin_lisible(racine),
             "fonction_de_classement": fonction}
 
 
@@ -212,7 +213,7 @@ def sigma_reexecutions(cible: str) -> dict[str, Any]:
         "rapport": critere.get("rapport_ecart_type_sur_demi_largeur"),
         "jeu_du_diagnostic": dernier.get("jeu"),
         "n_reexecutions": dernier.get("n_reexecutions"),
-        "source": str(rapports[-1].relative_to(RACINE)),
+        "source": chemin_lisible(rapports[-1]),
         "portee": (
             "mesuré sur le jeu que « jeu_du_diagnostic » nomme, non "
             "nécessairement sur le jeu du verdict. Les deux termes du critère "
@@ -317,7 +318,7 @@ def principal() -> Conclusion:
         print(f"  ALERTE [registres] {concordance['message']}")
 
     # --- 3. Lecture ------------------------------------------------------
-    rescoring = lire_rescoring(Path(arguments.rescoring),
+    rescoring = lire_rescoring(Path(arguments.rescoring).resolve(),
                                parametres["fonction_de_classement"])
     amont = lire_echecs_amont(cible, arguments.jeu)
     reference_manifeste = json.loads(
@@ -342,8 +343,25 @@ def principal() -> Conclusion:
                      "n_echecs_amont": amont["n_echecs"],
                      "effectifs_etape_0": attendu})
 
-    jeux = metriques.classements(agrege["parentes"], rescoring["etats"])
-    sur_sous_echantillon = "sous_echantillon" in arguments.jeu
+    etats_normalises = metriques.normaliser_etats(rescoring["etats"],
+                                                  amont["echecs"])
+    jeux = metriques.classements(agrege["parentes"], etats_normalises)
+    sur_sous_echantillon = arguments.jeu != "complet"
+
+    # Le gel est explicite : le sous-échantillon « ne sert JAMAIS à produire une
+    # AUC opposable, que le gel calcule sur les effectifs bruts du jeu complet ».
+    # Sur cible d'étalonnage, un tel passage consommerait le passage unique du
+    # §10.3 pour un chiffre inopposable. Refus structural plutôt que règle écrite.
+    if sur_sous_echantillon and role == "etalonnage":
+        raise ErreurConformite(
+            f"{cible} : cible d'étalonnage et jeu « {arguments.jeu} » non complet",
+            remede=(
+                "le gel réserve l'AUC opposable aux effectifs bruts du jeu "
+                "complet. Un passage sur sous-échantillon d'une cible "
+                "d'étalonnage produirait un chiffre inopposable tout en "
+                "comptant au registre. Pour éprouver le code, employer la cible "
+                "de développement."),
+            details={"cible": cible, "role": role, "jeu": arguments.jeu})
     print(f"  dénominateurs : parente {jeux['parente']['n']}, "
           f"état {jeux['etat']['n']}, "
           f"parente dédupliquée {jeux['parente_dedupliquee']['n']}")
@@ -362,7 +380,22 @@ def principal() -> Conclusion:
 
     # --- 4. Lignes de base, AVANT l'AUC du pipeline (§8) ----------------
     print("  lignes de base (§8), calculées avant l'AUC du pipeline…")
-    molecules = lignes_base.lire_molecules(cible)
+    # La population des lignes de base est EXACTEMENT celle de la métrique
+    # primaire. Sans cette restriction, un passage sur sous-échantillon
+    # comparerait 1 532 parentes à 21 046 : la bonne grandeur sur la mauvaise
+    # population. Défaut trouvé le 2026-10-05 avant le premier passage.
+    evaluees = {p["identifiant"] for p in agrege["parentes"]}
+    molecules = lignes_base.lire_molecules(cible, evaluees)
+    print(f"    population : {molecules['n_parentes']} parente(s), "
+          f"{molecules['population']}")
+    if molecules["n_parentes"] != jeux["parente"]["n"]:
+        raise ErreurConformite(
+            f"{cible} : {molecules['n_parentes']} parente(s) aux lignes de base, "
+            f"{jeux['parente']['n']} à la métrique primaire",
+            remede=(
+                "les deux populations doivent coïncider exactement, sinon "
+                "l'écart du §7 entre le pipeline et la ligne « propriétés "
+                "seules » compare deux jeux différents"))
     base_hasard = lignes_base.hasard()
     base_vina = lignes_base.vina_brut(agrege_brut["parentes"])
     base_similarite = lignes_base.similarite_2d(cible, molecules)
@@ -452,9 +485,19 @@ def principal() -> Conclusion:
 
     sortie = dossier_de_resultat(f"validation/{cible}",
                                  empreinte_config=empreinte_fichier(CONFIG))
+    # Les champs légitimement nuls, chacun avec sa raison. Le reste du schéma
+    # refusera tout autre nul : c'est la différence entre « cette grandeur
+    # n'existe pas pour cette cible, voici pourquoi » et « le calcul n'a pas
+    # abouti et personne ne l'a remarqué ».
     champs_nuls: dict[str, str] = {}
     if sigma["valeur"] is None:
         champs_nuls["ecart_type_auc_reexecutions"] = sigma["motif"]
+    if reference is None:
+        champs_nuls["reference_auc"] = (
+            f"« {cible} » est la cible de DÉVELOPPEMENT : le gel ne lui attribue "
+            "aucune référence externe, et le §10.1 lui réserve tout réglage. "
+            "Aucune barre ne peut donc être franchie ni manquée, et le verdict "
+            "est SANS_REFERENCE_OPPOSABLE par construction.")
 
     contenu = {
         "schema": "criblage/verdict/1",
@@ -501,6 +544,21 @@ def principal() -> Conclusion:
         "criteres_opposabilite": reference_manifeste.get("criteres_opposabilite"),
         "n_doublons_internes": reference_manifeste.get("n_doublons_internes"),
         "ecart_deduplication": ecarts["ecarts"].get("ecart_deduplication_auc"),
+        "portee_du_passage": {
+            "jeu": arguments.jeu,
+            "sur_jeu_complet": not sur_sous_echantillon,
+            "auc_opposable": (not sur_sous_echantillon) and opposable,
+            "declaration": (
+                "PASSAGE DE VALIDATION DU CODE, non une mesure opposable : le "
+                "gel réserve l'AUC opposable aux effectifs bruts du jeu "
+                "complet, et ce passage porte sur un sous-échantillon."
+                if sur_sous_echantillon else
+                "passage sur jeu complet"),
+            "deduite_de": (
+                "le nom du jeu, non d'une option de ligne de commande : la "
+                "portée d'un résultat ne doit pas dépendre de ce que "
+                "l'opérateur a déclaré en le lançant"),
+        },
         "denominateur": {
             "retenu": "parente",
             "n_parentes": jeux["parente"]["n"],
@@ -528,12 +586,20 @@ def principal() -> Conclusion:
         "champs_nuls_motives": champs_nuls,
     }
 
+    # Dernier filet : dire LESQUELS sont nuls et non motivés, pour qu'un refus
+    # soit actionnable. Le refus lui-même reste celui de verdict.valider_schema.
+    attendus = gel.get("sorties", {}).get("champs", [])
+    orphelins = [c for c in attendus
+                 if contenu.get(c) is None and c not in champs_nuls]
+    if orphelins:
+        print(f"  champs nuls SANS motif : {', '.join(orphelins)}")
+
     ecriture = mod_verdict.ecrire(sortie, contenu, gel)
     Provenance(script=Path(__file__), graine=graine,
                configurations=[CONFIG, GEL]).ecrire(sortie)
     entree = discipline.consigner_passage(
         cible, role, "verdict", empreintes, autorisation,
-        decision["verdict"], str(sortie.relative_to(RACINE)), graine)
+        decision["verdict"], chemin_lisible(sortie), graine)
 
     # --- 9. Compte rendu -------------------------------------------------
     print()
@@ -541,6 +607,9 @@ def principal() -> Conclusion:
     print(f"  VERDICT {cible} : {decision['verdict']}")
     print(f"  {decision['motif']}")
     print(f"  {lecture['phrase']}")
+    if sur_sous_echantillon:
+        print("  PORTÉE : passage de VALIDATION DU CODE sur sous-échantillon. "
+              "Cette AUC n'est opposable à aucune référence (gel).")
     if ecarts["a_signaler_en_toutes_lettres"]:
         print(f"  {ecarts['phrase']}")
     if sigma["valeur"] is None:

@@ -2733,3 +2733,145 @@ Les trois limites déclarées dans les modules écrits aujourd'hui ont été rep
 | la prose du document n'est pas comparée au gel | **maintenue** — un code ne peut pas la vérifier, et prétendre le contraire donnerait un contrôle décoratif |
 
 Les deux maintenues ont été cherchées avant d'être écrites. C'est la condition.
+
+---
+
+## 2026-10-05 — Arrêt de l'amarrage d'`esr1` à 30 %, et premier passage de l'étape 7
+
+### 1. Le point d'arrêt
+
+Machine éteinte pour déplacement. Arrêt **demandé et ordonné**, non une coupure.
+
+| | |
+|---|---|
+| horodatage de l'arrêt | **2026-10-05T12:29:02+02:00** |
+| ligands amarrés et vérifiés | **6354 / 21 058**, soit 30.2 % |
+| dossier de travail | `data/amarrage/esr1/complet/m_6.5` (stable, reprenable) |
+| graine | 20260929 |
+| cadence mesurée | **451 ligands/h** sur la fenêtre de nuit de 12,16 h, inoccupée |
+| reste estimé | ≈ 33 h sur 14 travailleurs |
+
+### 2. Ce que l'arrêt a révélé sur l'écriture des poses
+
+**Vina écrit directement dans `poses/<nom>.pdbqt`, sans fichier temporaire ni
+renommage atomique.** Un processus interrompu laisse donc un fichier tronqué, et
+l'étape 4 étant reprenable, elle compte les fichiers présents comme « déjà
+amarrés » : **un fichier tronqué serait repris comme valide et fournirait un
+score faux sans que rien ne le signale.** C'est la forme exacte de l'échec
+silencieux que le §2 qualifie de bug.
+
+`scripts/verifier_poses.py` est écrit pour cela. Quatre contrôles par fichier :
+non vide, autant de `MODEL` que de `ENDMDL`, dernière ligne significative
+`ENDMDL`, au moins un `REMARK VINA RESULT` dont l'affinité se lit.
+
+**Résultat de l'arrêt, et il justifie à lui seul l'option `--aussi`** : les 14
+ligands en vol ont été relevés avant l'arrêt ; 3 d'entre eux avaient un fichier
+sur disque, et **les 3 passaient les quatre contrôles structurels** — 9 modèles,
+terminés par `ENDMDL`. La troncature est tombée sur une frontière de modèle, ou
+l'écriture venait d'aboutir : **les deux cas sont indiscernables.** Les 3 ont été
+retirés et seront réamarrés. Contrôle final : **6354 poses intègres, 0
+douteuse.**
+
+La leçon est générale : un contrôle structurel ne distingue pas un fichier
+complet d'un fichier tronqué à une frontière de structure. Seule la connaissance
+externe de *ce qui était en cours* le permet, et elle doit être capturée **avant**
+l'arrêt.
+
+### 3. Premier passage de l'étape 7 de bout en bout
+
+Sur le sous-échantillon 3:1 d'`esr1`, cible de développement. **Passage de
+validation du code, non une mesure opposable** — le gel réserve l'AUC opposable
+aux effectifs bruts du jeu complet, et la portée est déduite du nom du jeu, non
+d'une option.
+
+Verdict : **SANS_REFERENCE_OPPOSABLE**, par construction — le gel n'attribue
+aucune référence à la cible de développement.
+
+#### Trois défauts trouvés, qu'aucune épreuve de refus n'aurait révélés
+
+1. **Lignes de base sur la mauvaise population.** `lire_molecules()` lisait les
+   21 068 états du fichier de référence : les lignes de base auraient porté sur
+   21 046 parentes quand la métrique primaire en porte 1 532. **La bonne grandeur
+   sur la mauvaise population**, et dans le module dont l'en-tête met en garde
+   contre elle. Corrigé par restriction obligatoire aux parentes évaluées, avec
+   contrôle bloquant d'égalité des deux populations.
+2. **`relative_to` une seconde fois.** Le même défaut que la veille, à un autre
+   endroit. Je l'avais corrigé **sur place** au lieu de corriger la classe, et il
+   a interrompu le premier passage. Désormais un seul `provenance.chemin_lisible`,
+   trois appelants. *Corriger l'occurrence et non la classe laisse le défaut
+   réapparaître ailleurs.*
+3. **Formes incompatibles entre états bruts et parentes agrégées.** `KeyError:
+   'score'` : les relevés de l'étape 5 portent `score_classement` et `conclu`,
+   la forme agrégée porte `score`. `normaliser_etats()` ajouté, qui réinjecte
+   aussi les échecs amont comme un état chacun — sans quoi l'écart d'agrégation
+   aurait comparé deux populations au lieu de deux agrégations.
+
+#### Les chiffres, et ils sont le vrai résultat
+
+| | AUC | IC 95 % |
+|---|---|---|
+| pipeline (rescoring Vina) | **0,796963** | [0,769586 ; 0,822507] |
+| ligne de base — Vina brut | 0,798352 | [0,771640 ; 0,823686] |
+| ligne de base — **similarité 2D** | **0,896706** | [0,871178 ; 0,919301] |
+| ligne de base — **propriétés seules** | **0,891237** | [0,872753 ; 0,907596] |
+| AUC pondérée par grappe | 0,782883 | — |
+
+**Les deux lignes de base triviales battent le pipeline d'environ 0,095.**
+
+La condition de lecture du §7 se déclenche, et dans le sens le plus défavorable :
+écart pipeline − propriétés = **−0,0943**, non pas « faible » mais **négatif**.
+Le verdict l'écrit en toutes lettres : *une RÉUSSITE éventuelle ne peut pas être
+attribuée à l'amarrage.*
+
+**Le rescoring n'apporte rien** : 0,796963 contre 0,798352 pour le score brut,
+soit −0,0014. Cela rejoint le constat du §9 sur le consensus, par un autre
+chemin.
+
+#### Ce qui l'explique, mesuré au §9
+
+| similarité au plus proche voisin | moyenne |
+|---|---|
+| actif → actif | **0,6775** |
+| actif → leurre | **0,2003** |
+| écart intra − inter, actifs | **+0,4772** |
+| écart intra − inter, leurres | +0,2344 |
+
+C'est le biais topologique de construction des leurres DUD-E, déclaré au §12.4
+du protocole, **désormais mesuré sur nos propres données**. Les actifs se
+ressemblent entre eux et ne ressemblent pas aux leurres : une empreinte 2D
+suffit à les séparer, et c'est pourquoi la ligne « similarité 2D » atteint 0,897.
+
+**383 actifs ne forment que 251 grappes** à Tanimoto ≥ 0,7, et l'AUC pondérée par
+grappe descend à 0,782883 (−0,0141) : une part du classement repose sur des
+séries chimiques redondantes.
+
+#### Métriques secondaires, sans pouvoir décisionnel
+
+EF 0,5 % = 4,00 · EF 1 % = 4,00 · EF 5 % = 3,69 · BEDROC α20 = 0,8013 ·
+BEDROC α80,5 = 0,9735 · logAUC ajusté = **+26,38 %** (DUD-E publie 24,73 pour
+`aces`, ordre de grandeur comparable).
+
+#### Ce que ce passage ne dit pas
+
+- **Il ne porte pas sur le jeu complet.** 1 532 parentes à 3:1, quand le verdict
+  sera à 54:1 sur 21 046.
+- **Il ne dit rien d'`aces` ni de `casp3`.** `esr1` est la cible de
+  développement, et le §10.1 interdit d'en tirer un réglage pour les autres.
+- **Il ne condamne pas le pipeline**, mais il déplace la question : si les lignes
+  de base triviales battent l'amarrage sur la cible de développement, le
+  franchissement des barres de 0,8067 et 0,7194 devient encore moins probable
+  que l'estimation consignée le 2026-09-25 — et une réussite éventuelle serait
+  d'autant plus suspecte d'être un effet de jeu.
+
+#### Deux contrôles qui ont parlé
+
+- **Non-régression du noyau** : AUC du score brut recalculée **0,798352**,
+  identique à la valeur consignée le 2026-09-30. L'extraction du noyau n'a rien
+  changé.
+- **Écarts de dénominateur** : agrégation **+4,03 · 10⁻⁵**, déduplication
+  **exactement 0**. Les deux très en dessous du millième du §5 : la décision du
+  2026-10-05 sur le dénominateur est **sans effet numérique mesurable ici**, ce
+  qui ne la rend pas moins nécessaire — elle devait être prise avant de voir le
+  chiffre, et elle l'a été.
+- **IC percentile contre BCa** : bornes basses à 0,000442 l'une de l'autre, sous
+  le seuil de signalement de 0,01. Borne retenue : celle du BCa, la plus basse.

@@ -124,13 +124,30 @@ def vina_brut(parentes_vina: Sequence[dict[str, Any]]) -> dict[str, Any]:
 # Lecture des molécules de référence
 # --------------------------------------------------------------------------
 
-def lire_molecules(cible: str) -> dict[str, Any]:
+def lire_molecules(cible: str,
+                   identifiants: set[str] | None = None) -> dict[str, Any]:
     """Lit les SMILES de référence et les groupe par parente.
 
     Source : `data/reference/<cible>/{actifs,leurres}.smi`, c'est-à-dire le jeu
     **tel que distribué** — donc y compris les molécules dont l'étape 2 n'a pas
     engendré de conformère. Voir le point 1 de l'en-tête : les lignes de base
     doivent porter sur la même population que la métrique primaire.
+
+    **`identifiants` n'est pas une commodité, c'est le point 1 lui-même.** Le
+    fichier de référence porte le jeu complet ; un passage sur sous-échantillon
+    évalue 1 532 parentes. Sans restriction, les lignes de base porteraient sur
+    21 046 parentes quand la métrique primaire en porte 1 532 — la bonne
+    grandeur sur la mauvaise population, et la comparaison
+    pipeline-contre-ligne-de-base du §7 n'aurait aucun sens.
+
+    *Défaut trouvé le 2026-10-05 en préparant le premier passage de bout en
+    bout, dans le module dont l'en-tête met en garde contre lui. Aucune épreuve
+    de refus ne l'aurait révélé : les deux populations sont valides prises
+    séparément.*
+
+    Le paramètre est **obligatoire en pratique** : `07_valider.py` passe
+    toujours les identifiants de la population évaluée. La valeur `None` n'existe
+    que pour un usage hors pipeline, et elle est consignée au relevé.
     """
     Chem, _, _, _, _ = _rdkit()
     par_parente: dict[str, dict[str, Any]] = {}
@@ -153,6 +170,8 @@ def lire_molecules(cible: str) -> dict[str, Any]:
             if mol is None:
                 n_illisibles += 1
                 continue
+            if identifiants is not None and identifiant not in identifiants:
+                continue
             entree = par_parente.setdefault(
                 identifiant, {"identifiant": identifiant, "classe": classe,
                               "mols": []})
@@ -172,8 +191,34 @@ def lire_molecules(cible: str) -> dict[str, Any]:
                 "silencieuse."
             ),
         )
+
+    # BLOQUANT : la population des lignes de base doit être EXACTEMENT celle de
+    # la métrique primaire. Une parente évaluée mais absente du fichier de
+    # référence, ou l'inverse, rendrait la comparaison du §7 non interprétable.
+    if identifiants is not None:
+        manquantes = sorted(identifiants - set(par_parente))
+        if manquantes:
+            raise ErreurConformite(
+                f"{cible} : {len(manquantes)} parente(s) évaluée(s) absente(s) "
+                f"du fichier de référence",
+                remede=(
+                    "les lignes de base doivent porter sur la même population "
+                    "que la métrique primaire. Une parente évaluée sans SMILES "
+                    "de référence ne peut pas recevoir de descripteur, et "
+                    "l'omettre comparerait deux populations."
+                ),
+                details={"exemples": manquantes[:5],
+                         "n_evaluees": len(identifiants),
+                         "n_trouvees": len(par_parente)},
+            )
+
     return {"par_parente": par_parente, "n_lignes": n_lignes,
-            "n_parentes": len(par_parente)}
+            "n_parentes": len(par_parente),
+            "population": ("restreinte aux parentes évaluées"
+                           if identifiants is not None
+                           else "jeu de référence entier, NON restreinte"),
+            "n_identifiants_demandes": (len(identifiants)
+                                        if identifiants is not None else None)}
 
 
 # --------------------------------------------------------------------------
