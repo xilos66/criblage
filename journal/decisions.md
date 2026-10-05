@@ -2668,3 +2668,68 @@ interprétée, et l'interprétation est datée, motivée et chiffrée ici.
 Elle est prise **avant** tout calcul d'AUC sur jeu complet et **avant** tout
 passage sur cible d'étalonnage. L'amarrage d'`esr1` tourne au moment où elle est
 écrite, et aucune AUC du jeu complet n'existe encore.
+
+---
+
+## 2026-10-05 — Une limite déclarée qui était fausse, et pourquoi l'excès de prudence n'est pas du côté sûr
+
+### Le cas
+
+En écrivant `validation/incertitude.py`, j'ai déclaré une limite :
+
+> « Elle n'établit **pas** que la variante de BCa retenue est la bonne : le BCa
+> à deux échantillons admet plusieurs conventions d'accélération, et celle
+> employée ici est déclarée en clair. C'est une limite de la vérification, non
+> une propriété de la formule. »
+
+C'était vrai du contrôle que j'avais écrit — le jackknife exact contre le
+jackknife naïf, qui vérifie les valeurs en laissant-un-de-côté et rien d'autre.
+C'était faux comme limite : la convention **était** vérifiable, et elle l'a été
+en quelques lignes, contre `scipy.stats.bootstrap(method="BCa")`. Les bornes
+concordent à 1,3 · 10⁻⁴ sur la borne basse et 2,4 · 10⁻⁴ sur la haute, le résidu
+s'expliquant par des tirages bootstrap distincts.
+
+J'ai corrigé la limite au lieu de la laisser en place.
+
+### Le principe, à consigner
+
+**Une limite excessive n'est pas du côté sûr.** Elle paraît l'être — elle
+n'avance rien de faux au crédit du résultat, elle ne peut donc pas tromper dans
+le sens favorable. C'est une erreur de compte, parce que le coût n'est pas là
+où on le cherche.
+
+> **Une limite infondée use la crédibilité de celles qui sont justes.** Un
+> lecteur qui vérifie une limite déclarée et la trouve infondée cesse de
+> vérifier les suivantes. Et les suivantes, dans ce projet, sont celles qui
+> portent vraiment — le résidu d'opposabilité du §12.2, l'enfermement dans
+> DUD-E du §12.3, l'écart de famille structurale du §12.6, la covalence de
+> `casp3` du §12.10. Aucune de ces quatre n'est levable ; une cinquième, qui
+> l'était en dix lignes, les décrédibilise toutes.
+
+C'est le pendant exact de la règle déjà écrite au §12 de `REPRISE.md` — *écris
+les limites plutôt que de les laisser déduire d'une absence*. Les deux se
+complètent et ne se contredisent pas : **déclarer toutes les limites réelles,
+et seulement celles-là.** Une limite se déclare après avoir cherché à la lever,
+non à la place de l'avoir cherché.
+
+### Ce que cela n'autorise pas
+
+Ce principe ne s'invoque pas pour retirer une limite coûteuse à lever. Les
+quatre limites citées ci-dessus restent, et aucune ne se retire au motif qu'elle
+gêne : elles ont été cherchées et ne se lèvent pas. La distinction est entre
+**une limite qu'on a cherché à lever sans y parvenir** et **une limite qu'on a
+déclarée sans chercher**. La seconde est un aveu d'ignorance présenté comme une
+précaution.
+
+### Portée dans ce projet
+
+Les trois limites déclarées dans les modules écrits aujourd'hui ont été reprises
+à la lumière de ce principe :
+
+| limite déclarée | sort |
+|---|---|
+| convention d'accélération du BCa non vérifiée | **levée**, contre scipy |
+| le jackknife exact n'est pas vérifié sur le jeu complet | **maintenue** — 21 046 recalculs en O(n log n), et la forme exacte existe précisément pour les éviter |
+| la prose du document n'est pas comparée au gel | **maintenue** — un code ne peut pas la vérifier, et prétendre le contraire donnerait un contrôle décoratif |
+
+Les deux maintenues ont été cherchées avant d'être écrites. C'est la condition.

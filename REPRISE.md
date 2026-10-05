@@ -432,7 +432,18 @@ Ce projet a une exigence inhabituelle, et elle est le cœur du travail :
 - Préfère **un contrôle qui refuse par défaut** à une autorisation sur renvoi :
   une décision au journal peut se prendre à la légère, un refus par défaut
   oblige à écrire pourquoi on l'écarte.
-- **Écris les limites** plutôt que de les laisser déduire d'une absence.
+- **Écris les limites** plutôt que de les laisser déduire d'une absence —
+  **et seulement celles qui sont réelles.** Appris le 2026-10-05 : *une limite
+  excessive n'est pas du côté sûr.* Elle n'avance rien de faux au crédit du
+  résultat, donc elle paraît sans coût ; son coût est ailleurs. **Une limite
+  infondée use la crédibilité de celles qui sont justes** — un lecteur qui
+  vérifie une limite et la trouve infondée cesse de vérifier les suivantes, et
+  les suivantes ici sont le §12.2, le §12.3, le §12.6 et le §12.10, dont aucune
+  n'est levable. La distinction qui compte : une limite **qu'on a cherché à
+  lever sans y parvenir** se déclare ; une limite **qu'on déclare sans avoir
+  cherché** est un aveu d'ignorance présenté comme une précaution. Cas réel :
+  j'avais déclaré non vérifiable la convention d'accélération du BCa ; elle
+  s'est vérifiée en dix lignes contre scipy.
 - Ne choisis **jamais** un paramètre au vu d'un résultat sans le déclarer
   `post_hoc`.
 - **Montre le code avant de l'exécuter** quand il engage une décision.
