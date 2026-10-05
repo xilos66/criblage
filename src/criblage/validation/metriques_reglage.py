@@ -29,110 +29,21 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Sequence
 
-from criblage.erreurs import ErreurConformite
+from criblage.erreurs import ErreurConfiguration, ErreurConformite
 
-SCORE_ECHEC = float("-inf")
-CLASSES = ("actif", "leurre")
-
-
-def agreger_par_parente(resultats: Iterable[dict[str, Any]],
-                        echecs_amont: Iterable[dict[str, Any]] = ()
-                        ) -> dict[str, Any]:
-    """Réduit les états d'une même parente à son meilleur score de classement.
-
-    « Meilleur » signifie plus grand score de classement, c'est-à-dire affinité
-    la plus négative. C'est ce que prescrit `agregation = max` du gel, lu sur le
-    score de classement et non sur l'affinité brute — les deux vont en sens
-    contraire, et les confondre retiendrait la pire pose de chaque parente.
-    """
-    par_identifiant: dict[str, dict[str, Any]] = {}
-    n_etats = 0
-
-    # Les échecs AMONT — molécules dont l'étape 2 n'a pas engendré de conformère —
-    # n'ont pas de résultat d'amarrage : elles n'en ont jamais eu l'occasion. Les
-    # omettre les EXCLURAIT, ce que le §5 interdit ; elles entrent donc ici au
-    # score le plus mauvais, ce qui leur vaut le rang le plus mauvais. Une molécule
-    # dont un état a échoué en amont mais dont un autre a été amarré conserve son
-    # meilleur score : le maximum absorbe l'échec sans le masquer, et le compte
-    # d'états en échec le consigne.
-    for echec in echecs_amont:
-        n_etats += 1
-        entree = par_identifiant.setdefault(echec["identifiant"], {
-            "identifiant": echec["identifiant"], "classe": echec["classe"],
-            "score": SCORE_ECHEC, "n_etats": 0, "n_etats_en_echec": 0,
-            "echec_amont": True,
-        })
-        entree["n_etats"] += 1
-        entree["n_etats_en_echec"] += 1
-
-    for resultat in resultats:
-        n_etats += 1
-        identifiant = resultat["identifiant"]
-        classe = resultat["classe"]
-        if classe not in CLASSES:
-            raise ErreurConformite(f"classe inconnue : « {classe} »")
-        score = (resultat.get("score_classement")
-                 if resultat.get("conclu") else SCORE_ECHEC)
-        if score is None:
-            score = SCORE_ECHEC
-
-        entree = par_identifiant.setdefault(identifiant, {
-            "identifiant": identifiant, "classe": classe,
-            "score": SCORE_ECHEC, "n_etats": 0, "n_etats_en_echec": 0,
-        })
-        if entree["classe"] != classe:
-            raise ErreurConformite(
-                f"identifiant « {identifiant} » porté par deux classes : "
-                f"{entree['classe']} et {classe}",
-                remede="une contamination actifs/leurres est une erreur fatale (§5)",
-            )
-        entree["n_etats"] += 1
-        if score == SCORE_ECHEC:
-            entree["n_etats_en_echec"] += 1
-        entree["score"] = max(entree["score"], score)
-
-    parentes = sorted(par_identifiant.values(), key=lambda p: p["identifiant"])
-    return {
-        "parentes": parentes,
-        "n_etats": n_etats,
-        "n_parentes": len(parentes),
-        "n_parentes_sans_aucun_etat_amarre": sum(
-            1 for p in parentes if p["score"] == SCORE_ECHEC),
-        "n_parentes_en_echec_amont": sum(
-            1 for p in parentes if p.get("echec_amont")),
-        "unite": "identifiant_dude",
-        "regle": "meilleur score de classement des états, soit la meilleure affinité",
-        "renvoi": "interprétation du 2026-09-28, journal/decisions.md",
-    }
-
-
-def auc_mann_whitney(scores_actifs: Sequence[float],
-                     scores_leurres: Sequence[float]) -> float:
-    """AUC par la statistique U, ex aequo au rang moyen.
-
-    Rend P(score d'un actif > score d'un leurre), les ex aequo comptant pour un
-    demi. C'est l'estimateur que le gel désigne (`estimateur_auc =
-    mann_whitney_u`) avec sa règle d'ex aequo (`ex_aequo = rang_moyen`) : les
-    deux coïncident, un ex aequo valant 0,5 dans la somme des comparaisons.
-    """
-    if not scores_actifs or not scores_leurres:
-        raise ErreurConformite("AUC indéfinie : une des deux classes est vide")
-
-    ensemble = sorted(list(scores_actifs) + list(scores_leurres))
-    rangs: dict[float, float] = {}
-    i = 0
-    while i < len(ensemble):
-        j = i
-        while j + 1 < len(ensemble) and ensemble[j + 1] == ensemble[i]:
-            j += 1
-        # Rang moyen du groupe d'ex aequo, en numérotation à partir de 1.
-        rangs[ensemble[i]] = (i + j) / 2 + 1
-        i = j + 1
-
-    somme = sum(rangs[s] for s in scores_actifs)
-    na, nl = len(scores_actifs), len(scores_leurres)
-    u = somme - na * (na + 1) / 2
-    return u / (na * nl)
+# Les primitives sont dans `noyau`, importé par ce module ET par l'étape 7.
+# L'extraction est datée du 2026-10-05 : les réimplémenter donnait deux chances
+# de se tromper de signe, et importer ce module depuis l'étape 7 aurait fait
+# d'elle le sous-produit d'un balayage, contre quoi l'en-tête ci-dessus met en
+# garde. Le partage est rendu acceptable par `noyau.controler_non_regression`,
+# qui oppose le noyau à une mesure déjà au dépôt.
+from criblage.validation.noyau import (  # noqa: F401
+    CLASSES,
+    SCORE_ECHEC,
+    agreger_par_parente,
+    auc_mann_whitney,
+    verifier_coherence_de_signe,
+)
 
 
 def auc_du_balayage(resultats: Iterable[dict[str, Any]],
@@ -176,35 +87,13 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]],
         )
 
     auc = auc_mann_whitney(actifs, leurres)
-    finis_a = [s for s in actifs if s != SCORE_ECHEC]
-    finis_l = [s for s in leurres if s != SCORE_ECHEC]
-    moyenne_a = sum(finis_a) / len(finis_a) if finis_a else None
-    moyenne_l = sum(finis_l) / len(finis_l) if finis_l else None
 
-    # BLOQUANT depuis le 2026-09-30. C'était une mesure consignée, et c'était
-    # une erreur de place : une AUC dont le sens contredit les moyennes de score
-    # est une impossibilité logique, non une propriété des données. Aucun cas
-    # légitime ne justifie de continuer, et le laisser passer inverserait toutes
-    # les AUC sans rien casser d'autre.
-    if moyenne_a is not None and moyenne_l is not None:
-        meilleur_cote_actifs = moyenne_a > moyenne_l
-        if meilleur_cote_actifs != (auc > 0.5):
-            raise ErreurConformite(
-                "le sens de l'AUC contredit les moyennes de score : moyenne "
-                f"actifs {moyenne_a:.3f}, leurres {moyenne_l:.3f}, AUC {auc:.4f}",
-                remede=(
-                    "la convention de signe est inversée quelque part. Le score de "
-                    "classement est l'opposé de l'affinité Vina, plus grand valant "
-                    "mieux ; l'agrégation « max » du gel porte sur ce score de "
-                    "classement et non sur l'affinité brute. Ce refus ne se "
-                    "contourne pas : une AUC de sens inverse serait indiscernable "
-                    "d'un résultat."
-                ),
-                details={"moyenne_actifs": round(moyenne_a, 4),
-                         "moyenne_leurres": round(moyenne_l, 4),
-                         "auc": round(auc, 6)},
-            )
-    incoherence = None
+    # Contrôle de signe BLOQUANT, dans `noyau` depuis le 2026-10-05 : il est
+    # commun au réglage et au verdict, et deux copies auraient pu diverger.
+    signe = verifier_coherence_de_signe(actifs, leurres, auc)
+    moyennes = signe.get("score_classement_moyen") or {}
+    moyenne_a = moyennes.get("actifs")
+    moyenne_l = moyennes.get("leurres")
 
     return {
         "auc": round(auc, 6),
@@ -220,15 +109,7 @@ def auc_du_balayage(resultats: Iterable[dict[str, Any]],
             "actifs": round(moyenne_a, 4) if moyenne_a is not None else None,
             "leurres": round(moyenne_l, 4) if moyenne_l is not None else None,
         },
-        "coherence_de_signe": {
-            "verifiee": moyenne_a is not None and moyenne_l is not None,
-            "bloquant_depuis": "2026-09-30",
-            "commentaire": (
-                "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes "
-                "de score est une impossibilité logique. Il était une mesure "
-                "consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
-            ),
-        },
+        "coherence_de_signe": signe,
         "agregation": {k: v for k, v in agrege.items() if k != "parentes"},
         "portee": (
             "AUC PONCTUELLE DE RÉGLAGE, sur sous-échantillon. Elle sert à ordonner "

@@ -1,0 +1,62 @@
+{
+  "cible": "esr1",
+  "jeu": "sous_echantillon_3_1",
+  "marge": 6.5,
+  "travail": "data/reproductibilite_amarrage/esr1/sous_echantillon_3_1/graine_20260929",
+  "amarrage": {
+    "n_ligands": 1530,
+    "n_deja_amarres": 1530,
+    "n_amarres_ce_passage": 0,
+    "n_conclus": 1530,
+    "n_echecs": 0,
+    "schema_des_resultats": "criblage/resultat-amarrage/1",
+    "schemas_acceptes_a_la_reprise": [
+      "sans champ schema (antérieur au 2026-09-30, déclaré équivalent)",
+      "criblage/resultat-amarrage/1"
+    ],
+    "reprise": true,
+    "cout": {
+      "mesure": true,
+      "n_amarrages_chronometres": 1530,
+      "coeur_secondes_total": 174764.7,
+      "coeur_secondes_par_molecule": 114.23,
+      "coeur_heures_par_molecule": 0.03173,
+      "duree_par_molecule_secondes": {
+        "minimale": 5.01,
+        "mediane": 90.02,
+        "maximale": 817.11
+      },
+      "n_travailleurs": 14,
+      "portee": "Coût en cœur-secondes, somme des durées individuelles. Il ne dépend pas du nombre de travailleurs. Une estimation de temps de mur s'en déduit en divisant par le nombre de travailleurs et par l'efficacité parallèle, mesurée à 97,1 % le 2026-09-26."
+    },
+    "commentaire_reprise": "1530 amarrage(s) repris d'un passage antérieur, non refaits. Un résultat tronqué est traité comme absent et refait.",
+    "boite": {
+      "centre": {
+        "x": 31.636,
+        "y": -1.818,
+        "z": 24.429
+      },
+      "dimensions": {
+        "x": 24.774,
+        "y": 20.896,
+        "z": 26.472
+      },
+      "marge_m_angstroms": 6.5,
+      "origine": "/home/xilos/criblage/data/cible/esr1/MANIFESTE.json",
+      "commentaire": "Boîte lue d'un manifeste, non recalculée : l'amarrage porte sur la boîte effectivement consignée."
+    },
+    "parametres": {
+      "exhaustivite": 8,
+      "graine": 20260929,
+      "cpu_par_amarrage": 1,
+      "n_travailleurs": 14,
+      "n_poses": 9,
+      "commande_vina": "vina",
+      "garder_poses": true,
+      "commentaire_reproductibilite": "La graine est passée telle quelle à chaque amarrage et chaque amarrage tourne sur un seul fil : le score d'une molécule ne dépend donc ni de l'ordre de traitement ni du nombre de travailleurs. n_travailleurs ne règle que la durée.",
+      "convention_de_signe": "Vina rend une affinité en kcal/mol, plus négative valant mieux. Le score de classement est l'opposé de l'affinité, de sorte que plus grand vaille mieux. L'agrégation « max » du gel porte sur ce score de classement, donc sur la meilleure affinité."
+    },
+    "convention_echec": "L'échec est consigné et compte aux effectifs. Il reçoit le rang le plus mauvais au classement, jamais une exclusion (§5)."
+  },
+  "code_retour": 0
+}

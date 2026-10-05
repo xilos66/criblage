@@ -84,12 +84,21 @@
           "actifs": 9.446,
           "leurres": 8.0981
         },
-        "incoherence_de_signe": null,
+        "coherence_de_signe": {
+          "verifiee": true,
+          "bloquant_depuis": "2026-09-30",
+          "score_classement_moyen": {
+            "actifs": 9.446,
+            "leurres": 8.0981
+          },
+          "commentaire": "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes de score est une impossibilité logique. Il était une mesure consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+        },
         "agregation": {
           "n_etats": 1533,
           "n_parentes": 1532,
           "n_parentes_sans_aucun_etat_amarre": 3,
           "n_parentes_en_echec_amont": 3,
+          "n_etats_surnumeraires": 1,
           "unite": "identifiant_dude",
           "regle": "meilleur score de classement des états, soit la meilleure affinité",
           "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
@@ -103,7 +112,7 @@
         "n_identiques": 1530,
         "n_divergents": 0,
         "deterministe": true,
-        "exemples_divergents": [],
+        "bloquant_depuis": "2026-09-30",
         "portee": "Même graine, même nombre de fils, même boîte : les scores doivent être identiques. Une divergence signalerait que la reproductibilité annoncée n'est pas obtenue, ce qu'aucune autre mesure ne montrerait."
       }
     },
@@ -125,12 +134,21 @@
           "actifs": 9.4322,
           "leurres": 8.1098
         },
-        "incoherence_de_signe": null,
+        "coherence_de_signe": {
+          "verifiee": true,
+          "bloquant_depuis": "2026-09-30",
+          "score_classement_moyen": {
+            "actifs": 9.4322,
+            "leurres": 8.1098
+          },
+          "commentaire": "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes de score est une impossibilité logique. Il était une mesure consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+        },
         "agregation": {
           "n_etats": 1533,
           "n_parentes": 1532,
           "n_parentes_sans_aucun_etat_amarre": 3,
           "n_parentes_en_echec_amont": 3,
+          "n_etats_surnumeraires": 1,
           "unite": "identifiant_dude",
           "regle": "meilleur score de classement des états, soit la meilleure affinité",
           "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
@@ -160,12 +178,21 @@
           "actifs": 9.4337,
           "leurres": 8.11
         },
-        "incoherence_de_signe": null,
+        "coherence_de_signe": {
+          "verifiee": true,
+          "bloquant_depuis": "2026-09-30",
+          "score_classement_moyen": {
+            "actifs": 9.4337,
+            "leurres": 8.11
+          },
+          "commentaire": "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes de score est une impossibilité logique. Il était une mesure consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+        },
         "agregation": {
           "n_etats": 1533,
           "n_parentes": 1532,
           "n_parentes_sans_aucun_etat_amarre": 3,
           "n_parentes_en_echec_amont": 3,
+          "n_etats_surnumeraires": 1,
           "unite": "identifiant_dude",
           "regle": "meilleur score de classement des états, soit la meilleure affinité",
           "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
@@ -195,12 +222,21 @@
           "actifs": 9.4187,
           "leurres": 8.1087
         },
-        "incoherence_de_signe": null,
+        "coherence_de_signe": {
+          "verifiee": true,
+          "bloquant_depuis": "2026-09-30",
+          "score_classement_moyen": {
+            "actifs": 9.4187,
+            "leurres": 8.1087
+          },
+          "commentaire": "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes de score est une impossibilité logique. Il était une mesure consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+        },
         "agregation": {
           "n_etats": 1533,
           "n_parentes": 1532,
           "n_parentes_sans_aucun_etat_amarre": 3,
           "n_parentes_en_echec_amont": 3,
+          "n_etats_surnumeraires": 1,
           "unite": "identifiant_dude",
           "regle": "meilleur score de classement des états, soit la meilleure affinité",
           "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
@@ -230,12 +266,21 @@
           "actifs": 9.4359,
           "leurres": 8.1117
         },
-        "incoherence_de_signe": null,
+        "coherence_de_signe": {
+          "verifiee": true,
+          "bloquant_depuis": "2026-09-30",
+          "score_classement_moyen": {
+            "actifs": 9.4359,
+            "leurres": 8.1117
+          },
+          "commentaire": "Contrôle BLOQUANT : une AUC dont le sens contredit les moyennes de score est une impossibilité logique. Il était une mesure consignée jusqu'au 2026-09-30, ce qui était une erreur de place."
+        },
         "agregation": {
           "n_etats": 1533,
           "n_parentes": 1532,
           "n_parentes_sans_aucun_etat_amarre": 3,
           "n_parentes_en_echec_amont": 3,
+          "n_etats_surnumeraires": 1,
           "unite": "identifiant_dude",
           "regle": "meilleur score de classement des états, soit la meilleure affinité",
           "renvoi": "interprétation du 2026-09-28, journal/decisions.md"
@@ -255,7 +300,7 @@
   ],
   "provenance": {
     "schema": "criblage/provenance/1",
-    "horodatage_utc": "2026-09-30T08:09:24+00:00",
+    "horodatage_utc": "2026-10-05T08:52:08+00:00",
     "graine": {
       "valeur": 20260929,
       "motif_absence": null
@@ -263,7 +308,7 @@
     "empreintes": {
       "script": {
         "chemin": "scripts/diagnostiquer_reproductibilite.py",
-        "sha256": "5a3b6ecda8358d4f6ac4c7978ffb7748d54cdb1becdfb2403162bbbdc1fcda6d"
+        "sha256": "313fcf0cebae629395e14f378cfed13f72b3c16875c069bd8ce486b54e9f627f"
       },
       "configurations": [
         {
@@ -278,24 +323,28 @@
       "code": {
         "racine": "src/criblage",
         "motif": "*.py",
-        "n_fichiers": 25,
-        "agregat_sha256": "2c1163d7174b4e68650287da524c3c8ba713de40c34b4a078c45ad18ebe674af",
+        "n_fichiers": 33,
+        "agregat_sha256": "11e2038a12d77160a91d250539587ca327fb26ffc5206e51001eddce34fba56e",
         "par_fichier": {
           "__init__.py": "f7a722142827a901caf114b63fa30b21806f5956f5036ab84e1f0cd6f06af5d9",
+          "alertes.py": "ff87911872171e0b869ef14898a235bac271b63f9743b7f1db47e58c6f378c70",
           "amarrage/__init__.py": "05c3fdb7fa6101472c9ac1c700c3976046b2462907eaa9e62e64430f67ed0ece",
           "amarrage/configuration.py": "af96f708251b26d944b95a540687f910a2fc17ebe9d4b0912a77036e9717f7a4",
-          "amarrage/vina.py": "9b7ff0eec49f881065b508bbaf33f438288b18ada940e6974e909a3260e4dbcd",
+          "amarrage/vina.py": "7ef5014cef23d2251474f63f86b4da2b00dff81023369325e9b1c097225aa5f9",
           "cible/__init__.py": "e748a381e5556abf40db7ddbe56c69f0ea0faefffed060f8d9dd67c0bc2a98cd",
           "cible/autoamarrage.py": "6ccb7d8b4f1872668b16c6cce032e03c417592e283b517e82b87694456022802",
-          "cible/boite.py": "ee0ec3f576565c4a9a60de1da895b4d2edc75f7a9422184c4d04cb4e3d5b717d",
+          "cible/boite.py": "1f227309e4d2bd1a9157a77ffdcd54b701cf857752ff527ba8253b749b347a3a",
           "cible/configuration.py": "4e0eb3d169f24d16220559dff3b26b2f23100720d3f6d6c917b9332610a30746",
           "cible/corrections.py": "11667e3bf1ffc8e4fe73845024f387ac7d042779772dce35b1882be659a73fb8",
           "cible/manifeste.py": "1ae1d0e505a315c7b3464b795180fe56b2f4798a3b4977a50108ff99e79f1292",
           "cible/pdbqt.py": "f562c4dccd28957053b7b84f34940a835e45c1e89f1d78a59d4308c868ffc102",
           "cible/structure.py": "e05ca025d85c4acf79fb0e3c892a574e0f75eff5354d92618d0dc6da1429a9ed",
           "consensus/__init__.py": "440ef2c1a64dfe52236b837536cc767e7edd08033a203d3c170911beea25ca8a",
-          "erreurs.py": "06076cc76538060d47d782d88d336bfbb308357f6a5531f1d1acd435bacdb8f0",
+          "erreurs.py": "cacb60f4e9b745c6418b50397eee35a87474e5519d9060976b44ad1ee037752b",
           "filtrage/__init__.py": "d7fc070178a003f5de1e93b1380e63add2534c4709aeee3d1630401cb7c9c45b",
+          "filtrage/artefact.py": "2facb0e401a0ab20cca89e2386c91bd37d112f4ac17ea14e2f5080dfe4e7fcfc",
+          "filtrage/configuration.py": "7b676c645854564fde6eacdc3716fa3361e354493ddd3e7a4397eec1da15e1d0",
+          "filtrage/criteres.py": "00fdc19849c0c8d391b22305b22f95739645cec78575a0870495651a4f01a82b",
           "ligands/__init__.py": "8d24f83c307ac77fcddca6bacb190b7e40a0adaab8bab4cb530c6c9d103c9316",
           "ligands/configuration.py": "c29866d4dd84827122ed65263a1d0beee3bf00359b0301a119d808f941490354",
           "ligands/conformeres.py": "be739c66130daa5c1562c361c884e16f7d39c3bc1c3729398984b8d1164f4a95",
@@ -304,8 +353,12 @@
           "manifeste.py": "3e59d8a24dedce987a25de4280425c3ac4b2868706668c74307902777c655e3c",
           "provenance.py": "16e2c6ab3b9cb7535b67768ce0204c4e234d0e6e9d4facbab5d20ed8edac3428",
           "rescoring/__init__.py": "efed968a3196f53ccab102bfd825db2ae6322819f04d4a7f3fbbdb8e455df269",
+          "rescoring/concordance.py": "ad29bd44c45ded04a9e467ae4af6122d53e16577798ee69e7161f20826bd6e3b",
+          "rescoring/configuration.py": "f1d6a8d8c9fa2de21b98f3c2bba5495e51b1ad247580bf26ccf4c9e52922ca4d",
+          "rescoring/fonctions.py": "2e0b00218a6a37ee77966d9f515a521c2fd287a1feec231b921b72bbe53e27f9",
           "validation/__init__.py": "9b78ced941b604e34a10cf9b193a3cd9e956c8bcdbf7749e2dbf91e221ffa50f",
-          "validation/metriques_reglage.py": "02bf4bf1126fc726a5a85c02713e968eabbb5841700544d51e3e54f7c7f9b82c"
+          "validation/metriques_reglage.py": "781b8e1880a977a84eb0147b04d11c64b4b94ee02ad9eaa79406d1e0644c5500",
+          "validation/noyau.py": "624bab9db446b9a1651471db725fecd9d5015cde2de21a0e0176c66925367d7c"
         }
       }
     },
@@ -327,10 +380,10 @@
       }
     },
     "git": {
-      "commit": "a0b44abe916cd6fd4354de7c5af7b33c0aba9376",
+      "commit": "2be632c05f29a9fe7871efff93fd92f579c979f5",
       "branche": "main",
       "arbre_propre": false,
-      "n_fichiers_modifies": 2,
+      "n_fichiers_modifies": 12,
       "avertissement": null
     },
     "complements": {
