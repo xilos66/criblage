@@ -111,6 +111,9 @@ antérieur alors que le dépôt le démentait.
 | `balayer_marge.py` | outil de réglage de `m` — sans numéro : ce n'est pas une étape |
 | `diagnostiquer_reproductibilite.py` | diagnostic du §8 |
 | `compter_motifs.py` | comptage SMARTS de motifs électrophiles |
+| `07_valider.py` | **étape 7**, le verdict : §0, §10.6, lignes de base, primaire, secondaires, biais, règle de décision |
+| `declarer_evaluation.py` | déclare un passage à venir au registre (§10.4). **Séparé exprès** : `07_valider.py` ne doit pas écrire sa propre autorisation |
+| `eprouver_controles.py` | met les contrôles bloquants en échec délibérément. `--leger` omet ce qui calcule |
 
 ### Modules
 
@@ -122,7 +125,22 @@ bandeau affiché **avant** le verdict), puis les paquets `cible/`, `ligands/`,
 
 **`validation/metriques_reglage.py` n'est pas l'étape 7** et son en-tête le dit.
 Il calcule une AUC ponctuelle pour *ordonner des paramètres*, sans bootstrap
-complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
+complet, sans contrôle BCa, sans ligne de base, sans règle de décision. Depuis
+le 2026-10-05 il **consomme** `validation/noyau.py` au lieu de redéfinir les
+primitives.
+
+### Modules de l'étape 7
+
+| module | rôle |
+|---|---|
+| `noyau.py` | agrégation, AUC de Mann-Whitney, contrôle de signe, contributions par molécule. **Partagé** avec `metriques_reglage` ; la contrepartie est `controler_non_regression`, qui l'oppose à l'AUC consignée le 2026-09-30 |
+| `gel.py` | les quatre contrôles du §0, enfin codés, **plus un cinquième** : la cohérence document/gel, que le défaut du §13 a rendu nécessaire |
+| `incertitude.py` | bootstrap stratifié, IC percentile, **BCa par jackknife en forme exacte** (O(1) par valeur au lieu de 21 046 recalculs), arbitrage des deux bornes |
+| `metriques.py` | primaire et dix secondaires ; les **trois dénominateurs** de la décision du 2026-10-05 |
+| `lignes_base.py` | les quatre lignes du §8, dont la régression logistique hors-pli |
+| `biais.py` | §9 : asymétrie chimique exacte, grappes de Butina, AUC pondérée |
+| `discipline.py` | §10.6 et le **registre lisible par machine** `journal/evaluations.json` |
+| `verdict.py` | la règle du §7, et le refus d'écrire un verdict dont un champ n'est pas calculable |
 
 ---
 
@@ -137,7 +155,7 @@ complet, sans contrôle BCa, sans ligne de base, sans règle de décision.
 | 4 — amarrage | **fait comme outil**. **Lancé sur le jeu complet d'`esr1`** le 2026-10-04 à 22:14, graine 20260929, 21 058 ligands, travail `data/amarrage/esr1/complet/m_6.5` (stable, reprenable). Cadence mesurée 0,0310 cœur-h/ligand contre 0,0285 prédit ; **≈ 46,7 h, soit 1,95 jour** sur 14 travailleurs |
 | 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
 | 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (§9). La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
-| 7 — validation | **en cours d'écriture** depuis le 2026-10-05. Conception validée, §3 (refus de verdict sur champ manquant) et §4.4 (registre lisible par machine) retenus |
+| 7 — validation | **écrite** le 2026-10-05 : huit modules, `07_valider.py`, `declarer_evaluation.py`, `config/validation.json`. **Jamais exécutée de bout en bout** : les épreuves lourdes et le premier passage attendent la fin de l'amarrage. 22/22 contrôles légers éprouvés (§0, §10.6, §7) ; le §6 et le §3 éprouvés séparément avant la mise en attente |
 | §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
 
 ---
@@ -357,9 +375,15 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
   une cible d'évaluation) : s'il dépasse la demi-largeur, le verdict écrit que
   l'AUC de cette cible est moins stable que son IC ne le suggère. Rapporté, non
   décisionnel.
-- **Le §0.4 attend son code** : aucune vérification automatique des empreintes du
-  protocole et du gel, `07_valider.py` n'existant pas. *Une empreinte que
-  personne ne recalcule ne protège que par convention.*
+- ~~**Le §0.4 attend son code**~~ — **levé le 2026-10-05.** `validation/gel.py`
+  recalcule les quatre empreintes du §0 et refuse en `INTEGRITE`, et un
+  cinquième contrôle compare le document au gel. Les six refus sont **éprouvés**
+  par `scripts/eprouver_controles.py`, dont celui qui reproduit le défaut réel
+  du §13.
+- **L'étape 7 n'a jamais tourné de bout en bout.** Elle est écrite et ses refus
+  sont éprouvés ; aucune AUC, aucune ligne de base, aucun contrôle de biais n'a
+  été calculé par elle. Un premier passage sur `esr1` est dû, et il peut révéler
+  ce qu'aucune épreuve de refus ne révèle.
 
 ---
 
@@ -375,7 +399,9 @@ variante qui sauve le résultat » impossible plutôt qu'interdite.
 3. Écrire l'**étape 7**, qui exige tout ce que `metriques_reglage` n'a pas :
    bootstrap stratifié, contrôle BCa, quatre lignes de base, métriques
    secondaires, contrôles de biais, règle de décision, écart de déduplication.
-4. Porter le **contrôle d'empreinte du §0.4**.
+4. ~~Porter le **contrôle d'empreinte du §0.4**.~~ **Fait** le 2026-10-05
+   (`validation/gel.py`), avec un cinquième contrôle de cohérence document/gel
+   que le protocole ne prévoyait pas.
 5. Mesurer **σ d'amarrage sur `aces` et `casp3`**, sous-échantillon 3:1,
    dispositif entièrement déclaré au journal le 2026-10-04 — **après** la
    décision sur l'étape 6, pour rendre la question du §10.2 sans objet plutôt
@@ -466,6 +492,16 @@ python scripts/05_rescorer.py --cible esr1 --jeu sous_echantillon_3_1 \
 python scripts/balayer_marge.py
 python scripts/diagnostiquer_reproductibilite.py
 python scripts/compter_motifs.py
+
+# Étape 7. La déclaration PRÉCÈDE le passage sur cible d'étalonnage (§10.6).
+python scripts/declarer_evaluation.py --cible aces --nature verdict \
+    --motif "<motif écrit, vingt caractères au moins>"
+python -u scripts/07_valider.py --cible esr1 --jeu complet \
+    --rescoring data/rescoring/esr1/complet/graine_20260929
+
+# Épreuve des contrôles. --leger quand un amarrage occupe les cœurs.
+python -u scripts/eprouver_controles.py
+python -u scripts/eprouver_controles.py --leger
 ```
 
 Les travaux longs se lancent en arrière-plan, **avec `python -u`**. Sans lui la

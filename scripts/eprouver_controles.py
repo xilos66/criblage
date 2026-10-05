@@ -27,6 +27,7 @@ qui ne refuse pas est un bug, pas un avertissement.
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 import sys
@@ -375,14 +376,191 @@ def eprouver_les_metriques() -> list[bool]:
     return resultats
 
 
+def eprouver_la_discipline() -> list[bool]:
+    """§10.6 : le refus de passage non déclaré, et son impossibilité à s'auto-satisfaire.
+
+    Épreuves légères — lectures de fichiers et manipulation d'un registre
+    temporaire —, donc sans concurrence avec un amarrage en cours.
+
+    Le cas décisif est le dernier : une déclaration **périmée par un changement
+    de configuration** ne doit plus autoriser le passage. Sans cela, il
+    suffirait de déclarer une fois pour autoriser toujours.
+    """
+    from criblage.validation import discipline as disc
+
+    print("\n--- §10.6 : discipline et registre ---")
+    resultats: list[bool] = []
+    origine = disc.REGISTRE_JSON
+
+    with tempfile.TemporaryDirectory(prefix="criblage-registre-") as temporaire:
+        disc.REGISTRE_JSON = Path(temporaire) / "evaluations.json"
+        empreintes = disc.empreintes_du_pipeline()
+
+        # 1. Premier passage sur cible d'étalonnage : autorisé, non post-hoc.
+        autorisation = disc.verifier("aces", "etalonnage", "verdict", empreintes)
+        conforme = autorisation["autorise"] and not autorisation["post_hoc"]
+        resultats.append(conforme)
+        print(f"  {'OK ' if conforme else 'NON'} premier passage sur aces : "
+              f"autorisé, non post-hoc (§10.3)")
+
+        # On le consigne, comme le ferait 07_valider.py.
+        disc.consigner_passage("aces", "etalonnage", "verdict", empreintes,
+                               autorisation, "ECHEC", "resultats/essai", 1)
+
+        # 2. Second passage, non déclaré : REFUS en code 7.
+        resultats.append(eprouver(
+            "second passage sur aces, non déclaré au registre",
+            lambda: disc.verifier("aces", "etalonnage", "verdict", empreintes), 7))
+
+        # 3. Second passage déclaré : autorisé, et POST HOC.
+        disc.declarer_passage(
+            "aces", "verdict",
+            "épreuve du banc : vérifier que la déclaration autorise et marque "
+            "post_hoc", empreintes)
+        autorisation = disc.verifier("aces", "etalonnage", "verdict", empreintes)
+        conforme = autorisation["autorise"] and autorisation["post_hoc"]
+        resultats.append(conforme)
+        print(f"  {'OK ' if conforme else 'NON'} second passage déclaré : "
+              f"autorisé et POST HOC (§10.4)")
+
+        # 4. La déclaration est CONSOMMÉE : elle ne sert pas deux fois.
+        disc.consigner_passage("aces", "etalonnage", "verdict", empreintes,
+                               autorisation, "ECHEC", "resultats/essai2", 1)
+        resultats.append(eprouver(
+            "la déclaration consommée ne sert pas une seconde fois",
+            lambda: disc.verifier("aces", "etalonnage", "verdict", empreintes), 7))
+
+        # 5. Cas décisif : déclaration PÉRIMÉE par un changement d'empreinte.
+        disc.declarer_passage(
+            "aces", "verdict",
+            "épreuve du banc : déclaration qui sera périmée par un changement "
+            "de configuration", empreintes)
+        modifiees = {
+            "globale": "0" * 64,
+            "groupes": {g: dict(b) for g, b in empreintes["groupes"].items()},
+            "perimetre": empreintes["perimetre"],
+        }
+        resultats.append(eprouver(
+            "déclaration périmée par un changement de configuration",
+            lambda: disc.verifier("aces", "etalonnage", "verdict", modifiees), 7))
+
+        # 6. Cible de développement : jamais contrainte par le §10.6.
+        resultats.append(attendre_succes(
+            "cible de développement non contrainte par le §10.6 "
+            "(le §10.1 lui réserve tout réglage)",
+            lambda: disc.verifier("esr1", "developpement", "verdict", empreintes)))
+
+    disc.REGISTRE_JSON = origine
+    return resultats
+
+
+def eprouver_le_verdict() -> list[bool]:
+    """§7 : la règle de décision, et le refus d'écrire un verdict incomplet."""
+    import json as _json
+    from criblage.validation import verdict as vd
+
+    print("\n--- §7 : règle de décision et schéma de sortie ---")
+    resultats: list[bool] = []
+
+    # La règle, aux quatre cas qui comptent.
+    cas = [
+        ("borne basse au-dessus de la référence", 0.84, 0.8100, 0.8067, True,
+         False, vd.REUSSITE),
+        ("AUC au-dessus mais borne basse en dessous — ÉCHEC (§7)", 0.82, 0.7900,
+         0.8067, True, False, vd.ECHEC),
+        ("référence non opposable", 0.99, 0.9800, 0.8067, False, False,
+         vd.SANS_REFERENCE),
+        ("franchie mais POST HOC — ÉCHEC (§10.5)", 0.84, 0.8100, 0.8067, True,
+         True, vd.ECHEC),
+    ]
+    for nom, auc, borne, reference, opposable, post_hoc, attendu in cas:
+        obtenu = vd.decider(auc, borne, reference, opposable, post_hoc)["verdict"]
+        conforme = obtenu == attendu
+        resultats.append(conforme)
+        print(f"  {'OK ' if conforme else 'NON'} {nom} -> {obtenu}")
+
+    # Le verdict global est une intersection-union.
+    global_ok = (
+        vd.verdict_global({"aces": {"verdict": vd.REUSSITE},
+                           "casp3": {"verdict": vd.REUSSITE}})["verdict"]
+        == vd.REUSSITE
+        and vd.verdict_global({"aces": {"verdict": vd.REUSSITE},
+                               "casp3": {"verdict": vd.ECHEC}})["verdict"]
+        == vd.ECHEC)
+    resultats.append(global_ok)
+    print(f"  {'OK ' if global_ok else 'NON'} verdict global : RÉUSSITE si et "
+          f"seulement si les deux cibles le sont")
+
+    # Le schéma de sortie : un champ absent, puis un null non motivé.
+    gel = _json.loads(
+        (RACINE / "protocoles" / "07_validation.gel.json").read_text(
+            encoding="utf-8"))
+    complet = {c: 0 for c in gel["sorties"]["champs"]}
+
+    resultats.append(attendre_succes(
+        "schéma complet accepté",
+        lambda: vd.valider_schema(dict(complet), gel)))
+
+    ampute = dict(complet)
+    ampute.pop("ecart_type_auc_reexecutions")
+    resultats.append(eprouver(
+        "champ obligatoire absent : refus sans rien écrire",
+        lambda: vd.valider_schema(ampute, gel), 5))
+
+    nul = dict(complet)
+    nul["ecart_type_auc_reexecutions"] = None
+    resultats.append(eprouver(
+        "champ nul NON motivé : refus (indistinguable d'un calcul non abouti)",
+        lambda: vd.valider_schema(nul, gel), 5))
+
+    motive = dict(nul)
+    motive["champs_nuls_motives"] = {
+        "ecart_type_auc_reexecutions":
+            "le diagnostic du §8 n'a pas été exécuté sur cette cible ; "
+            "dispositif déclaré au journal le 2026-10-05"}
+    resultats.append(attendre_succes(
+        "champ nul MOTIVÉ : accepté",
+        lambda: vd.valider_schema(motive, gel)))
+
+    court = dict(nul)
+    court["champs_nuls_motives"] = {"ecart_type_auc_reexecutions": "non mesuré"}
+    resultats.append(eprouver(
+        "motif trop court : refus (un motif de trois mots ne se conteste pas)",
+        lambda: vd.valider_schema(court, gel), 5))
+
+    return resultats
+
+
+def analyser() -> argparse.Namespace:
+    analyseur = argparse.ArgumentParser(
+        description="Met les contrôles bloquants en échec délibérément.")
+    analyseur.add_argument(
+        "--leger", action="store_true",
+        help="n'exécute que les épreuves à coût négligeable (§0, §10.6, §7) et "
+             "omet celles qui calculent (§6 : 2 × 4 000 réplicats bootstrap et "
+             "150 jackknifes naïfs ; §3 : RDKit sur 1 580 molécules). À "
+             "employer quand un amarrage occupe les cœurs : des épreuves qui "
+             "disputent le processeur à un calcul de production rallongent "
+             "celui-ci sans rien vérifier de plus.")
+    return analyseur.parse_args()
+
+
 def principal() -> int:
+    arguments = analyser()
     print("Épreuve des contrôles bloquants. Travaille sur des copies ; aucun "
           "fichier du dépôt n'est modifié.")
+    if arguments.leger:
+        print("Mode LÉGER : les épreuves du §6 et du §3 sont omises. Elles "
+              "restent dues, et un passage complet est nécessaire avant de "
+              "s'appuyer sur un résultat.")
     with tempfile.TemporaryDirectory(prefix="criblage-eprouve-") as temporaire:
         with Banc(Path(temporaire) / "protocoles") as banc:
             resultats = eprouver_le_paragraphe_0(banc)
-    resultats += eprouver_l_incertitude()
-    resultats += eprouver_les_metriques()
+    resultats += eprouver_la_discipline()
+    resultats += eprouver_le_verdict()
+    if not arguments.leger:
+        resultats += eprouver_l_incertitude()
+        resultats += eprouver_les_metriques()
 
     reussis = sum(resultats)
     print(f"\n{reussis}/{len(resultats)} contrôle(s) se sont comportés comme prévu")
@@ -393,6 +571,8 @@ def principal() -> int:
         return 1
     print("Tous les contrôles éprouvés se comportent comme prévu : les refus "
           "tombent avec le bon code, les concordances concordent.")
+    if arguments.leger:
+        print("RAPPEL : mode léger — le §6 et le §3 n'ont PAS été éprouvés.")
     return 0
 
 

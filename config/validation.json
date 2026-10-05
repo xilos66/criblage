@@ -1,0 +1,34 @@
+{
+  "_aide": "Configuration de l'etape 7 (validation). Les cibles, les references, la metrique primaire, les secondaires, les lignes de base, la regle de decision, la methode d'incertitude et les codes retour sont dans le GEL, non ici : ce fichier ne porte que ce que le gel ne fixe pas. Aucun parametre ne s'ajuste en ligne de commande.",
+  "schema": "criblage/validation/1",
+
+  "decisions_arretees": {
+    "_note": "Decisions prises avant ecriture du code et recopiees ici pour que le verdict les porte a chaque passage.",
+    "denominateur": "La PARENTE, identifiant DUD-E, etats agreges au max du score de classement. Decision du 2026-10-05 : effectifs_bruts se lit 'non dedupliques', non 'non agreges'. Les trois AUC (parente, etat, parente dedupliquee) sont calculees et rapportees ; seule la premiere decide.",
+    "population_des_lignes_de_base": "Identique a celle de la metrique primaire, echecs d'amarrage et echecs de conformere compris. Les omettre comparerait deux populations, et la population omise serait selectionnee par un echec anterieur.",
+    "proprietes_seules_est_apprise": "Oui, deliberement. Le critere d'admissibilite du rescoring ecarte toute fonction apprise ; il gouverne ce qui CLASSE et sera oppose a une reference physique, non ce qui DIAGNOSTIQUE un biais du jeu.",
+    "validation_croisee": "Predictions hors-pli regroupees, UNE seule AUC. Moyenner les AUC par pli donnerait une autre grandeur, non comparable a l'AUC du pipeline."
+  },
+
+  "parametres": {
+    "_portee": "Tous globaux, appliques aux trois cibles a l'identique. Aucun bloc par cible n'existe dans ce fichier, ce qui rend impossible plutot qu'interdit un reglage sur cible d'evaluation (§10.1).",
+
+    "fonction_de_classement": "vina",
+    "_fonction_de_classement": "Fonction dont le score_classement de l'etape 5 sert au classement du verdict. Valeurs admises : 'vina', 'vinardo', 'consensus_rangs', 'consensus_centres_reduits'. La valeur reste 'vina' tant que la regle declaree le 2026-10-04 n'a pas retenu l'etape 6 : le pipeline est fige au rescoring Vina seul si le gain appari ne depasse pas 0,002626 en borne basse. Modifier cette valeur change l'empreinte du groupe 'configurations' et declenche donc le controle du §10.6.",
+
+    "graine_bootstrap": 20261005,
+    "_graine_bootstrap": "Graine du bootstrap stratifie du §6. Figee et consignee en provenance. Distincte de la graine 20261004 du diagnostic du §8, pour qu'un journal d'execution ne puisse pas confondre les deux tirages.",
+
+    "validation_croisee": {
+      "n_plis": 5,
+      "graine": 20261006,
+      "_n_plis": "Cinq plis stratifies. Valeur usuelle, figee avant tout calcul. Le nombre de plis n'est PAS un parametre a regler au vu du resultat : un reglage de la ligne de base changerait la condition de lecture du §7.",
+      "_graine": "Distincte des autres graines du projet."
+    },
+
+    "biais": {
+      "seuil_grappe_tanimoto": 0.7,
+      "_seuil_grappe_tanimoto": "Valeur du gel (controles_biais.redondance_actifs). Recopiee ici pour que le verdict la porte ; le gel fait foi en cas d'ecart."
+    }
+  }
+}
