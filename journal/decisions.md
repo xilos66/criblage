@@ -3195,3 +3195,202 @@ l'opération : la clause `ordre_impose` est satisfaite, et les deux points porte
 - `scripts/08_valider_externe.py` n'est toujours pas créé.
 
 Document, gel et `.sha256` sont mis à jour **dans un seul commit**, selon la règle du §0.
+
+---
+
+## 2026-11-29 — Protocole 08 en 0.4.0 : les cinq points levés, cinq témoins triviaux, et R1 déclaré sous-puissant
+
+Gel 08 de **0.3.0 à 0.4.0**. Les points **3, 4 et 5** sont levés, un **point 6** est ajouté et
+levé, et `en_attente` est désormais **vide**. Le statut reste **`redaction`** : le passage à
+`gele` est une décision distincte, non prise ici. **Aucune AUC n'a été calculée.**
+
+Même règle de sourçage qu'en 0.3.0 : tout effectif et tout nom de colonne renvoie à une section
+de `journal/inventaire_adaptyv_egfr.md`. Rien n'a été redérivé des données.
+
+### Ajout capital — cinq lignes de base triviales
+
+La limite 2 de la version 0.3.0 disait que *rien, dans ce protocole, ne distingue une
+performance d'un tri trivial sur une propriété grossière de la séquence*. **Elle cesse d'être
+une limite.**
+
+Cinq témoins, tous `obligatoire: true`, calculés depuis la colonne `sequence` (complète aux
+deux tours, inv. §1.1 et §1.4), **bibliothèque standard seule, aucune installation** :
+`longueur_sequence`, `fraction_hydrophobe` (AVILMFWY), `fraction_chargee` (DEKR),
+`charge_nette_ph7` ((K+R)−(D+E), comptage entier), `fraction_aromatique` (FWY). Chacun reçoit
+AUC, intervalle et métriques secondaires au même titre qu'une colonne évaluée, mais **aucun ne
+reçoit de verdict** : ce sont des témoins à dépasser, pas des hypothèses à tester.
+
+**Motif, et il vient de l'étape 7.** Sur `esr1`, les deux lignes de base triviales ont battu le
+pipeline d'environ 0,095 d'AUC, et le verdict a dû écrire qu'une réussite ne pouvait pas être
+attribuée à l'amarrage (`REPRISE.md` §9 ter). Un protocole qui ne compare qu'au hasard **ne
+peut pas faire ce constat** : comparer au seul hasard aurait rendu cet exercice incapable de
+reproduire le résultat le plus instructif de l'étape 7.
+
+**Règle de lecture, descriptive et figée maintenant.** Une colonne *in silico* dont l'AUC ne
+dépasse pas la meilleure des cinq ne démontre **aucun apport sur sa propre information**. Elle
+ne modifie pas la règle de décision : une colonne peut être à la fois SEPARATION_ETABLIE et
+sans apport démontré, et le verdict porte les deux mentions.
+
+**Deux choix de méthode que je dois nommer.** D'abord, la statistique de comparaison est
+`max(AUC, 1 − AUC)`, **sans orientation**. Les cinq témoins déclarent une direction nominale
+mais portent tous `direction_non_predite: true` : aucune direction ne se défend *a priori*, et
+en inventer une serait fabriquer une hypothèse biophysique pour les besoins du rapport. La
+question posée à un témoin n'est pas « prédit-il la liaison ? » mais « l'information est-elle
+déjà dans cette propriété grossière ? », et un confondant qui classe à l'envers est autant un
+confondant. C'est **une règle différente** de celle du §8.2, et la différence est déclarée.
+Son **biais est déclaré aussi** : prendre le maximum sur deux orientations est une sélection,
+donc un témoin sans information lira au-dessus de 0,5 — vers 0,58 sur R1. Le biais est borné et
+va dans le sens qui rend la comparaison **plus dure à passer** pour le pipeline ; c'est le sens
+dans lequel on accepte de se tromper. En contrepartie, un témoin ne peut jamais être présenté
+comme établissant une séparation. Ensuite, la comparaison **n'est pas appariée et n'a pas
+d'intervalle**, alors que l'étape 7 enseigne que la comparaison pertinente est appariée. C'est
+assumé : la règle est descriptive, et lui adosser un test créerait une seconde règle de
+décision que le protocole s'interdit. L'absence est déclarée plutôt que comblée.
+
+### Point 3 — deux listes de colonnes, arrêtées et jamais allongées
+
+**R1 : 14 colonnes.** `pae_interaction`, `plddt`, et 12 colonnes HADDOCK 3 — les variantes
+`_best` et `_mean` des six familles `bsa`, `desolv`, `elec`, `vdw`, `total`,
+`composite_score`.
+
+**R2 : 47 colonnes.** 4 AlphaFold2/ESM (`pae_interaction`, `plddt`, `iptm`, `esm_pll`), 14
+colonnes DE-STRESS dans `binder_only`, 15 dans `with_egfr`, 14 colonnes Foldseek.
+
+**`pae_interaction` compte pour DEUX colonnes**, `@R1` et `@R2`, et **il n'est déclaré aucun
+socle commun**. Motif inscrit : l'inventaire établit que ce n'est pas la même grandeur — 2
+modèles, 5 recyclages, sans gabarits en R1 contre 5 modèles, 3 recyclages, 3 graines, avec
+gabarits en R2 (inv. §5). Même nom, même programme, paramètres différents : comparer les deux
+AUC serait comparer deux homonymes. Idem pour `plddt` et `similarity_check`.
+
+**Chaque colonne déclare SA population réelle**, par colonne et jamais globalement. DE-STRESS
+manque 2 designs de R2, Foldseek en manque 9, et **la perte n'est pas symétrique** : 3,6 % des
+positifs contre 2,2 % des négatifs (inv. §7). Rapporter une couverture globale masquerait
+l'asymétrie — c'est la troisième forme du compteur fautif du §12 de `REPRISE.md`. Les témoins
+`Cetuximab_scFv` et `Human_EGF`, tous deux positifs et dépourvus de métrique *in silico*, sont
+automatiquement hors de toute population réelle : la classe positive de R2 compte **53** designs
+évalués, non 55, et le verdict l'écrit.
+
+**Exclusions déclarées, et toutes motivées** : les `*_std` HADDOCK (dispersions), les
+`*_min`/`*_max` (extrêmes de l'agrégat, sans information au-delà de `_best` et `_mean`), les 19
+sous-termes `rosetta_*` (composantes de la somme déjà évaluée — les garder aurait ajouté 38
+colonnes), les colonnes constantes à 0, les `lddtfull_*` (listes, non scalaires), les
+coordonnées d'alignement, et `evalue_swissprot`/`evalue_pdb` — dont l'inventaire relève que
+l'étendue ne contient aucune valeur petite, incompatible avec une E-value : **écartée plutôt
+que devinée**.
+
+Deux exclusions méritent leur motif en propre. `similarity_check` est écartée aux deux tours et
+rapportée en **covariable descriptive** : aucune direction ne se défend, et son absence est une
+information (« aucun appariement trouvé ») et non une donnée manquante, de sorte que sa
+population n'est pas comparable. Et les 21 `composition_*`, 8 `ss_prop_*`, plus `mass`,
+`num_residues`, `charge` et `isoelectric_point` sont écartées **des colonnes du pipeline** :
+ce sont exactement des propriétés grossières de la séquence, c'est-à-dire le rôle que tiennent
+désormais les témoins triviaux. Les ranger du côté du pipeline aurait fait passer un confondant
+pour un résultat.
+
+**Multiplicité : l'espérance de franchissements fortuits est inscrite.** Le gel refuse toute
+correction, et le motif reste cohérent. Mais l'absence de correction ne dispense pas de dire
+combien de franchissements le hasard produit : **0,70 en R1 et 2,35 en R2** sous l'hypothèse
+nulle, inscrits avant tout calcul. Sans ce chiffre, deux ou trois colonnes franchissant en R2
+se liraient comme un résultat alors que c'est l'espérance. Le chiffre ne devient pas un seuil.
+
+### Point 4 — clos, et quantifié plutôt que déclaré
+
+Aucun dépôt ne contient de matrice design × design, et les quatre métriques chimiques restent
+retirées. L'analogue envisagé **n'est donc pas construit** ; le point est clos par une mesure de
+substitution, descriptive et obligatoire : **similarité de Jaccard sur les ensembles de
+3-mers**, sans alignement et sans dépendance, **seuil figé à 0,50**.
+
+Motif du seuil : 8 000 trimères possibles contre une centaine portés par une séquence de 100
+résidus, donc un recouvrement attendu faible entre séquences non apparentées ; 0,50 désigne des
+variantes à quelques positions près. Le verdict rapporte, par tour, le nombre de designs ayant
+au moins un voisin au seuil, en valeur, en proportion et par classe — **et, indépendamment de
+tout seuil, les quantiles de la similarité maximale au plus proche voisin**, pour que le seuil
+unique ne soit pas le seul résultat et que, s'il était mal placé, les quantiles le montrent sans
+qu'il faille le déplacer.
+
+**Ce qu'elle est** : un indicateur de proximité de composition locale, non une identité
+d'alignement — tolérante aux indels, aveugle à l'ordre. **Ce qu'elle chiffre** : l'optimisme de
+l'IC, le bootstrap rééchantillonnant des designs quasi identiques comme s'ils étaient
+indépendants. **Aucune pondération de l'AUC n'en découle** : corriger exigerait de fixer un
+regroupement dont le seuil changerait le chiffre rapporté, soit exactement ce que le point 4
+interdisait. La redondance passe de « non mesurée » à « mesurée et non corrigée ».
+
+### Point 6 ajouté — puissance, avant tout calcul
+
+Le calcul **ne touche aucune colonne** : il ne dépend que des effectifs par classe. Méthode
+déclarée : résolution de `A − 1,645·SE(A) = 0,5` avec l'erreur type de Hanley et McNeil, même
+niveau et même unilatéralité que le bloc d'incertitude hérité, qui reste seul à produire les
+bornes du verdict.
+
+| tour | lecture | n₊ | n₋ | AUC min. détectable |
+|---|---|---|---|---|
+| R1 | règle principale | 8 | 119 | **0,6769** |
+| R1 | sensibilité `kd` strict | 5 | 122 | 0,7172 |
+| R1 | sensibilité majorité cas b | 8 | 139 | 0,6764 |
+| R1 | les deux sensibilités | 5 | 142 | 0,7168 |
+| R2 | règle principale | 55 | 325 | **0,5707** |
+| R2 | sensibilité `kd` strict | 46 | 334 | 0,5765 |
+
+**Limite de la méthode, déclarée** : l'approximation est asymptotique et, à 8 ou 5 positifs,
+peu fiable ; la borne bootstrap sera probablement **plus basse**. Le sens de l'écart est donc
+connu — le seuil de R1 est plutôt optimiste, et la sous-puissance réelle est au moins celle
+annoncée.
+
+**R1 est déclaré SOUS-PUISSANT**, rapporté pour complétude, et son NON_ETABLIE se lit comme un
+manque d'effectif tant que l'AUC observée reste sous le seuil. Une colonne à 0,65 sur R1 — un
+classeur honorable — ressortira NON_ETABLIE sans que ce résultat porte aucune information.
+**R2 porte l'exercice**, et le gel l'écrit avant de voir le moindre chiffre, pour que ce ne soit
+pas un choix fait après coup en faveur du tour le plus favorable. R1 n'est pas écarté pour
+autant : la largeur de son IC est le résultat.
+
+**Un couple d'effectifs demandé n'existait pas.** La consigne demandait « R1 8/119 et 5/139 ».
+Le couple 5/139 ne correspond à **aucune lecture déclarée** : 5 positifs va avec 122 négatifs
+(sensibilité `kd` seule, les 2 censurés et le design à 2,29e-5 passant en négatif), et 139
+négatifs va avec 8 positifs (sensibilité de majorité). Les quatre lectures de R1 sont donc
+calculées séparément, et la combinaison des deux sensibilités — **5/142** — est inscrite à la
+place du couple demandé. La note est portée au gel.
+
+### Point 5 — manifeste écrit
+
+`data/reference/adaptyv_egfr/MANIFESTE.json` est **écrit**. Quatorze champs arrêtés, portant les
+deux URL et les deux commits épinglés, le caractère superficiel des clones, le régime
+ODbL/Apache 2 avec l'obligation de mention de provenance, les empreintes SHA-256 des quatorze
+fichiers inventoriés, la définition du liant, les effectifs par tour et par classe **sous chaque
+lecture**, les exclusions **par cas a et cas b séparément**, et la source des deux repères
+historiques.
+
+**Il ne contient aucun résultat** : ni AUC, ni intervalle, ni verdict. Un manifeste qui porterait
+un résultat cesserait d'être une description de la source.
+
+**Deux réserves y sont inscrites plutôt que tues.** Les deux taux de touche **ne figurent dans
+aucun fichier acquis** : ils viennent de la communication des organisateurs, non du jeu
+distribué — ce qui est précisément pourquoi ils restent `repere_historique`. Et le manifeste est
+le **seul** fichier que le projet écrit sous `data/reference/adaptyv_egfr/` ; les deux clones
+sont restés intacts sur leurs commits épinglés, vérifié après écriture.
+
+### Limites renumérotées et tenues à jour
+
+La liste du §10 passe à **dix limites numérotées sans doublon ni saut**. Deux anciennes limites
+sont devenues des mesures et figurent sous leur forme nouvelle plutôt que supprimées : le
+contrôle de trivialité existe mais reste faible (descriptif, non apparié, statistique biaisée
+vers le haut), et la redondance est mesurée mais non corrigée. **La limite la plus sérieuse
+n'est plus l'absence de contrôle de trivialité : c'est la sous-puissance de R1**, et elle est
+désormais chiffrée.
+
+### Vérifications rendues
+
+- `gel07[bloc] == gel08[bloc]` **vrai pour les trois blocs importés**, par comparaison simple.
+- Empreinte du gel 07 épinglée : inchangée à
+  `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2`, et égale à l'empreinte
+  réelle du fichier.
+- Empreinte du gel 08 inscrite à l'en-tête du `.md` égale à l'empreinte réelle :
+  `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f`.
+- `sha256sum -c protocoles/08_validation_externe.sha256` passe ; versions concordantes à 0.4.0.
+- `git diff` **vide** sur `protocoles/07_validation.md`, `protocoles/07_validation.gel.json`,
+  `protocoles/07_validation.sha256` et `src/criblage/`.
+- Les deux clones `r1` et `r2` sont intacts sur leurs commits épinglés, arbre de travail propre.
+- Liste des limites du §10 : **numérotée 1 à 10, sans doublon ni saut**, vérifié par script.
+- `en_attente` est **vide** ; `points_leves` porte **six** points, tous `post_hoc: false`.
+- `statut = "redaction"`. `scripts/08_valider_externe.py` n'est toujours pas créé.
+
+Document, gel, `.sha256`, manifeste et journal sont mis à jour **dans un seul commit**.

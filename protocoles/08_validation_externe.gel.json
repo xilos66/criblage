@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "statut": "redaction",
   "date_redaction": "2026-11-29",
   "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
@@ -75,9 +75,71 @@
       "id": "hasard",
       "description": "AUC = 0.5 analytique",
       "obligatoire": true,
-      "motif": "Seule reference de decision du present protocole. En l'absence de reference externe opposable, la question se reduit a : la metrique classe-t-elle mieux qu'un tirage ? C'est une barre basse, et le protocole l'ecrit : la franchir n'etablit qu'une separation non nulle, pas une utilite pratique."
+      "nature": "reference_de_decision",
+      "motif": "Seule reference de DECISION du present protocole. En l'absence de reference externe opposable, la question se reduit a : la metrique classe-t-elle mieux qu'un tirage ? C'est une barre basse, et le protocole l'ecrit : la franchir n'etablit qu'une separation non nulle, pas une utilite pratique."
+    },
+    {
+      "id": "longueur_sequence",
+      "description": "Nombre de residus de la sequence d'acides amines",
+      "obligatoire": true,
+      "nature": "ligne_de_base_triviale",
+      "formule": "len(sequence)",
+      "direction_nominale": "plus_grand_est_mieux",
+      "direction_non_predite": true
+    },
+    {
+      "id": "fraction_hydrophobe",
+      "description": "Proportion de residus hydrophobes, alphabet AVILMFWY",
+      "obligatoire": true,
+      "nature": "ligne_de_base_triviale",
+      "formule": "nombre de residus dans l'ensemble {A,V,I,L,M,F,W,Y} divise par la longueur",
+      "direction_nominale": "plus_grand_est_mieux",
+      "direction_non_predite": true
+    },
+    {
+      "id": "fraction_chargee",
+      "description": "Proportion de residus charges, alphabet DEKR",
+      "obligatoire": true,
+      "nature": "ligne_de_base_triviale",
+      "formule": "nombre de residus dans l'ensemble {D,E,K,R} divise par la longueur",
+      "direction_nominale": "plus_grand_est_mieux",
+      "direction_non_predite": true
+    },
+    {
+      "id": "charge_nette_ph7",
+      "description": "Charge nette approchee a pH 7, comptage entier",
+      "obligatoire": true,
+      "nature": "ligne_de_base_triviale",
+      "formule": "(nombre de K + nombre de R) - (nombre de D + nombre de E)",
+      "direction_nominale": "plus_grand_est_mieux",
+      "direction_non_predite": true,
+      "note": "Approximation par comptage entier, sans histidine et sans correction de pKa. C'est voulu : une ligne de base triviale doit etre triviale, et raffiner son calcul la rapprocherait d'un modele."
+    },
+    {
+      "id": "fraction_aromatique",
+      "description": "Proportion de residus aromatiques, alphabet FWY",
+      "obligatoire": true,
+      "nature": "ligne_de_base_triviale",
+      "formule": "nombre de residus dans l'ensemble {F,W,Y} divise par la longueur",
+      "direction_nominale": "plus_grand_est_mieux",
+      "direction_non_predite": true
     }
   ],
+  "lignes_base_triviales": {
+    "ajoutees_en_version": "0.4.0",
+    "date": "2026-11-29",
+    "obligatoires": true,
+    "source_de_calcul": "La colonne 'sequence' de r1/results/result_summary.csv et de r2/results/result_summary.csv, complete aux deux tours : 202 et 402 sequences, zero manquant (inventaire sections 1.1 et 1.4). La cle d'identite reste 'sha256_sequence_aa_majuscules'.",
+    "dependances": "Bibliotheque standard uniquement. Aucune installation. Les cinq lignes se calculent par comptage de caracteres sur une chaine en majuscules ; aucune ne requiert d'alignement, de structure, ni de modele appris.",
+    "motif": "La version 0.3.0 declarait en limite 2 que rien, dans ce protocole, ne distinguait une performance d'un tri trivial sur une propriete grossiere de la sequence. Cette limite cesse d'etre une limite et devient une mesure. Le motif est tire de l'etape 7 : sur 'esr1', les deux lignes de base triviales — similarite 2D et proprietes seules — ont BATTU le pipeline d'environ 0,095 d'AUC, et le verdict a du ecrire qu'une reussite eventuelle ne pouvait pas etre attribuee a l'amarrage (REPRISE.md section 9 ter). Un protocole qui ne compare ses colonnes qu'au hasard ne peut pas faire ce constat, et comparer au seul hasard aurait donc rendu l'exercice incapable de reproduire le resultat le plus instructif de l'etape 7.",
+    "traitement": "Chacune des cinq lignes est traitee exactement comme une colonne evaluee : elle recoit une AUC, un intervalle de confiance par la methode du bloc 'incertitude', et ses metriques secondaires, et elle figure au verdict au meme titre. Elles ne recoivent PAS de verdict SEPARATION_ETABLIE ou NON_ETABLIE : ce ne sont pas des hypotheses a tester mais des temoins a depasser.",
+    "statistique_de_comparaison": "max(AUC, 1 - AUC)",
+    "motif_statistique_sans_orientation": "Les cinq lignes declarent une 'direction_nominale', mais toutes portent 'direction_non_predite: true' : aucune direction ne se defend a priori, et pretendre le contraire serait inventer une hypothese biophysique pour les besoins du rapport. La comparaison porte donc sur la statistique SANS ORIENTATION max(AUC, 1 - AUC), et le motif est que la question posee a une ligne de base n'est pas 'predit-elle la liaison ?' mais 'l'information est-elle deja dans cette propriete grossiere ?'. Un confondant qui classe parfaitement a l'envers est exactement autant un confondant. C'est une regle DIFFERENTE de celle du bloc 'sens_des_scores', qui s'applique aux colonnes evaluees et exige une direction declaree avant tout calcul ; la difference est declaree ici et non implicite.",
+    "biais_de_la_statistique_sans_orientation": "Prendre le maximum sur deux orientations de la meme statistique calculee sur les memes donnees est une SELECTION. Sous l'hypothese nulle, une ligne de base sans aucune information lira donc au-dessus de 0,5, et d'autant plus que l'effectif est faible : sur R1, ou l'ecart type d'une AUC vaut environ 0,106 aux effectifs de la regle principale (voir 'puissance'), une ligne de base purement bruitee lira en moyenne autour de 0,58. Ce biais est declare, il est borne, et il va dans le sens qui rend la comparaison PLUS difficile a passer pour les colonnes in silico : c'est le sens dans lequel on accepte de se tromper, puisque le risque dont on se garde est de crediter le pipeline. En contrepartie, une ligne de base triviale ne peut JAMAIS etre presentee comme 'etablissant une separation' : sa valeur n'est pas un verdict, et le gel le lui interdit.",
+    "regle_de_lecture": "Une colonne in silico dont l'AUC ne depasse pas la meilleure des cinq lignes de base triviales du meme tour est rapportee au verdict comme NE DEMONTRANT AUCUN APPORT SUR SA PROPRE INFORMATION : ce qu'elle classe, une propriete grossiere de la sequence le classe aussi bien.",
+    "nature_de_la_regle_de_lecture": "DESCRIPTIVE. Elle ne modifie pas la regle de decision du bloc 'regle_decision', qui reste la seule : borne inferieure de l'IC 95 % superieure a 0,5. Une colonne peut donc etre a la fois SEPARATION_ETABLIE et sans apport demontre, et le verdict porte les deux mentions cote a cote sans que l'une annule l'autre. Elle est figee a la version 0.4.0, AVANT tout calcul, et n'est pas une regle ajoutee apres avoir vu un chiffre.",
+    "comparaison_non_appariee_declaree": "La comparaison entre une colonne et une ligne de base porte sur deux AUC calculees sur les MEMES designs. Le gel 07 enseigne que la comparaison pertinente est alors appariee (REPRISE.md section 9). Le present gel n'impose PAS de test apparie sur cet ecart, et le motif est que la regle de lecture est descriptive et ne decide de rien : lui adosser un test reviendrait a creer une seconde regle de decision que le protocole s'interdit. L'ecart est rapporte en valeur, sans intervalle, et cette absence est declaree plutot que comblee par un test dont le resultat serait lu comme un verdict."
+  },
   "lignes_base_de_07_non_transposables": {
     "non_transposees": [
       "vina_brut",
@@ -143,6 +205,335 @@
       "obligation": "Le design en desaccord est NOMME au verdict, avec son kd, son drapeau et sa classe sous chacune des deux lectures. Il n'est jamais arbitre en silence."
     },
     "doublons_liants_non_liants": "Le traitement reste celui du bloc 'traitement' : erreur fatale. Il porte sur une meme SEQUENCE declaree dans les deux classes, et ne se confond pas avec les replicats discordants d'un meme design, traites en 'statut_liaison_non_etabli'."
+  },
+  "colonnes_evaluees": {
+    "point_en_attente_leve": 3,
+    "date_levee": "2026-11-29",
+    "version_de_levee": "0.4.0",
+    "source": "journal/inventaire_adaptyv_egfr.md, section 5 pour les noms, les producteurs et les directions ; section 2 pour les populations reelles ; sections 1.7 a 1.9 pour les colonnes constantes et non scalaires.",
+    "listes_arretees": "DEUX listes, une par tour, arretees a la version 0.4.0 et JAMAIS allongees ensuite. Aucun nom n'est invente : chacun est repris tel qu'il apparait dans les fichiers.",
+    "pas_de_socle_commun": {
+      "regle": "Il n'est declare AUCUN socle commun aux deux tours, et aucune colonne n'est evaluee comme etant 'la meme' d'un tour a l'autre.",
+      "cas_de_pae_interaction": "'pae_interaction' porte le meme nom dans les deux tours et est traitee comme DEUX COLONNES DISTINCTES, 'pae_interaction@R1' et 'pae_interaction@R2'. Motif : l'inventaire etablit que ce n'est pas la meme grandeur. Elle est produite par ColabFold dans les deux cas, mais avec 2 modeles, 5 recyclages, sans gabarits et sans initial guess en R1, contre 5 modeles, 3 recyclages, 3 graines, AVEC gabarits et sans initial guess en R2 (inventaire section 5). Le nom est identique, le programme est le meme, les parametres diffferent : comparer les deux AUC entre tours serait comparer deux colonnes homonymes. Le meme raisonnement vaut pour 'plddt' et pour 'similarity_check', dont les bases de donnees interrogees differrent egalement.",
+      "consequence": "Aucun verdict ne porte sur 'une colonne, les deux tours reunis'. La separation des tours du bloc 'tours' s'en trouve renforcee, et non seulement conservee."
+    },
+    "population_reelle_par_colonne": {
+      "regle": "Chaque colonne declare SA population reelle, qui n'est pas toujours la population d'evaluation du tour. La population reelle est l'intersection de la population d'evaluation et des designs pour lesquels la colonne est renseignee. Elle est rapportee au verdict PAR COLONNE, jamais globalement, et les effectifs par classe le sont avec elle.",
+      "motif": "Les couvertures ne sont ni completes ni symetriques entre classes. L'inventaire etablit que DE-STRESS manque 2 designs sur 402 en R2 et Foldseek en manque 9, et que la perte n'est pas symetrique : Foldseek couvre 53 des 55 positifs et 318 des 325 negatifs, soit 3,6 % des positifs perdus contre 2,2 % des negatifs (inventaire section 7). Rapporter une couverture globale masquerait cette asymetrie, et c'est exactement la troisieme forme du compteur fautif du paragraphe 12 de REPRISE.md : compter la bonne chose sur la mauvaise population.",
+      "designs_manquants_nommes": "Les 2 designs absents de DE-STRESS sont les deux temoins 'Cetuximab_scFv' et 'Human_EGF', tous deux de classe positive. Les 9 absents de Foldseek sont ces deux temoins plus 7 designs de classe negative, tous nommes a l'inventaire section 2. Le verdict les nomme.",
+      "temoins": "Les temoins 'Cetuximab_scFv' (R1 et R2) et 'Human_EGF' (R2) sont des controles hors competition, de classe positive, et depourvus de toute metrique in silico (inventaire sections 1.1, 1.4 et 7). Ils sont donc automatiquement hors de la population reelle de toute colonne in silico, sans qu'aucune regle d'exclusion ne soit necessaire. Le verdict l'ecrit plutot que de laisser croire que la classe positive de R2 compte 55 designs evalues quand elle en compte 53."
+    },
+    "liste_r1": {
+      "population_evaluation_du_tour": "127 designs sous la regle principale (8 positifs, 119 negatifs) ; voir 'puissance' pour les autres lectures.",
+      "colonnes": [
+        {
+          "nom": "pae_interaction",
+          "identifiant_au_verdict": "pae_interaction@R1",
+          "fichier": "r1/results/result_summary.csv",
+          "producteur": "ColabFold / AlphaFold2, 2 modeles, 5 recyclages, sans gabarits, sans initial guess ; PAE moyennee sur les paires de residus cible-binder selon dl_binder_design",
+          "direction": "plus_petit_est_mieux",
+          "motif_direction": "erreur predite d'alignement : un minimum est recherche",
+          "couverture_dans_le_tour": "201 designs sur 202 ; l'unique absence est le temoin Cetuximab_scFv, de classe positive"
+        },
+        {
+          "nom": "plddt",
+          "identifiant_au_verdict": "plddt@R1",
+          "fichier": "r1/results/result_summary.csv",
+          "producteur": "AlphaFold2, moyenne sur les residus de la chaine binder seule",
+          "direction": "plus_grand_est_mieux",
+          "motif_direction": "score de confiance : un maximum est recherche",
+          "couverture_dans_le_tour": "201 designs sur 202 ; meme unique absence"
+        },
+        {
+          "nom": "bsa_best",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx, feuille Experiments",
+          "producteur": "HADDOCK 3, sur complexes candidat-EGFR predits par ColabFold 1.5.5-cuda12.2.2 ; structure representative choisie sur la plus basse energie de van der Waals du meilleur agregat",
+          "direction": "plus_grand_est_mieux",
+          "motif_direction": "surface enfouie : plus elle est grande, plus l'interface est etendue"
+        },
+        {
+          "nom": "bsa_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_grand_est_mieux"
+        },
+        {
+          "nom": "desolv_best",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3",
+          "direction": "plus_petit_est_mieux",
+          "motif_direction": "terme energetique : un minimum est recherche"
+        },
+        {
+          "nom": "desolv_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "elec_best",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "elec_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "vdw_best",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "vdw_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "total_best",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "total_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "composite_score_best",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3",
+          "direction": "plus_petit_est_mieux"
+        },
+        {
+          "nom": "composite_score_mean",
+          "fichier": "idem",
+          "producteur": "HADDOCK 3, agregat",
+          "direction": "plus_petit_est_mieux"
+        }
+      ],
+      "nombre_de_colonnes": 14,
+      "couverture_haddock": "204 lignes renseignees sur 212, dont 12 references hors competition ecartees : la colonne porte donc au plus 192 designs, et 8 candidats n'ont produit aucune sortie dans ce flux, nommes a l'inventaire section 1.10. Les 2 designs de R1 absents de la feuille Candidates sont 'Cetuximab_scFv' et un design 'deepsatlow' (inventaire section 2).",
+      "exclusions_declarees": {
+        "variantes_std": "Les 7 colonnes '*_std' sont des dispersions intra-agregat, non des scores de design : elles ne classent rien et ne recoivent aucune direction.",
+        "variantes_min_max": "Les 14 colonnes '*_min' et '*_max' sont les extremes de l'agregat. Leur direction depend du sens de la famille et elles n'ajoutent rien a '_best', qui est deja la structure representative, ni a '_mean', qui est deja l'agregat. Elles sont ecartees pour ne pas gonfler le nombre de colonnes jugees sans apporter d'information independante — voir 'multiplicite_declaree'.",
+        "similarity_check": "ECARTEE des colonnes evaluees, et le motif est double. D'abord aucune direction ne se defend a priori : c'est une mesure de proximite a des sequences connues, utilisee par la competition comme regle d'eligibilite et non comme predicteur de liaison, et le bloc 'sens_des_scores' exige une direction declaree avant tout calcul. Ensuite son absence n'est pas une donnee manquante mais une information — le README dit qu'une valeur nulle signifie qu'aucun appariement n'a ete trouve dans aucune base (inventaire section 6) — de sorte que sa population reelle n'est pas comparable a celle des autres colonnes. Elle est rapportee au verdict comme COVARIABLE DESCRIPTIVE, sans AUC et sans verdict.",
+        "references_haddock": "Les 12 anticorps cliniques de type 'reference' de la feuille Experiments n'ont aucune mesure experimentale dans ce jeu et n'apparaissent pas dans result_summary (inventaire section 2). Ils sont hors de toute population d'evaluation."
+      }
+    },
+    "liste_r2": {
+      "population_evaluation_du_tour": "380 designs sous la regle principale (55 positifs, 325 negatifs) ; voir 'puissance' pour l'autre lecture.",
+      "colonnes_alphafold_et_esm": [
+        {
+          "nom": "pae_interaction",
+          "identifiant_au_verdict": "pae_interaction@R2",
+          "fichier": "r2/results/result_summary.csv",
+          "producteur": "ColabFold / AlphaFold2, 5 modeles, 3 recyclages, 3 graines, avec gabarits, sans initial guess",
+          "direction": "plus_petit_est_mieux",
+          "couverture_dans_le_tour": "400 designs sur 402 ; les 2 absences sont les temoins, de classe positive"
+        },
+        {
+          "nom": "plddt",
+          "identifiant_au_verdict": "plddt@R2",
+          "fichier": "r2/results/result_summary.csv",
+          "producteur": "AlphaFold2, moyenne sur la chaine binder",
+          "direction": "plus_grand_est_mieux",
+          "couverture_dans_le_tour": "400 sur 402, memes 2 absences"
+        },
+        {
+          "nom": "iptm",
+          "fichier": "r2/results/result_summary.csv",
+          "producteur": "AlphaFold2, predit directement par le modele",
+          "direction": "plus_grand_est_mieux",
+          "couverture_dans_le_tour": "400 sur 402, memes 2 absences ; seulement 78 valeurs distinctes sur 400, donc des ex aequo nombreux que le rang moyen traite"
+        },
+        {
+          "nom": "esm_pll",
+          "fichier": "r2/results/result_summary.csv",
+          "producteur": "ESM2 esm2_t33_650M_UR50D, pseudo-log-vraisemblance, NON normalisee par la longueur",
+          "direction": "plus_grand_est_mieux",
+          "motif_direction": "vraisemblance : moins negatif est mieux",
+          "couverture_dans_le_tour": "400 sur 402, memes 2 absences",
+          "reserve_declaree": "Non normalisee, elle est mecaniquement liee a la longueur de la sequence. C'est precisement le confondant que la ligne de base 'longueur_sequence' mesure, et la regle de lecture des lignes de base triviales s'y appliquera avec une portee particuliere. La reserve est inscrite AVANT tout calcul."
+        }
+      ],
+      "colonnes_destress": [
+        "packing_density",
+        "aggrescan3d_avg_value",
+        "aggrescan3d_min_value",
+        "aggrescan3d_max_value",
+        "hydrophobic_fitness_per_aa",
+        "budeff_total_per_aa",
+        "budeff_steric_per_aa",
+        "budeff_desolvation_per_aa",
+        "budeff_charge_per_aa",
+        "evoef2_total_per_aa",
+        "evoef2_ref_total_per_aa",
+        "evoef2_intraR_total_per_aa",
+        "evoef2_interS_total_per_aa",
+        "evoef2_interD_total_per_aa",
+        "rosetta_total_per_aa"
+      ],
+      "destress_fichiers": "Les 15 colonnes ci-dessus sont evaluees DANS LES DEUX FICHIERS DE-STRESS, qui portent les memes 70 noms dans le meme ordre : 'destress_binder_only.csv' et 'destress_binder_with_egfr.csv'. Elles sont identifiees au verdict par leur fichier, par exemple 'packing_density@binder_only' et 'packing_density@with_egfr'. Les grandeurs ne sont PAS comparables terme a terme entre les deux fichiers : num_residues va de 13 a 250 dans l'un et de 634 a 871 dans l'autre, le complexe incluant EGFR (inventaire sections 1.7 et 1.8).",
+      "destress_exception": "'evoef2_interD_total_per_aa' est CONSTANTE a 0 dans 'destress_binder_only.csv' et n'y est donc pas evaluee : une colonne constante ne classe rien. Elle est evaluee dans 'destress_binder_with_egfr.csv', ou elle varie de -0,1615 a 3,537, le terme inter-chaines n'ayant de contenu qu'en presence du partenaire (inventaire sections 1.7 et 1.8). Soit 14 colonnes pour binder_only et 15 pour with_egfr.",
+      "destress_producteur": "DE-STRESS, Wells Wood Research Group, sur les structures AlphaFold2 des 400 designs selectionnes",
+      "destress_directions": {
+        "packing_density": "plus_grand_est_mieux",
+        "aggrescan3d_avg_value": "plus_petit_est_mieux",
+        "aggrescan3d_min_value": "plus_petit_est_mieux",
+        "aggrescan3d_max_value": "plus_petit_est_mieux",
+        "hydrophobic_fitness_per_aa": "plus_petit_est_mieux",
+        "budeff_total_per_aa": "plus_petit_est_mieux",
+        "budeff_steric_per_aa": "plus_petit_est_mieux",
+        "budeff_desolvation_per_aa": "plus_petit_est_mieux",
+        "budeff_charge_per_aa": "plus_petit_est_mieux",
+        "evoef2_total_per_aa": "plus_petit_est_mieux",
+        "evoef2_ref_total_per_aa": "plus_petit_est_mieux",
+        "evoef2_intraR_total_per_aa": "plus_petit_est_mieux",
+        "evoef2_interS_total_per_aa": "plus_petit_est_mieux",
+        "evoef2_interD_total_per_aa": "plus_petit_est_mieux",
+        "rosetta_total_per_aa": "plus_petit_est_mieux",
+        "motif": "Les termes 'aggrescan3d' mesurent une propension a l'agregation, les familles 'budeff', 'evoef2' et 'rosetta' sont des energies : un minimum est recherche dans tous les cas. 'packing_density' mesure une compacite geometrique : un maximum. 'hydrophobic_fitness' est une penalite d'inadequation hydrophobe dans la convention DE-STRESS, donc un minimum."
+      },
+      "destress_couverture": "400 designs sur 402 ; les 2 absences sont les temoins 'Cetuximab_scFv' et 'Human_EGF', tous deux de classe positive (inventaire section 2). La population reelle de chaque colonne DE-STRESS compte donc 53 positifs et 325 negatifs sous la regle principale. Une ligne supplementaire manque sur 'aggrescan3d_*', 'evoef2_total_per_aa' et les colonnes 'rosetta_*' du seul fichier binder_only : la population de ces colonnes y compte un design de moins, et le verdict le porte.",
+      "destress_jointure": "Les identifiants de 'destress_binder_with_egfr.csv' s'apparient directement aux 400 noms de result_summary. Ceux de 'destress_binder_only.csv' portent le suffixe '_chainA' et s'apparient apres son RETRAIT, les deux ensembles etant alors identiques (inventaire section 2). Le retrait du suffixe est une operation declaree, non une correspondance approchee.",
+      "colonnes_foldseek": [
+        "fident_swissprot",
+        "bits_swissprot",
+        "alntmscore_swissprot",
+        "qtmscore_swissprot",
+        "ttmscore_swissprot",
+        "lddt_swissprot",
+        "prob_swissprot",
+        "fident_pdb",
+        "bits_pdb",
+        "alntmscore_pdb",
+        "qtmscore_pdb",
+        "ttmscore_pdb",
+        "lddt_pdb",
+        "prob_pdb"
+      ],
+      "foldseek_producteur": "Foldseek, Steinegger Lab, TM-score des structures AlphaFold2 des designs contre SwissProt (modeles AlphaFold) et contre PDB (assemblages)",
+      "foldseek_direction": "plus_grand_est_mieux pour les quatorze, toutes etant des scores de similarite ou de confiance d'alignement sur echelle [0, 1], sauf 'bits_*' qui est un score de bits, egalement croissant",
+      "foldseek_couverture": "393 designs sur 402. La population reelle de chaque colonne Foldseek compte 53 positifs et 318 negatifs sous la regle principale : 3,6 % des positifs et 2,2 % des negatifs sont perdus, et LA PERTE N'EST PAS SYMETRIQUE (inventaire section 7). Le verdict porte cette asymetrie par colonne.",
+      "foldseek_exclusions_declarees": {
+        "evalue_swissprot_et_evalue_pdb": "ECARTEES. L'inventaire releve que leurs etendues, [0,1943 ; 0,9468] et [0,2321 ; 0,9731], ne contiennent aucune valeur petite, alors qu'une E-value de recherche structurale descend normalement de plusieurs ordres de grandeur ; le README les decrit pourtant bien comme des E-values (inventaire section 1.9). Soit le fichier ne retient qu'un meilleur appariement par design quelle que soit sa significativite, soit la colonne ne porte pas ce que son nom annonce. L'ambiguite n'est pas levee, et une colonne dont on ne sait pas ce qu'elle mesure ne peut pas recevoir de direction declaree. Elle est ecartee plutot que devinee, et l'exclusion est inscrite ici.",
+        "lddtfull_swissprot_et_lddtfull_pdb": "ECARTEES : ce sont des listes de nombres separes par des virgules dans une seule cellule, un LDDT par residu aligne, de longueur variable. Ce ne sont pas des scalaires et elles ne peuvent pas etre evaluees comme classeurs en l'etat (inventaire section 1.9).",
+        "coordonnees_d_alignement": "ECARTEES : 'alnlen_*', 'mismatch_*', 'gapopen_*', 'qstart_*', 'qend_*', 'tstart_*', 'tend_*' sont des longueurs et des coordonnees d'alignement, sans direction attendue."
+      },
+      "nombre_de_colonnes": 47,
+      "decompte": "4 colonnes AlphaFold2 et ESM, plus 14 colonnes DE-STRESS dans binder_only, plus 15 dans with_egfr, plus 14 colonnes Foldseek : 47 colonnes evaluees en R2.",
+      "exclusions_communes": {
+        "colonnes_constantes": "'composition_UNK' et 'rosetta_yhh_planarity_per_aa' sont constantes a 0 dans les DEUX fichiers DE-STRESS et ne sont evaluees nulle part (inventaire sections 1.7 et 1.8).",
+        "sous_termes_rosetta": "Les 19 sous-termes 'rosetta_*_per_aa' autres que 'rosetta_total_per_aa' sont ECARTES : ce sont les composantes de la somme deja evaluee, non des classeurs independants. Les evaluer tous aurait ajoute 38 colonnes jugees dont l'information est contenue dans une seule — voir 'multiplicite_declaree'.",
+        "composition_et_structure_secondaire": "Les 21 colonnes 'composition_*' et les 8 colonnes 'ss_prop_*' sont ECARTEES des colonnes evaluees. Motif : ce sont des descripteurs de composition et de structure secondaire, sans direction attendue, et surtout ce sont exactement des PROPRIETES GROSSIERES de la sequence, c'est-a-dire le role que tiennent desormais les cinq lignes de base triviales. Les evaluer comme colonnes du pipeline reviendrait a compter un temoin comme une performance.",
+        "mass_num_residues_charge_isoelectric_point": "ECARTEES des colonnes evaluees pour le meme motif : 'mass', 'num_residues', 'charge' et 'isoelectric_point' sont des proprietes grossieres de la sequence, redondantes avec les lignes de base 'longueur_sequence' et 'charge_nette_ph7'. Les ranger du cote du pipeline aurait fait passer un confondant pour un resultat.",
+        "similarity_check": "ECARTEE en R2 pour les memes deux motifs qu'en R1, et rapportee comme covariable descriptive. Ses bases interrogees incluent en outre les sequences du tour 1, ce qui en fait une mesure de proximite INTER-TOURS pour 53 designs de R2 (inventaire section 6)."
+      }
+    },
+    "multiplicite_declaree": {
+      "nombre_total_de_colonnes_jugees": "14 en R1 et 47 en R2, plus 5 lignes de base triviales par tour qui ne recoivent pas de verdict.",
+      "correction": "aucune, conformement au bloc 'regle_decision'",
+      "franchissements_attendus_sous_h0": "Le test est unilateral au niveau 95 %. Si AUCUNE colonne ne separait, le nombre attendu de colonnes franchissant la barre par hasard est de 14 x 0,05 = 0,70 en R1 et de 47 x 0,05 = 2,35 en R2. Ces deux nombres sont inscrits ICI, avant tout calcul, et le verdict les rappelle a cote du nombre de franchissements observes.",
+      "motif_de_l_inscription": "Le gel s'interdit toute correction de multiplicite, et le motif en est coherent : aucun verdict global n'est forme. Mais l'absence de correction ne dispense pas de dire combien de franchissements le hasard produit. Sans ce chiffre, deux ou trois colonnes franchissant la barre en R2 se liraient comme un resultat alors que c'est l'esperance sous l'hypothese nulle. La contrepartie declaree du refus de corriger n'est donc plus seulement 'rapporter toutes les colonnes', mais 'rapporter toutes les colonnes ET l'esperance de franchissements fortuits'.",
+      "ce_que_cela_n_autorise_pas": "Ce chiffre ne devient pas un seuil. Il n'est pas permis de declarer une colonne significative parce que le nombre de franchissements depasse 2,35, ni de rejeter une colonne parce qu'il ne le depasse pas : aucun verdict global n'est forme, et celui de chaque colonne reste celui du bloc 'regle_decision'. Le nombre est descriptif, comme la regle de lecture des lignes de base."
+    }
+  },
+  "redondance_du_jeu": {
+    "point_en_attente_clos": 4,
+    "date_cloture": "2026-11-29",
+    "version_de_cloture": "0.4.0",
+    "constat_de_l_inventaire": "AUCUN des deux depots ne contient de matrice de similarite design x design. Les deux fichiers de similarite mesurent la proximite de chaque design a des BASES EXTERNES — sequence_similarity.csv par MMseqs2 contre SwissProt, THPdb, USPTO et d'autres ; foldseek_results.tsv par TM-score contre SwissProt et PDB — et non la proximite des designs entre eux (inventaire section 6). La seule exception partielle est la base 'first_round' de R2 : 53 designs y ont pour plus proche voisin une sequence du tour 1, ce qui mesure une redondance INTER-TOURS et non intra-tour.",
+    "metriques_ponderees_par_grappe_restent_retirees": "Les quatre metriques secondaires chimiques de 07, dont 'auc_ponderee_par_grappe', restent RETIREES et ne sont pas transposees. Le regroupement Tanimoto ECFP4 reste inapplicable a une sequence, et aucune ponderation de l'AUC n'est introduite par le present bloc.",
+    "mesure_ajoutee": {
+      "id": "redondance_jaccard_3mers",
+      "nature": "descriptive_obligatoire",
+      "conditionne_un_verdict": false,
+      "ponderation_de_l_auc": "aucune",
+      "definition": "Pour chaque paire de designs d'un meme tour, similarite de Jaccard entre les ENSEMBLES de 3-mers de leurs sequences d'acides amines en majuscules : |A inter B| / |A union B|, ou A et B sont les ensembles de sous-chaines de longueur 3. Sans alignement, sans matrice de substitution, sans dependance : comptage d'ensembles en bibliotheque standard.",
+      "source_de_calcul": "La colonne 'sequence', complete aux deux tours (inventaire sections 1.1 et 1.4)",
+      "seuil": 0.5,
+      "seuil_fige": true,
+      "motif_du_seuil": "Un alphabet de 20 acides amines offre 8000 trimeres possibles, quand une sequence de 100 residus n'en porte qu'une centaine : le recouvrement attendu entre deux sequences non apparentees est faible, et une similarite de Jaccard de 0,5 sur les 3-mers designe des sequences effectivement proches, du type variante a quelques positions pres. Le seuil est fixe a 0,5 a la version 0.4.0 et NE BOUGERA PLUS. Il est choisi avant tout calcul de redondance et avant toute AUC.",
+      "ce_qui_est_rapporte": "Par tour : le nombre de designs ayant AU MOINS UN voisin de similarite superieure ou egale a 0,50, en valeur absolue et en proportion de la population d'evaluation ; le meme decompte par classe ; et, independamment de tout seuil, la DISTRIBUTION de la similarite maximale au plus proche voisin de chaque design, par quantiles. La distribution est rapportee pour que le seuil unique ne soit pas le seul resultat : si le seuil se revelait mal place, les quantiles le montreraient sans qu'il faille le deplacer.",
+      "ce_que_la_mesure_est": "Un INDICATEUR DE PROXIMITE de composition locale, et non une identite d'alignement. Deux sequences de meme composition en trimeres mais d'ordre different auraient une similarite de Jaccard elevee sans etre homologues ; inversement, une insertion decalant le cadre laisse la plupart des 3-mers intacts, de sorte que la mesure est plutot tolerante aux indels. Elle ne remplace ni une identite d'alignement MMseqs2, ni un TM-score. Ce que la mesure vaut est declare ici, et le verdict ne lui prete pas une precision qu'elle n'a pas.",
+      "ce_que_la_mesure_chiffre": "L'optimisme de l'intervalle de confiance. Le bootstrap du bloc 'incertitude' reechantillonne les designs comme s'ils etaient independants ; des designs quasi identiques ne sont pas des observations independantes, et l'IC qui en resulte est plus etroit que la quantite d'information ne le justifie. La redondance CESSE donc d'etre une limite seulement mentionnee : elle est chiffree, et le verdict peut dire sur quelle proportion de designs non independants l'IC repose.",
+      "pourquoi_rapportee_et_non_corrigee": "Corriger exigerait de choisir une ponderation ou un bootstrap par grappe, donc de fixer un regroupement dont le seuil changerait le chiffre rapporte — exactement ce que le point 4 interdisait de faire apres avoir vu une AUC. Rapporter sans corriger laisse la decision au lecteur et ne deplace aucune barre. La limite 5 du protocole est reecrite en consequence : la redondance n'est plus 'non mesuree', elle est 'mesuree et non corrigee'."
+    }
+  },
+  "puissance": {
+    "point_ajoute": 6,
+    "date": "2026-11-29",
+    "version": "0.4.0",
+    "calcule_avant_tout_calcul_de_metrique": true,
+    "ne_touche_aucune_colonne": "Le calcul ne depend QUE des effectifs par classe. Aucune colonne de metrique n'est lue, aucune AUC n'est calculee sur les donnees, et le resultat aurait ete identique avant l'acquisition du jeu si les effectifs avaient ete connus.",
+    "definition": "AUC minimale detectable : la plus petite AUC pour laquelle la borne inferieure de l'intervalle de confiance unilateral a 95 % depasserait 0,5, aux effectifs figes de chaque lecture.",
+    "methode": "Resolution de A - 1,645 x SE(A) = 0,5, ou SE(A) est l'erreur type de l'AUC par la formule de Hanley et McNeil : SE = racine de ( [A(1-A) + (n+ - 1)(Q1 - A^2) + (n- - 1)(Q2 - A^2)] / (n+ . n-) ), avec Q1 = A/(2-A) et Q2 = 2A^2/(1+A). Resolution par dichotomie sur A.",
+    "coherence_avec_le_bloc_incertitude": "Le bloc 'incertitude' herite impose un bootstrap stratifie a 10 000 replicats et un IC percentile : c'est lui qui produira les bornes du verdict, et le present calcul ne le remplace pas. L'approximation asymptotique de Hanley et McNeil est utilisee ICI parce qu'une AUC minimale detectable doit etre connue AVANT tout calcul, et qu'un bootstrap exige des donnees de colonne qu'on s'interdit de lire a ce stade. Le niveau et l'unilateralite sont les memes que ceux du bloc herite et de 'regle_decision'.",
+    "limite_de_la_methode_declaree": "L'approximation de Hanley et McNeil est asymptotique. A 8 positifs — et plus encore a 5 — elle est elle-meme peu fiable, et la borne bootstrap percentile sera probablement PLUS BASSE et plus irreguliere que ne le suggere ce calcul. Le sens de l'ecart est donc connu : le seuil inscrit ci-dessous est, sur R1, plutot OPTIMISTE, et la sous-puissance reelle est au moins celle qui est annoncee. C'est ce qui rend le constat defendable malgre l'approximation.",
+    "seuils": [
+      {
+        "tour": "R1",
+        "lecture": "regle principale, drapeau binding",
+        "n_positifs": 8,
+        "n_negatifs": 119,
+        "auc_minimale_detectable": 0.6769
+      },
+      {
+        "tour": "R1",
+        "lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
+        "n_positifs": 5,
+        "n_negatifs": 122,
+        "auc_minimale_detectable": 0.7172
+      },
+      {
+        "tour": "R1",
+        "lecture": "sensibilite majorite sur les replicats mesures du cas b",
+        "n_positifs": 8,
+        "n_negatifs": 139,
+        "auc_minimale_detectable": 0.6764
+      },
+      {
+        "tour": "R1",
+        "lecture": "les deux sensibilites appliquees ensemble",
+        "n_positifs": 5,
+        "n_negatifs": 142,
+        "auc_minimale_detectable": 0.7168
+      },
+      {
+        "tour": "R2",
+        "lecture": "regle principale, drapeau binding",
+        "n_positifs": 55,
+        "n_negatifs": 325,
+        "auc_minimale_detectable": 0.5707
+      },
+      {
+        "tour": "R2",
+        "lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
+        "n_positifs": 46,
+        "n_negatifs": 334,
+        "auc_minimale_detectable": 0.5765
+      }
+    ],
+    "note_sur_les_effectifs_demandes": "La consigne d'ou vient ce bloc demandait les effectifs 'R1 8/119 et 5/139'. Le couple 5/139 ne correspond a AUCUNE lecture declaree : 5 positifs est l'effectif de la sensibilite sur le seuil kd, qui va avec 122 negatifs (119 negatifs, plus les 2 valeurs censurees et le design a kd = 2,29e-5 qui passent en negatif) ; 139 negatifs est l'effectif de la sensibilite de majorite sur le cas b, qui va avec 8 positifs. Les quatre lectures de R1 sont donc calculees separement, et la combinaison des deux sensibilites — 5/142 — est inscrite plutot que le couple demande, qu'aucune regle ne produit.",
+    "consequence_r1": {
+      "statut": "SOUS_PUISSANT",
+      "clause": "R1 est declare SOUS-PUISSANT. Il est rapporte POUR COMPLETUDE, et son verdict NON_ETABLIE se lit comme un MANQUE D'EFFECTIF tant que l'AUC observee reste sous le seuil detectable de sa lecture. Le verdict l'ecrit en toutes lettres, a cote de l'AUC et de l'IC, et il ne dit jamais 'pas de separation' sur R1 sans dire 'ou trop peu de liants pour le voir'.",
+      "chiffre": "Avec 8 liants, aucune AUC inferieure a 0,677 ne peut etre distinguee de 0,5. Une colonne a 0,65 sur R1 — ce qui serait un classeur honorable — ressortira NON_ETABLIE, et ce resultat ne portera aucune information sur la colonne.",
+      "ce_que_cela_n_autorise_pas": "R1 n'est pas ecarte, et son effectif faible n'est pas un motif de ne pas le rapporter : la largeur de l'IC EST le resultat, comme le dit deja le bloc 'tours'. Il n'est pas non plus permis de lire une AUC ponctuelle elevee sur R1 comme un resultat au motif que le tour est sous-puissant : 'auc_ponctuelle_insuffisante' reste a true."
+    },
+    "consequence_r2": {
+      "statut": "PORTE_L_EXERCICE",
+      "clause": "R2 PORTE L'EXERCICE. Avec 55 liants et 325 non-liants, une AUC de 0,571 suffit a franchir la barre, ce qui place le protocole dans un regime ou un effet modeste est detectable. Les conclusions du present protocole reposeront donc sur R2, et le gel l'ecrit AVANT de voir le moindre chiffre, de sorte que ce ne soit pas un choix fait apres coup en faveur du tour le plus favorable.",
+      "reserve": "Porter l'exercice ne veut pas dire etre suffisant. La barre de R2 reste le hasard, le protocole reste depourvu de reference opposable, et la limite 3 demeure : franchir 0,5 n'etablit qu'une separation non nulle, pas une utilite pratique."
+    }
   },
   "codage_expression": {
     "point_en_attente_leve": 2,
@@ -236,24 +627,66 @@
     "sources_autorisees": [
       {
         "id": "adaptyv_depot_1",
-        "nature": "depot public Adaptyv Bio de la competition EGFR",
+        "nature": "depot public Adaptyv Bio de la competition EGFR, tour 1",
+        "tour": "R1",
         "epinglage": "commit",
-        "commit": null,
-        "url": null,
-        "statut": "a_renseigner"
+        "commit": "71e0d5a0bb2760dba7d98d1dbd830288ba952b9d",
+        "url": "https://github.com/adaptyvbio/egfr_competition_1.git",
+        "chemin_local": "data/reference/adaptyv_egfr/r1",
+        "statut": "renseigne"
       },
       {
         "id": "adaptyv_depot_2",
-        "nature": "second depot public Adaptyv Bio de la competition EGFR",
+        "nature": "depot public Adaptyv Bio de la competition EGFR, tour 2",
+        "tour": "R2",
         "epinglage": "commit",
-        "commit": null,
-        "url": null,
-        "statut": "a_renseigner"
+        "commit": "7076113f1a68873ff9ebdbef5a7369b90f4d920f",
+        "url": "https://github.com/adaptyvbio/egfr_competition_2.git",
+        "chemin_local": "data/reference/adaptyv_egfr/r2",
+        "statut": "renseigne"
       }
     ],
+    "clones_superficiels": "Les deux clones locaux sont SUPERFICIELS : '.git/shallow' est present et l'historique complet n'est pas disponible localement, seul le commit epingle l'etant (inventaire, section 'Sources epinglees'). La regle d'epinglage du paragraphe 9.2 n'exige que l'empreinte de commit et est donc satisfaite ; la remarque est inscrite pour que le manifeste ne pretende pas disposer de l'historique.",
     "regle_epinglage": "Chaque source est epinglee par empreinte de commit, et non par branche ni par etiquette : une branche se deplace et une etiquette se reecrit. Un depot dont le commit n'est pas epingle n'est pas une source autorisee.",
     "manifeste_obligatoire": "data/reference/adaptyv_egfr/MANIFESTE.json",
-    "champs_manifeste": "a_renseigner, voir 'en_attente' point 5",
+    "champs_manifeste": {
+      "point_en_attente_leve": 5,
+      "date_levee": "2026-11-29",
+      "version_de_levee": "0.4.0",
+      "manifeste_ecrit": true,
+      "liste_arretee": [
+        "schema",
+        "version",
+        "date_acquisition",
+        "date_inventaire",
+        "ne_contient_aucun_resultat",
+        "source",
+        "depots",
+        "licence",
+        "fichiers",
+        "definition_liant_appliquee",
+        "effectifs",
+        "exclusions",
+        "reperes_historiques",
+        "inventaire",
+        "gel"
+      ],
+      "detail_des_champs": {
+        "ne_contient_aucun_resultat": "clause inscrite dans le fichier lui-meme : le manifeste ne porte ni AUC, ni intervalle, ni verdict",
+        "source": "nature de la source, nom de l'organisation, et renvoi au protocole et au gel qui l'autorisent",
+        "depots": "pour chacun des deux : identifiant, tour, URL, empreinte de commit epinglee, chemin local, caractere superficiel du clone",
+        "licence": "regime de licence des donnees et du code, et obligation de mention de provenance pour une oeuvre derivee",
+        "fichiers": "pour chaque fichier inventorie : chemin relatif au depot, empreinte SHA-256, lignes, colonnes",
+        "definition_liant_appliquee": "regle principale et sensibilite declaree, avec la colonne, le seuil, l'unite et son statut de deduction",
+        "effectifs": "par tour et par classe, SOUS CHAQUE LECTURE de la classe positive",
+        "exclusions": "effectifs exclus au titre du cas a et du cas b, separement, par tour",
+        "reperes_historiques": "les deux taux de touche, avec leur source exacte et leur statut non opposable",
+        "inventaire": "chemin et date du rapport d'inventaire dont tous les effectifs proviennent",
+        "gel": "version et empreinte du gel sous lequel le manifeste est ecrit"
+      },
+      "regle_de_mise_a_jour": "Le manifeste est reecrit a chaque changement d'une valeur qu'il porte, et son changement est date au journal des decisions comme celui du gel. Il ne contient AUCUN resultat : ni AUC, ni intervalle, ni verdict. Un manifeste qui porterait un resultat cesserait d'etre une description de la source."
+    },
+    "ecriture_dans_data": "Le manifeste est le SEUL fichier que le projet ecrit sous data/reference/adaptyv_egfr/. Les deux clones r1 et r2 ne sont jamais modifies, et la clause 'donnees_en_lecture_seule' porte sur eux. Le manifeste est ecrit dans leur dossier PARENT, et son empreinte, comme celle de tout fichier du depot, est portee par git.",
     "echec_si_source_introuvable": true,
     "substitution_silencieuse_interdite": true,
     "commentaire_substitution": "Aucun fichier d'une autre provenance ne peut remplacer une source declaree introuvable. Le script sort en code DONNEE_INTROUVABLE plutot que de poursuivre sur un fichier approchant.",
@@ -313,6 +746,23 @@
       "auc_sensibilite_majorite_cas_b",
       "n_valeurs_kd_censurees",
       "designs_en_desaccord_entre_codages_nommes",
+      "population_reelle_de_la_colonne",
+      "n_positifs_population_reelle",
+      "n_negatifs_population_reelle",
+      "designs_hors_population_reelle_nommes",
+      "lignes_base_triviales",
+      "meilleure_ligne_base_triviale",
+      "ecart_colonne_moins_meilleure_ligne_base",
+      "apport_sur_information_propre_demontre",
+      "auc_minimale_detectable",
+      "statut_de_puissance_du_tour",
+      "auc_sous_le_seuil_detectable",
+      "franchissements_attendus_sous_h0",
+      "franchissements_observes",
+      "redondance_n_designs_avec_voisin_au_seuil",
+      "redondance_proportion",
+      "redondance_par_classe",
+      "redondance_quantiles_similarite_max",
       "graine",
       "sha256_code",
       "sha256_config",
@@ -347,32 +797,58 @@
       "entree_de_journal": "journal/decisions.md, entree du 2026-11-29 sur le passage du gel 08 en 0.3.0",
       "leve_avant_tout_calcul": true,
       "post_hoc": false
-    }
-  ],
-  "attestation_de_levee": "Les points 1 et 2 sont leves le 2026-11-29, APRES l'inventaire du jeu distribue et AVANT tout calcul de metrique. Aucune AUC n'a ete calculee sur ce jeu a la date de levee, et le statut du gel est demeure 'redaction' pendant toute l'operation : la condition de la clause 'ordre_impose' est donc satisfaite et les deux points ne sont pas leves post hoc. Les trois points restants etant bloquants, le passage a 'gele' n'est pas ouvert.",
-  "en_attente": [
+    },
     {
       "id": 3,
       "objet": "Noms exacts des colonnes de metriques a evaluer",
-      "detail": "Lister les colonnes du jeu distribue qui seront evaluees comme classeurs, par leur nom exact tel qu'il apparait dans les fichiers, avec pour chacune la direction declaree (plus_grand_est_mieux ou plus_petit_est_mieux) et le programme qui l'a produite. La liste est arretee AVANT tout calcul et n'est pas allongee ensuite.",
-      "bloquant": true,
-      "motif": "Deux raisons. D'abord, aucun nom de colonne n'est invente ici : la liste ne peut etre etablie que par inventaire. Ensuite, figer la liste avant les calculs est ce qui empeche d'ajouter des colonnes jusqu'a ce que l'une separe, puis de ne rapporter que celle-la."
+      "leve_le": "2026-11-29",
+      "version_de_levee": "0.4.0",
+      "bloc_qui_le_porte": "colonnes_evaluees",
+      "source_de_levee": "journal/inventaire_adaptyv_egfr.md, sections 5, 2 et 1.7 a 1.9",
+      "entree_de_journal": "journal/decisions.md, entree du 2026-11-29 sur le passage du gel 08 en 0.4.0",
+      "leve_avant_tout_calcul": true,
+      "post_hoc": false
     },
     {
       "id": 4,
       "objet": "Analogue de similarite de sequence pour les metriques d'ecart retirees",
-      "detail": "Definir l'equivalent, fonde sur l'identite de sequence, des quatre metriques chimiques retirees : mesure d'identite ou de similarite retenue, seuil de regroupement, traitement des sequences de longueurs differentes et des designs tronques. Le but reste celui des metriques retirees : mesurer la part du classement qui repose sur des designs redondants.",
-      "bloquant": true,
-      "motif": "Une competition de design produit des familles de designs proches, parfois des variantes a quelques positions pres. Sans cette mesure, une AUC elevee peut refleter la redondance du jeu plutot qu'un pouvoir de classement. Le point est bloquant parce que le seuil choisi influe sur le chiffre rapporte, et doit donc etre fixe avant de le voir."
+      "leve_le": "2026-11-29",
+      "version_de_levee": "0.4.0",
+      "mode_de_levee": "clos par une mesure descriptive de substitution",
+      "bloc_qui_le_porte": "redondance_du_jeu",
+      "source_de_levee": "journal/inventaire_adaptyv_egfr.md, sections 6 et 10",
+      "entree_de_journal": "journal/decisions.md, entree du 2026-11-29 sur le passage du gel 08 en 0.4.0",
+      "leve_avant_tout_calcul": true,
+      "post_hoc": false,
+      "note": "L'analogue initialement envisage — une transposition des metriques ponderees par grappe, fondee sur une identite d'alignement — n'est PAS construit : aucun des deux depots ne contient de matrice design x design, et les quatre metriques chimiques restent retirees. Le point est clos par une mesure de redondance descriptive, a seuil fige, qui chiffre ce que le point voulait voir sans ponderer aucune AUC."
     },
     {
       "id": 5,
       "objet": "Champs exacts du manifeste",
-      "detail": "Arreter la liste des champs de data/reference/adaptyv_egfr/MANIFESTE.json : identifiants et URL des deux depots, empreintes de commit epinglees, dates d'acquisition, empreintes SHA-256 des fichiers retenus, effectifs par tour et par classe, nombre de doublons internes, definition du liant appliquee, source exacte des deux taux de touche cites en repere historique.",
-      "bloquant": true,
-      "motif": "Le manifeste est ce qui rend le resultat reproductible et la source opposable a elle-meme. 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' sont inoperants tant que les champs qui les font appliquer ne sont pas definis."
+      "leve_le": "2026-11-29",
+      "version_de_levee": "0.4.0",
+      "bloc_qui_le_porte": "jeux.champs_manifeste",
+      "fichier_ecrit": "data/reference/adaptyv_egfr/MANIFESTE.json",
+      "source_de_levee": "journal/inventaire_adaptyv_egfr.md, en entier",
+      "entree_de_journal": "journal/decisions.md, entree du 2026-11-29 sur le passage du gel 08 en 0.4.0",
+      "leve_avant_tout_calcul": true,
+      "post_hoc": false
+    },
+    {
+      "id": 6,
+      "objet": "Puissance, et AUC minimale detectable par tour et par lecture",
+      "nature": "point AJOUTE en version 0.4.0, non present dans la liste d'origine des cinq",
+      "leve_le": "2026-11-29",
+      "version_de_levee": "0.4.0",
+      "bloc_qui_le_porte": "puissance",
+      "source_de_levee": "effectifs figes aux blocs 'definition_liant' et 'statut_liaison_non_etabli', eux-memes issus de journal/inventaire_adaptyv_egfr.md section 7",
+      "entree_de_journal": "journal/decisions.md, entree du 2026-11-29 sur le passage du gel 08 en 0.4.0",
+      "leve_avant_tout_calcul": true,
+      "post_hoc": false
     }
   ],
+  "attestation_de_levee": "Les CINQ points sont leves, les points 1 et 2 le 2026-11-29 en version 0.3.0, les points 3, 4 et 5 le 2026-11-29 en version 0.4.0. Tous l'ont ete APRES l'inventaire du jeu distribue et AVANT tout calcul de metrique : aucune AUC n'a ete calculee sur ce jeu a la date de levee, le statut du gel est demeure 'redaction' pendant toute l'operation, et la condition de la clause 'ordre_impose' est donc satisfaite pour les cinq. Aucun n'est leve post hoc. 'en_attente' est VIDE. Le passage de 'redaction' a 'gele' demeure une DECISION DISTINCTE, non encore prise : elle n'est pas une consequence automatique de la levee des points, et le statut reste 'redaction' jusqu'a ce qu'elle soit datee au journal.",
+  "en_attente": [],
   "regle_de_levee_des_points_en_attente": {
     "condition": "Les cinq points ne peuvent etre leves qu'apres inventaire effectif du jeu distribue, depuis les depots epingles.",
     "ordre_impose": "La levee precede tout calcul de metrique. Un point leve apres qu'une AUC a ete calculee ne compte pas comme leve : il est consigne comme leve post hoc, et le passage correspondant est etiquete post_hoc=true au verdict.",
@@ -389,9 +865,15 @@
     "La definition de la classe positive par le drapeau binding d'Adaptyv, le placement de sa valeur 'weak' de R1 en classe positive, et la regle de concordance qui etablit l'etiquette d'un design de R1 depuis ses replicats.",
     "Le codage de l'expression par colonne et par tour : nc_adjusted_expression en R1, expression en R2, et l'interdiction d'utiliser la colonne expression de R1 a cette fin.",
     "Les deux sensibilites declarees — seuil kd strictement inferieur a 1,0e-5 M, et majorite sur les replicats mesures du cas b —, leur statut de sensibilite jamais promue, et l'obligation de les rapporter en regard de la regle principale.",
+    "Les cinq lignes de base triviales calculees depuis la colonne sequence, leur caractere obligatoire, la statistique de comparaison sans orientation, et la regle de lecture descriptive : une colonne qui ne depasse pas la meilleure d'entre elles ne demontre aucun apport sur sa propre information.",
+    "Les deux listes de colonnes evaluees, une par tour, arretees et jamais allongees ; l'absence de socle commun et le traitement de pae_interaction comme deux colonnes distinctes ; la declaration de la population reelle par colonne, jamais globalement.",
+    "L'esperance de franchissements fortuits — 0,70 en R1 et 2,35 en R2 — inscrite avant tout calcul comme contrepartie du refus de corriger la multiplicite.",
+    "La mesure de redondance par similarite de Jaccard sur les 3-mers, son seuil fige a 0,50, et le fait qu'elle soit rapportee et jamais utilisee pour ponderer une AUC.",
+    "Les six AUC minimales detectables, le statut SOUS-PUISSANT de R1 et la lecture d'un NON_ETABLIE comme manque d'effectif, et le fait que R2 porte l'exercice.",
+    "La liste des champs du manifeste, et l'interdiction qu'il porte un resultat.",
     "L'obligation de declarer et de verifier le sens de chaque colonne avant tout calcul.",
     "La separation des deux tours et l'interdiction de les reunir sans declaration.",
     "La methode d'incertitude heritee de 07 : bootstrap stratifie, 10 000 replicats, IC 95 % percentile, controle BCa."
   ],
-  "ce_que_le_gel_ne_verrouille_pas": "Les TROIS points restants de 'en_attente' — 3, 4 et 5 —, tous bloquants. Les points 1 et 2 ont ete leves le 2026-11-29 par inventaire et figurent desormais en 'points_leves', les blocs 'definition_liant' et 'codage_expression' portant leur contenu. Les trois points restants seront verrouilles par la decision de passage a 'gele', qui reste fermee tant qu'ils ne sont pas leves, et qui intervient avant tout calcul."
+  "ce_que_le_gel_ne_verrouille_pas": "RIEN n'est plus en attente : 'en_attente' est vide et les cinq points d'origine, plus le point 6 ajoute en 0.4.0, figurent en 'points_leves'. Ce qui reste ouvert n'est donc plus un point mais une DECISION : le passage du statut 'redaction' a 'gele', qui n'est pas une consequence automatique de la levee des points et qui doit etre datee au journal des decisions. Tant qu'elle n'est pas prise, le statut reste 'redaction' et 'scripts/08_valider_externe.py' refuse de s'executer en code GEL_PROVISOIRE. Restent egalement hors du gel, par construction, les choix de mise en oeuvre qui ne changent aucun chiffre rapporte : langage, structure du code, format d'affichage."
 }

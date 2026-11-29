@@ -1,0 +1,169 @@
+{
+  "schema": "criblage/manifeste-source-externe/1",
+  "version": "1.0.0",
+  "date_acquisition": "2026-11-29",
+  "date_inventaire": "2026-11-29",
+  "ne_contient_aucun_resultat": "Ce manifeste decrit la source. Il ne porte ni AUC, ni intervalle de confiance, ni verdict. Un manifeste qui porterait un resultat cesserait d'etre une description de la source.",
+  "source": {
+    "nature": "jeu externe de designs proteiques testes experimentalement",
+    "organisation": "Adaptyv Bio",
+    "competition": "EGFR Protein Design Competition, deux tours",
+    "cible": "EGFR",
+    "autorise_par": {
+      "protocole": "protocoles/08_validation_externe.md",
+      "gel": "protocoles/08_validation_externe.gel.json",
+      "clause": "paragraphe 9.2 du protocole : sources autorisees, epinglage par empreinte de commit"
+    },
+    "aucune_donnee_d_un_autre_projet": "Le jeu est acquis depuis les deux depots declares, et depuis eux seuls."
+  },
+  "depots": [
+    {
+      "id": "adaptyv_depot_1",
+      "tour": "R1",
+      "url": "https://github.com/adaptyvbio/egfr_competition_1.git",
+      "commit_epingle": "71e0d5a0bb2760dba7d98d1dbd830288ba952b9d",
+      "chemin_local": "data/reference/adaptyv_egfr/r1",
+      "epinglage": "commit, non branche et non etiquette",
+      "clone_superficiel": true,
+      "note_clone_superficiel": "'.git/shallow' est present : l'historique complet n'est pas disponible localement, seul le commit epingle l'est. La regle d'epinglage n'exige que l'empreinte de commit et est satisfaite ; la note existe pour que le manifeste ne pretende pas disposer de l'historique."
+    },
+    {
+      "id": "adaptyv_depot_2",
+      "tour": "R2",
+      "url": "https://github.com/adaptyvbio/egfr_competition_2.git",
+      "commit_epingle": "7076113f1a68873ff9ebdbef5a7369b90f4d920f",
+      "chemin_local": "data/reference/adaptyv_egfr/r2",
+      "epinglage": "commit, non branche et non etiquette",
+      "clone_superficiel": true,
+      "note_clone_superficiel": "idem R1"
+    }
+  ],
+  "licence": {
+    "donnees": "ODC Open Database License (ODbL) v1.0",
+    "code": "Apache License 2.0",
+    "declare_ou": "LICENSE.md des deux depots, identiques au mot pres, et section 'License' des deux README",
+    "obligation_sur_oeuvre_derivee": "Un verdict, un intervalle de confiance ou un tableau d'effectifs est une 'Produced Work' au sens de l'ODbL : sa publication est permise a la condition expresse de porter une mention de provenance indiquant que le contenu provient de cette base et qu'elle est disponible sous ODbL.",
+    "obligation_sur_base_derivee": "La publication d'une version retraitee des fichiers — jeu etiquete, colonnes recodees, tours reunis — constituerait une 'Derivative Database' et devrait se faire sous ODbL ou licence compatible.",
+    "usage_interne": "L'ODbL ne s'active qu'a la diffusion publique d'un travail derive. L'exploitation dans le depot, les calculs et le verdict consigne au journal ne demandent aucune autorisation supplementaire.",
+    "reserve": "L'ODbL est une licence de base de donnees. La portee exacte de la notion de 'substantial part' et la qualification juridique de ces obligations relevent du droit, non du present manifeste, qui rapporte ce que le texte de la licence dit sans le qualifier."
+  },
+  "fichiers": [
+    {"chemin": "r1/results/result_summary.csv", "sha256": "9c7ab73bc354ef78946c5bcb316c0b5cae604b653c8dd77de8a490de0f79d815", "lignes_donnees": 202, "colonnes": 11},
+    {"chemin": "r1/results/replicate_summary.csv", "sha256": "3bd6d5d87cb3545e7602a878320f54c9c23f2c8ddc9294a41369975aa8224bd5", "lignes_donnees": 461, "colonnes": 9},
+    {"chemin": "r1/results/sequence_similarity.csv", "sha256": "37e0b0bc1f0cd2a09d372857c00a9066efab3a57a56e896705894ffd39a37409", "lignes_donnees": 74, "colonnes": 9},
+    {"chemin": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "sha256": "a10b0318269a645bb51c22b95e6f6f6cf02ca2ce1d820e1ddbf862aff2c1ae4f", "feuilles": {"Experiments": {"lignes_donnees": 212, "colonnes": 37}, "Candidates": {"lignes_donnees": 200, "colonnes": 8}, "Targets": {"lignes_donnees": 1, "colonnes": 4}}},
+    {"chemin": "r2/results/result_summary.csv", "sha256": "b98dd231fa663e10e2768ad0cb7c8b33ba993bc809bd6168390ac87120ce3b7b", "lignes_donnees": 402, "colonnes": 14},
+    {"chemin": "r2/results/replicate_summary.csv", "sha256": "a9209c25f8b891c2ead4cd4fe2573da8e6a5397c8c6b45b3a7e179a8211bf6a8", "lignes_donnees": 953, "colonnes": 8},
+    {"chemin": "r2/results/sequence_similarity.csv", "sha256": "e6c4f7e9a92ba2be0ffd0e06e13db719003c246fe87a41f4bb3b47eee4f5933f", "lignes_donnees": 252, "colonnes": 11},
+    {"chemin": "r2/results/destress_binder_only.csv", "sha256": "a970aec4cc6be6d86b2177e6f5a5bcdc6fe6ac93810ff181be368561785fe4ec", "lignes_donnees": 400, "colonnes": 70},
+    {"chemin": "r2/results/destress_binder_with_egfr.csv", "sha256": "76ce47cbf4d575ffbabb6d01d3de0738ae81028da1cbdc8159c22917cd57d10d", "lignes_donnees": 400, "colonnes": 70},
+    {"chemin": "r2/results/foldseek_results.tsv", "sha256": "04da7bc96b29cb860837a8c25056d4160f0961b8fa33a5e43b19708f592b53d2", "lignes_donnees": 393, "colonnes": 37},
+    {"chemin": "r1/README.md", "sha256": "d4d83a082a3b84833fccaa85031559992eb16c2ddc1c7544eaf0adbac78bdb46"},
+    {"chemin": "r1/LICENSE.md", "sha256": "c2e0ef0398a1d43216793cc358e698e57059375dafa5070fa8714ec787fc2aba"},
+    {"chemin": "r2/README.md", "sha256": "a7704dedd658522e20d5f1ef79b4ff2a5eae627c8b5257e446d853875a8255a7"},
+    {"chemin": "r2/LICENSE.md", "sha256": "c8bb0e9577688add2fad114e84f8ef134212e83813d075394172ad1f58bd4210"}
+  ],
+  "definition_liant_appliquee": {
+    "regle_principale": {
+      "id": "drapeau_binding_adaptyv",
+      "colonne_r1": "binding, dans r1/results/replicate_summary.csv, au niveau du replicat ; R1 n'a aucune etiquette de liaison au niveau du design",
+      "colonne_r2": "binding, dans r2/results/result_summary.csv, au niveau du design",
+      "valeur_weak_de_r1": "rangee en classe positive : elle atteste une liaison detectee, faiblement, et non son absence"
+    },
+    "sensibilite_declaree": {
+      "id": "seuil_kd_strict",
+      "colonne": "kd",
+      "seuil": "strictement inferieur a 1,0e-5",
+      "unite": "molaire (M)",
+      "unite_est_une_deduction": true,
+      "motif_deduction": "L'unite n'est ecrite dans aucune source — ni en-tete de fichier, ni README. Elle est deduite de l'ordre de grandeur des valeurs, de 1e-9 a 3e-5, et de ce que les README decrivent un ajustement BLI 1:1 produisant une constante d'affinite KD.",
+      "valeurs_censurees": {
+        "valeur": "1,0e-5",
+        "nombre_total": 11,
+        "r1": 2,
+        "r2": 9,
+        "motif": "valeur ronde repetee a l'identique en borne superieure du domaine : signature d'une censure, 'KD non ajustable au-dela de 1e-5 M', et non d'une mesure de 10 micromolaires",
+        "traitement": "declarees censurees, comptees separement, exclues de la classe positive et rangees en classe negative sous cette variante"
+      },
+      "statut": "sensibilite declaree, jamais promue ; la regle principale decide"
+    },
+    "desaccord_entre_codages": {
+      "r1": "un design porte kd = 2,29e-5 M avec binding = True sur ses trois replicats : liant sous la regle principale, non-liant sous la sensibilite. Il est nomme au verdict.",
+      "r2": "aucun desaccord"
+    },
+    "codage_expression": {
+      "r1": "nc_adjusted_expression, valeur 'none' ; la colonne 'expression' de R1 NE VAUT JAMAIS 'none' et porte 'high' pour six replicats non exprimes, elle ne peut donc pas servir a cette fin",
+      "r2": "expression, valeur 'none'"
+    }
+  },
+  "effectifs": {
+    "note": "Tous les effectifs proviennent de journal/inventaire_adaptyv_egfr.md du 2026-11-29. Aucun n'est rederive ici.",
+    "R1": {
+      "designs_presents": 202,
+      "temoins_hors_competition": 1,
+      "temoins_nommes": ["Cetuximab_scFv"],
+      "population_evaluation": {
+        "regle_principale": {"n_positifs": 8, "n_negatifs": 119, "total": 127},
+        "sensibilite_seuil_kd_strict": {"n_positifs": 5, "n_negatifs": 122, "total": 127},
+        "sensibilite_majorite_cas_b": {"n_positifs": 8, "n_negatifs": 139, "total": 147},
+        "les_deux_sensibilites": {"n_positifs": 5, "n_negatifs": 142, "total": 147}
+      },
+      "detail_regle_principale": "6 designs a binding = 'True', 2 a binding = 'weak', 119 a 'False' sur tous les replicats mesures"
+    },
+    "R2": {
+      "designs_presents": 402,
+      "temoins_hors_competition": 2,
+      "temoins_nommes": ["Cetuximab_scFv", "Human_EGF"],
+      "population_evaluation": {
+        "regle_principale": {"n_positifs": 55, "n_negatifs": 325, "total": 380},
+        "sensibilite_seuil_kd_strict": {"n_positifs": 46, "n_negatifs": 334, "total": 380}
+      },
+      "detail_regle_principale": "55 designs a binding = 'true', 325 a 'false' ; les trois codages binding, kd et binding_strength concordent sur les memes 55"
+    }
+  },
+  "exclusions": {
+    "regle": "La population d'evaluation est l'ensemble des designs dont le statut de liaison est ETABLI. Deux cas en sortent, par exclusion declaree et chiffree, rapportes SEPAREMENT.",
+    "cas_a_non_exprimes": {"R1": 55, "R2": 22},
+    "cas_b_replicats_mesures_discordants": {"R1": 20, "R2": 0},
+    "note_cas_b_r2": "R2 n'est pas concerne : son etiquette de liaison vit au niveau du design et ses 22 non exprimes le sont sur tous leurs replicats. La ligne est rapportee a zero plutot que tue.",
+    "total_exclus": {"R1": 75, "R2": 22},
+    "proportion_exclue": {"R1": "75 sur 202", "R2": "22 sur 402"},
+    "rang_fictif_interdit": true,
+    "exclusion_silencieuse_interdite": true,
+    "doublons_internes": {
+      "note": "Aucun doublon de sequence n'a ete releve a l'inventaire : les colonnes 'sequence' comptent 202 valeurs distinctes sur 202 lignes en R1 et 402 sur 402 en R2, et les colonnes 'name' de meme. La clause 'doublons_liants_non_liants: erreur_fatale' n'a donc aucun cas a traiter sur ce jeu en l'etat.",
+      "R1": 0,
+      "R2": 0
+    }
+  },
+  "reperes_historiques": [
+    {
+      "id": "taux_de_touche_adaptyv_tour_1",
+      "valeur_annoncee": "environ 3 %",
+      "statut": "repere_historique, non opposable",
+      "source_exacte": "annonce des organisateurs de la competition, Adaptyv Bio, pour le tour 1 ; valeur citee dans le protocole 08 paragraphe 3 et non trouvee dans les fichiers de r1/results ni dans r1/README.md",
+      "reserve_sur_la_source": "La valeur ne figure dans AUCUN des fichiers acquis depuis les deux depots epingles. Elle provient de la communication des organisateurs et non du jeu distribue. Conformement a l'exigence de tracabilite du gel, l'absence de source dans les fichiers acquis est inscrite ici ; une valeur de repere non sourcee est retiree du verdict plutot que citee de memoire.",
+      "usage": "cite au verdict a titre de contexte, jamais utilise comme seuil"
+    },
+    {
+      "id": "taux_de_touche_adaptyv_tour_2",
+      "valeur_annoncee": "environ 13 %",
+      "statut": "repere_historique, non opposable",
+      "source_exacte": "annonce des organisateurs de la competition, Adaptyv Bio, pour le tour 2 ; valeur citee dans le protocole 08 paragraphe 3 et non trouvee dans les fichiers de r2/results ni dans r2/README.md",
+      "reserve_sur_la_source": "Meme reserve qu'au tour 1. On notera que la prevalence observee sur les designs testes de R2 — 55 liants sur 380 designs au statut etabli, soit 14,5 % — est du meme ordre que le taux annonce, mais ce n'est pas la meme grandeur : le taux annonce porte sur un denominateur que les organisateurs n'ont pas publie.",
+      "usage": "cite au verdict a titre de contexte, jamais utilise comme seuil"
+    }
+  ],
+  "inventaire": {
+    "rapport": "journal/inventaire_adaptyv_egfr.md",
+    "date": "2026-11-29",
+    "portee": "inventaire descriptif en lecture seule ; aucune AUC, aucune metrique de performance, aucune separation calculee",
+    "conditions": "rien modifie sous data/ hors le present manifeste, aucun paquet installe, tout Python en mode isole, le .xlsx lu par zipfile et xml.etree de la bibliotheque standard"
+  },
+  "gel": {
+    "fichier": "protocoles/08_validation_externe.gel.json",
+    "version": "0.4.0",
+    "statut_a_la_date": "redaction",
+    "note": "L'empreinte SHA-256 du gel n'est pas recopiee ici : elle est inscrite a l'en-tete de protocoles/08_validation_externe.md et recalculee par le point d'entree, et la dupliquer creerait une troisieme copie a maintenir."
+  }
+}
