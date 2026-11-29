@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.4.0 |
+| Version | 0.5.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide** ; le passage à `gele` est une décision distincte, non encore prise |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-29 — **points 3, 4 et 5 levés**, point 6 (puissance) ajouté et levé, cinq lignes de base triviales ajoutées |
+| Dernière modification | 2026-11-29 — **quatorze colonnes normalisées par la longueur** (§4bis.6) et **lecture asymétrique de la comparaison aux témoins** (§5.2) |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.4.0 |
-| Gel — SHA-256 | `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` |
-| Gel — empreintes remplacées | 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.5.0 |
+| Gel — SHA-256 | `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` |
+| Gel — empreintes remplacées | 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -96,7 +96,9 @@ Pas d'amarrage Vina de petite molécule ; pas de ligand co-cristallisé contre l
 
 > Source : `journal/inventaire_adaptyv_egfr.md`, §5 pour les noms, producteurs et directions ; §2 pour les populations réelles ; §1.7 à §1.9 pour les colonnes constantes et non scalaires. **Aucun nom n'est inventé** : chacun est repris tel qu'il apparaît dans les fichiers.
 
-**Deux listes, une par tour, arrêtées en version 0.4.0 et jamais allongées ensuite.**
+**Deux listes, une par tour, arrêtées en version 0.4.0, complétées une seule fois en version 0.5.0 par les colonnes dérivées du §4bis.6, et jamais allongées ensuite.**
+
+> Le complément de la 0.5.0 n'est pas un allongement opportuniste : il est fait **avant tout calcul**, il n'ajoute **aucune colonne distribuée**, et chaque colonne ajoutée est la version normalisée par la longueur d'une colonne **déjà présente**. Aucune grandeur nouvelle n'entre dans l'exercice ; les colonnes ajoutées posent une question différente sur les mêmes grandeurs. Le gel ne prévoit aucun autre complément.
 
 ### 4bis.1 Aucun socle commun — `pae_interaction` compte pour deux colonnes
 
@@ -114,7 +116,7 @@ La population réelle d'une colonne est l'intersection de la population d'évalu
 
 Les designs manquants sont **nommés** au verdict (inv. §2). Les témoins `Cetuximab_scFv` (R1 et R2) et `Human_EGF` (R2) sont des contrôles hors compétition, de classe positive, et dépourvus de toute métrique *in silico* : ils sont donc **automatiquement** hors de la population réelle de toute colonne, sans qu'aucune règle d'exclusion ne soit nécessaire. Le verdict l'écrit, plutôt que de laisser croire que la classe positive de R2 compte 55 designs évalués quand elle en compte **53**.
 
-### 4bis.3 Liste R1 — 14 colonnes
+### 4bis.3 Liste R1 — 26 colonnes : 14 distribuées, 12 dérivées
 
 | colonne | fichier | producteur | direction |
 |---|---|---|---|
@@ -131,7 +133,9 @@ Couverture HADDOCK : 204 lignes renseignées sur 212, dont **12 références hor
 
 **Exclusions déclarées.** Les 7 colonnes `*_std` sont des **dispersions** intra-agrégat : elles ne classent rien. Les 14 colonnes `*_min` et `*_max` sont les **extrêmes** de l'agrégat, dont la direction dépend du sens de la famille et qui n'ajoutent rien à `_best` (structure représentative) ni à `_mean` (agrégat) ; elles sont écartées pour ne pas gonfler le nombre de colonnes jugées sans information indépendante.
 
-### 4bis.4 Liste R2 — 47 colonnes
+**Les 12 colonnes HADDOCK reçoivent chacune leur version par résidu** (§4bis.6) : `bsa_best_par_residu`, `bsa_mean_par_residu`, `desolv_*_par_residu`, `elec_*_par_residu`, `vdw_*_par_residu`, `total_*_par_residu`, `composite_score_*_par_residu`. **Soit 26 colonnes évaluées en R1 : 2 + 12 + 12.**
+
+### 4bis.4 Liste R2 — 50 colonnes : 47 distribuées, 3 dérivées
 
 **AlphaFold2 et ESM (4)** — `r2/results/result_summary.csv`, couverture 400/402, les 2 absences étant les témoins :
 
@@ -142,7 +146,7 @@ Couverture HADDOCK : 204 lignes renseignées sur 212, dont **12 références hor
 | `iptm` | AF2, prédit directement — 78 valeurs distinctes sur 400, **ex aequo nombreux** | plus grand est mieux |
 | `esm_pll` | ESM2 `esm2_t33_650M_UR50D`, **non normalisée par la longueur** | plus grand est mieux |
 
-> **Réserve sur `esm_pll`, inscrite avant tout calcul** : non normalisée, elle est mécaniquement liée à la longueur de la séquence. C'est précisément le confondant que le témoin `longueur_sequence` mesure, et la règle de lecture du §5.2 s'y appliquera avec une portée particulière.
+> **`esm_pll` n'est pas normalisée par la longueur**, donc mécaniquement liée à la taille du design. La version 0.4.0 se contentait de le déclarer et de laisser le témoin `longueur_sequence` l'exposer. **Cela ne suffit pas** : on saurait qu'il y a un confondant sans savoir ce qui reste quand on le retire. Depuis la 0.5.0 elle est accompagnée de `esm_pll_par_residu` (§4bis.6).
 
 **DE-STRESS (29)** — 15 colonnes évaluées dans **chacun** des deux fichiers, qui portent les mêmes 70 noms dans le même ordre, et sont identifiées au verdict par leur fichier (`packing_density@binder_only`, `packing_density@with_egfr`) :
 
@@ -154,6 +158,16 @@ Jointure : les identifiants de `with_egfr` s'apparient directement ; ceux de `bi
 
 **Foldseek (14)** — `fident`, `bits`, `alntmscore`, `qtmscore`, `ttmscore`, `lddt`, `prob`, chacun dans ses deux variantes `_swissprot` et `_pdb`, **plus grand est mieux**. Couverture **393/402** : 53 positifs et 318 négatifs, **perte asymétrique**.
 
+**Colonnes dérivées (3)**, ajoutées en version 0.5.0 — voir §4bis.6 pour le motif et le dénominateur :
+
+| colonne dérivée | formule | brute associée | direction | population réelle |
+|---|---|---|---|---|
+| `esm_pll_par_residu` | `esm_pll / len(sequence)` | `esm_pll` | plus grand est mieux | 400/402 — 53 positifs, 325 négatifs |
+| `bits_swissprot_par_residu` | `bits_swissprot / len(sequence)` | `bits_swissprot` | plus grand est mieux | 393/402 — 53 positifs, 318 négatifs |
+| `bits_pdb_par_residu` | `bits_pdb / len(sequence)` | `bits_pdb` | plus grand est mieux | 393/402 — 53 positifs, 318 négatifs |
+
+Elles sont **dérivées et non distribuées** : leur nom n'existe dans aucun fichier, et leur formule est inscrite au gel. La population réelle de chacune est **celle de sa brute** — le dénominateur n'ajoute aucune perte, `sequence` étant complète. **Soit 50 colonnes évaluées en R2 : 4 + 14 + 15 + 14 + 3.**
+
 **Exclusions déclarées, communes ou propres :**
 
 - `evalue_swissprot` et `evalue_pdb` — **écartées.** Leurs étendues, [0,1943 ; 0,9468] et [0,2321 ; 0,9731], ne contiennent **aucune valeur petite**, alors qu'une E-value de recherche structurale descend normalement de plusieurs ordres de grandeur ; le README les décrit pourtant bien comme des E-values (inv. §1.9). L'ambiguïté n'est pas levée, et une colonne dont on ne sait pas ce qu'elle mesure ne peut pas recevoir de direction déclarée. **Écartée plutôt que devinée.**
@@ -164,17 +178,51 @@ Jointure : les identifiants de `with_egfr` s'apparient directement ; ceux de `bi
 - Les 21 `composition_*`, les 8 `ss_prop_*`, et `mass`, `num_residues`, `charge`, `isoelectric_point` — **écartées des colonnes évaluées.** Ce sont exactement des **propriétés grossières de la séquence**, c'est-à-dire le rôle que tiennent désormais les cinq témoins triviaux du §5. Les ranger du côté du pipeline aurait fait passer un confondant pour un résultat.
 - `similarity_check` — **écartée aux deux tours**, et rapportée comme **covariable descriptive**, sans AUC ni verdict. Double motif : aucune direction ne se défend *a priori* — c'est une mesure de proximité à des séquences connues, utilisée par la compétition comme règle d'éligibilité et non comme prédicteur de liaison, et le §8.2 exige une direction déclarée ; et son absence **n'est pas une donnée manquante mais une information**, le README disant qu'une valeur nulle signifie qu'aucun appariement n'a été trouvé dans aucune base (inv. §6), de sorte que sa population réelle n'est pas comparable.
 
-### 4bis.5 Multiplicité : l'espérance de franchissements fortuits est inscrite
+### 4bis.6 Normalisation par la longueur — quatorze colonnes, pas une
 
-**14 colonnes jugées en R1, 47 en R2**, plus 5 témoins triviaux par tour qui ne reçoivent pas de verdict. La correction de multiplicité reste **aucune** (§6).
+> **Ajouté en version 0.5.0.** Une colonne qui est une **somme non normalisée sur les résidus** croît mécaniquement avec la taille du design : elle est confondue avec le témoin `longueur_sequence`. Pour chacune, une colonne **dérivée** normalisée est évaluée **à côté** de la brute, et les deux sont rapportées **ensemble**.
 
-> Si **aucune** colonne ne séparait, le nombre attendu de colonnes franchissant la barre par hasard serait de **14 × 0,05 = 0,70 en R1** et de **47 × 0,05 = 2,35 en R2**.
+**Ce que chaque paire répond.** La brute : *ce classeur classe-t-il ?* La dérivée : *classe-t-il encore une fois la longueur retirée ?* Une brute qui sépare et une dérivée qui ne sépare plus désigne un classeur **dont le pouvoir vient de la taille du design**.
 
-Ces deux nombres sont inscrits **ici, avant tout calcul**, et le verdict les rappelle à côté du nombre de franchissements observés.
+**Dénominateur : `len(sequence)`**, sur la colonne `sequence` du `result_summary` du tour.
+
+Trois raisons, et la première est décisive. C'est le **dénominateur exact du témoin** `longueur_sequence` : la dérivée est ainsi déconfondue *contre le témoin lui-même*, non contre une grandeur approchante. Ensuite `sequence` est **complète aux deux tours** — 202 et 402 valeurs, zéro manquant (inv. §1.1 et §1.4) — alors que `num_residues` vit dans DE-STRESS, n'existe **qu'en R2**, et n'y couvre que 400 designs sur 402 : le prendre aurait fait dépendre une colonne de R2 de la couverture de DE-STRESS, **et n'aurait fourni aucun dénominateur à R1**. Enfin la PLL d'ESM2 est une somme sur les **positions de la séquence**, non sur les résidus résolus d'une structure.
+
+> **Écart à l'instruction, déclaré et vérifié sans conséquence.** La consigne demandait `esm_pll / num_residues`. Le dénominateur retenu est `len(sequence)`. **C'est vérifié : `num_residues` de `destress_binder_only.csv` égale `len(sequence)` pour les 400 designs où les deux existent, sans un seul désaccord, et ni l'une ni l'autre n'a de valeur manquante.** Le choix ne change donc aucune valeur et ajoute deux designs de couverture. À ne pas confondre avec `num_residues` de `destress_binder_with_egfr.csv`, qui compte les résidus du **complexe** — 634 à 871 — et dont l'emploi comme dénominateur aurait été une faute.
+
+#### Quatorze colonnes sont des sommes non normalisées, et douze sont en R1
+
+| famille | colonnes | pourquoi extensive |
+|---|---|---|
+| HADDOCK `vdw`, `elec`, `desolv`, `total`, `composite_score` | 10 (`_best` et `_mean`) | énergies d'interaction, sommes sur les paires d'atomes de l'interface |
+| HADDOCK `bsa` | 2 | surface enfouie, croît avec la taille |
+| Foldseek `bits_swissprot`, `bits_pdb` | 2 | score de bits, croît avec la longueur d'alignement |
+| ESM `esm_pll` | 1 | PLL non normalisée, somme sur les positions |
+
+**C'était la plus grosse omission de la version 0.4.0** : le confondant y était déclaré pour `esm_pll` seule, alors qu'il touchait surtout **R1**, où **douze des quatorze colonnes évaluées** sont des sommes non normalisées.
+
+**Deux réserves, inscrites plutôt que les familles écartées.**
+
+- **`bsa` est sur-corrigée.** Une surface croît avec la taille plus lentement qu'un compte de résidus — approximativement comme la puissance ⅔ du volume pour un corps compact — de sorte que la division par la longueur **sur-corrige** : la dérivée décroîtra avec la taille là où la brute croissait. La paire **borne** l'effet de taille au lieu de l'éliminer. L'exclure aurait laissé un confondant non mesuré.
+- **`bits` serait mieux normalisée par `alnlen_*`**, la longueur de l'alignement, que par celle de la séquence. Le gel retient quand même `len(sequence)`, pour que le dénominateur soit **unique** et soit celui du témoin contre lequel on déconfond. La correction est partielle, et c'est écrit.
+
+**Vérifiées et non concernées** : `pae_interaction` et `plddt` sont des **moyennes** ; `iptm`, `fident_*`, `alntmscore_*`, `qtmscore_*`, `ttmscore_*`, `lddt_*`, `prob_*` sont bornées dans [0, 1] ; les familles `budeff_*_per_aa`, `evoef2_*_per_aa`, `rosetta_total_per_aa`, `hydrophobic_fitness_per_aa` **portent la normalisation dans leur nom**, DE-STRESS les divisant déjà par le nombre d'acides aminés ; `packing_density` est une densité ; `aggrescan3d_avg_value` est une moyenne, et `aggrescan3d_min_value` / `aggrescan3d_max_value` sont des **extrêmes**, qui ne sont pas des sommes.
+
+**Le coût est assumé.** R1 passe de 14 à 26 colonnes, R2 de 47 à 50. Le prix est une **multiplicité accrue**, payée en l'écrivant : on ne gagne pas un contrôle de confondant sans payer en multiplicité, et le §4bis.7 met l'espérance à jour en conséquence.
+
+### 4bis.7 Multiplicité : l'espérance de franchissements fortuits est inscrite
+
+**26 colonnes jugées en R1, 50 en R2**, plus 5 témoins triviaux par tour qui ne reçoivent pas de verdict. La correction reste **aucune** (§6).
+
+> Si **aucune** colonne ne séparait, le nombre attendu de colonnes franchissant la barre par hasard serait de **26 × 0,05 = 1,30 en R1** et de **50 × 0,05 = 2,50 en R2**.
+
+Ces deux nombres sont inscrits **ici, avant tout calcul**, et le verdict les rappelle à côté du nombre de franchissements observés. En version 0.4.0 ils valaient 0,70 et 2,35, pour 14 et 47 colonnes : **la hausse est le prix de la déconfusion par la longueur**, inscrite dans le même mouvement que les colonnes qui la causent.
+
+**Une dépendance déclarée.** Ces nombres comptent les colonnes comme si leurs franchissements étaient des événements distincts. **Les espérances restent exactes sous dépendance** — l'espérance d'une somme est la somme des espérances, quelle que soit la corrélation. En revanche la **variance** du nombre de franchissements en dépend, et la corrélation est forte : une brute et sa dérivée portent sur la même grandeur, les variantes `_best` et `_mean` d'une famille HADDOCK sur le même agrégat, et les deux fichiers DE-STRESS partagent 15 noms. Le nombre observé sera donc **plus dispersé** autour de son espérance que sous indépendance : voir plusieurs franchissements d'un coup est plus probable qu'un comptage naïf ne le suggère, **et moins informatif**. La variance n'est pas chiffrée, et son absence est déclarée plutôt que comblée par une hypothèse d'indépendance qui serait fausse.
 
 **Motif.** Le refus de corriger est cohérent — aucun verdict global n'est formé. Mais l'absence de correction ne dispense pas de dire **combien de franchissements le hasard produit** : sans ce chiffre, deux ou trois colonnes franchissant la barre en R2 se liraient comme un résultat alors que c'est l'espérance sous l'hypothèse nulle. La contrepartie déclarée du refus de corriger n'est donc plus seulement « rapporter toutes les colonnes », mais **« rapporter toutes les colonnes et l'espérance de franchissements fortuits »**.
 
-**Ce que cela n'autorise pas.** Ce chiffre ne devient pas un seuil. Il n'est pas permis de déclarer une colonne significative parce que le nombre de franchissements dépasse 2,35, ni de rejeter une colonne parce qu'il ne le dépasse pas : aucun verdict global n'est formé, et celui de chaque colonne reste celui du §6.
+**Ce que cela n'autorise pas.** Ce chiffre ne devient pas un seuil. Il n'est pas permis de déclarer une colonne significative parce que le nombre de franchissements dépasse l'espérance du tour, ni de rejeter une colonne parce qu'il ne la dépasse pas : aucun verdict global n'est formé, et celui de chaque colonne reste celui du §6.
 
 ---
 
@@ -236,9 +284,48 @@ C'est une règle **différente** de celle du §8.2, qui s'applique aux colonnes 
 
 **Le biais que cela introduit est déclaré.** Prendre le maximum sur deux orientations de la même statistique sur les mêmes données **est une sélection**. Sous l'hypothèse nulle, un témoin sans aucune information lira donc au-dessus de 0,5, et d'autant plus que l'effectif est faible : sur R1, où σ(AUC) vaut environ 0,106 aux effectifs de la règle principale (§9.5), un témoin purement bruité lira en moyenne autour de **0,58**. Le biais est borné, et il va dans le sens qui rend la comparaison **plus difficile à passer** pour les colonnes *in silico* : c'est le sens dans lequel on accepte de se tromper, puisque le risque dont on se garde est de créditer le pipeline. En contrepartie, un témoin trivial **ne peut jamais** être présenté comme « établissant une séparation » — le gel le lui interdit.
 
-### 5.2 Règle de lecture
+### 5.2 Règle de lecture — asymétrique, corrigée en version 0.5.0
 
-> Une colonne *in silico* dont l'AUC **ne dépasse pas** la meilleure des cinq lignes de base triviales du même tour est rapportée au verdict comme **ne démontrant aucun apport sur sa propre information** : ce qu'elle classe, une propriété grossière de la séquence le classe aussi bien.
+**La barre des témoins est gonflée deux fois**, et les deux gonflements vont dans le même sens :
+
+1. la statistique **sans orientation** `max(AUC, 1−AUC)`, déclarée et chiffrée en 0.4.0 ;
+2. le choix du **meilleur des cinq** témoins — un maximum sur cinq variables, non la valeur d'une seule. **Non chiffré en 0.4.0.**
+
+Les deux durcissent la comparaison pour les colonnes *in silico*, ce qui est le bon sens — le risque dont on se garde est de créditer le pipeline. Mais la conséquence sur la lecture est **asymétrique**, et elle s'inscrit avant tout calcul :
+
+> - Une colonne qui **dépasse** la meilleure ligne de base triviale est un **résultat fort** : la barre est conservatrice par construction, et elle a été franchie malgré deux gonflements qui jouaient contre la colonne.
+> - Une colonne qui **ne la dépasse pas** est un **résultat affaibli par le gonflement de la barre**, et **ne démontre pas l'absence d'apport**. Le verdict écrit « n'a pas dépassé une barre conservatrice ». Il lui est **interdit** d'écrire « ne démontre aucun apport » sans cette réserve.
+
+**La formulation de la version 0.4.0 est corrigée.** Elle disait « ne démontrant aucun apport sur sa propre information », ce qui présentait **un échec à franchir une barre gonflée comme une démonstration d'absence**. C'était l'erreur symétrique de celle que la 0.2.0 avait corrigée sur le pire rang.
+
+#### Où se situe la barre sous absence totale d'information
+
+Sous absence d'information, l'AUC d'un témoin est centrée sur 0,5 d'écart type σ, et la statistique sans orientation vaut `0,5 + |AUC − 0,5|`. Si l'AUC est approchée par une normale, `|AUC − 0,5|` suit une demi-normale d'échelle σ, et l'espérance du maximum de *k* telles variables **indépendantes** vaut `σ · E[max de k |Z|]`, calculée par intégration numérique de `1 − (2Φ(x) − 1)^k` : **0,79788** pour *k* = 1 et **1,56983** pour *k* = 5. σ est pris sous l'hypothèse nulle par la formule de Hanley et McNeil, la même qu'au §9.5.
+
+| tour | lecture | σ sous H₀ | un témoin | **max des cinq, borne** |
+|---|---|---|---|---|
+| R1 | règle principale | 0,1059 | 0,5845 | **0,6662** |
+| R1 | sensibilité `kd` strict | 0,1322 | 0,6055 | **0,7075** |
+| R2 | règle principale | 0,0421 | 0,5336 | **0,5661** |
+| R2 | sensibilité `kd` strict | 0,0455 | 0,5363 | **0,5714** |
+
+**C'est une borne supérieure, pas une estimation.** L'indépendance des cinq témoins est **fausse**, et fausse dans le sens qui gonfle le chiffre : `fraction_hydrophobe` et `fraction_aromatique` partagent F, W et Y **par construction** ; `fraction_chargee` et `charge_nette_ph7` partagent D, E, K et R ; et toutes les fractions sont liées à la longueur par leur dénominateur. L'espérance du maximum de cinq variables corrélées est **inférieure** à celle de cinq indépendantes. Le chiffre inscrit est donc un **plafond**, et la barre réelle sous bruit est plus basse.
+
+**À huit positifs, le chiffre n'est pas fiable, et c'est dit.** L'approximation normale de la loi de l'AUC sous H₀ n'est pas valable à 8 positifs — et moins encore à 5. La statistique *U* de Mann-Whitney y est fortement **discrète**, sa loi nulle est irrégulière, et ses queues ne sont pas celles d'une normale. **Le 0,6662 de R1 est une indication d'ordre de grandeur, pas une valeur sur laquelle appuyer une lecture.** Celui de R2, à 55 positifs, est raisonnablement fiable.
+
+**Ce qui est inscrit pour R1 est donc le constat qualitatif**, qui ne dépend pas de la précision du chiffre :
+
+> Sous bruit pur, la barre des cinq témoins de R1 se situe **au voisinage de l'AUC minimale détectable du tour** : 0,666 contre 0,677 (§9.5). Les deux barres coïncident à un centième près, et aucune précision supplémentaire ne changerait cette conclusion.
+
+#### Et la coïncidence est structurelle, non propre à R1
+
+L'AUC minimale détectable vaut approximativement `0,5 + 1,645σ`. L'espérance du maximum de cinq témoins indépendants vaut `0,5 + 1,570σ`. **Le rapport est de 0,954 quel que soit σ.** La barre des témoins sous bruit pur se situe donc, **par construction**, juste sous le seuil de détectabilité — vérifié sur R2 : 0,5661 contre 0,5707.
+
+**La conséquence s'écrit sans détour : sous l'hypothèse nulle, la comparaison aux témoins n'ajoute presque rien en sévérité à la règle de décision.** Ce qu'elle ajoute est ailleurs. Elle devient informative exactement quand les témoins portent un **vrai** signal — le cas plausible, non le cas nul : sur `esr1`, à l'étape 7, les lignes de base triviales atteignaient **0,89** d'AUC et battaient le pipeline de 0,095. **C'est contre ce cas-là que les témoins protègent**, et c'est pourquoi ils restent obligatoires.
+
+**Ce que cela n'autorise pas.** Ce chiffre ne devient ni un seuil ni une correction. Il n'est pas permis de retrancher la barre sous bruit de la barre observée, ni de déclarer qu'une colonne a « quasiment dépassé » les témoins.
+
+### 5.3 La règle de lecture ne décide de rien
 
 **Cette règle est DESCRIPTIVE.** Elle ne modifie pas la règle de décision du §6, qui reste la seule : borne inférieure de l'IC 95 % > 0,5. Une colonne peut donc être **à la fois** SEPARATION_ETABLIE **et** sans apport démontré, et le verdict porte les deux mentions côte à côte sans que l'une annule l'autre. Elle est **figée en version 0.4.0, avant tout calcul**, et n'est pas une règle ajoutée après avoir vu un chiffre.
 
@@ -557,18 +644,20 @@ Liste tenue à jour à chaque version. **Deux limites de la version 0.3.0 ont ce
 
 2. **R1 est sous-puissant.** Avec 8 liants, aucune AUC inférieure à **0,677** n'y est distinguable de 0,5 (§9.5). C'est désormais **la limite la plus sérieuse du protocole**, et elle est chiffrée plutôt que déclarée. Une NON_ETABLIE sur R1 se lit comme un manque d'effectif, pas comme une absence de séparation. R2, avec 55 liants et un seuil détectable de 0,571, porte l'exercice.
 
-3. **Le contrôle de trivialité existe, mais il est faible.** Les trois lignes de base chimiques de l'étape 7 restent non transposables ; cinq témoins triviaux de séquence les remplacent depuis la version 0.4.0 (§5), et c'est beaucoup mieux que rien. Mais la comparaison reste **descriptive, non appariée et sans intervalle** (§5.2), et sa statistique sans orientation est **biaisée vers le haut** par construction (§5.1). Elle dit si une propriété grossière classe aussi bien ; elle ne dit pas si l'écart est distinguable du bruit.
+3. **Le contrôle de trivialité existe, mais sa barre est gonflée deux fois.** Les trois lignes de base chimiques de l'étape 7 restent non transposables ; cinq témoins triviaux de séquence les remplacent depuis la version 0.4.0 (§5). Mais la comparaison reste **descriptive, non appariée et sans intervalle** (§5.3), et sa barre est gonflée par la statistique sans orientation **et** par le choix du meilleur des cinq. Les deux gonflements sont chiffrés en §5.2, et la conséquence est inscrite : **un dépassement est un résultat fort, un non-dépassement ne démontre pas l'absence d'apport.** Conséquence plus gênante, également inscrite : sous bruit pur la barre des témoins se situe, **structurellement**, juste sous le seuil de détectabilité — 0,666 contre 0,677 sur R1, 0,566 contre 0,571 sur R2 — de sorte que **sous l'hypothèse nulle la comparaison n'ajoute presque rien en sévérité**. Elle protège contre le cas où les témoins portent un vrai signal, qui est le cas observé sur `esr1` et le motif de leur présence.
 
-4. **La population d'évaluation est réduite, et la réduction n'est pas aléatoire.** 75 designs de R1 sur 202 — **37 %** — et 22 de R2 sur 402 — **5,5 %** — sortent de l'évaluation au titre du §8.1. C'est le traitement juste, leur statut de liaison n'étant pas établi, mais la sortie est corrélée aux propriétés des designs. Le contrôle de distribution exclus/inclus la mesure **sans pouvoir la corriger**. Sur R1, une colonne est évaluée sur un tiers de designs en moins que le jeu distribué n'en contient.
+4. **Quatorze colonnes sont des sommes non normalisées sur les résidus**, dont douze des quatorze colonnes distribuées de R1. Chacune reçoit sa dérivée par résidu depuis la version 0.5.0 (§4bis.6), ce qui permet de voir ce qui reste la taille retirée. Mais la correction est **partielle pour deux familles** : `bsa` est une surface, donc **sur-corrigée** par une division par la longueur, et `bits` serait mieux normalisée par la longueur d'alignement. Les paires bornent l'effet de taille au lieu de l'éliminer.
 
-5. **La couverture varie d'une colonne à l'autre, et l'asymétrie entre classes subsiste.** DE-STRESS manque 2 designs de R2 et Foldseek 9, avec **3,6 % des positifs perdus contre 2,2 % des négatifs** (§4bis.2). La population réelle est déclarée par colonne, ce qui rend l'asymétrie visible mais ne l'annule pas.
+5. **La population d'évaluation est réduite, et la réduction n'est pas aléatoire.** 75 designs de R1 sur 202 — **37 %** — et 22 de R2 sur 402 — **5,5 %** — sortent de l'évaluation au titre du §8.1. C'est le traitement juste, leur statut de liaison n'étant pas établi, mais la sortie est corrélée aux propriétés des designs. Le contrôle de distribution exclus/inclus la mesure **sans pouvoir la corriger**. Sur R1, une colonne est évaluée sur un tiers de designs en moins que le jeu distribué n'en contient.
 
-6. **La redondance est mesurée et non corrigée.** Depuis la version 0.4.0 elle est chiffrée par similarité de Jaccard sur les 3-mers, à seuil figé (§4 ter) : elle n'est plus « non mesurée ». Mais aucune pondération n'en découle, et l'intervalle de confiance reste **optimiste** dans la mesure où des designs quasi identiques n'y sont pas traités comme dépendants. La mesure est de plus un indicateur de composition locale, non une identité d'alignement.
+6. **La couverture varie d'une colonne à l'autre, et l'asymétrie entre classes subsiste.** DE-STRESS manque 2 designs de R2 et Foldseek 9, avec **3,6 % des positifs perdus contre 2,2 % des négatifs** (§4bis.2). La population réelle est déclarée par colonne, ce qui rend l'asymétrie visible mais ne l'annule pas.
 
-7. **La multiplicité n'est pas corrigée.** 14 colonnes jugées en R1, 47 en R2, sans correction, par cohérence avec l'absence de verdict global (§6). L'espérance de franchissements fortuits — **0,70 et 2,35** — est inscrite avant tout calcul (§4bis.5), ce qui rend le risque lisible, mais ne le supprime pas.
+7. **La redondance est mesurée et non corrigée.** Depuis la version 0.4.0 elle est chiffrée par similarité de Jaccard sur les 3-mers, à seuil figé (§4 ter) : elle n'est plus « non mesurée ». Mais aucune pondération n'en découle, et l'intervalle de confiance reste **optimiste** dans la mesure où des designs quasi identiques n'y sont pas traités comme dépendants. La mesure est de plus un indicateur de composition locale, non une identité d'alignement.
 
-8. **Jeu non construit pour cet usage.** Les designs testés ont été sélectionnés par le règlement de la compétition, non échantillonnés pour mesurer un pouvoir de classement. Les deux populations ne sont pas tirées de la même manière d'un tour à l'autre, et aucune n'est représentative de l'espace des designs.
+8. **La multiplicité n'est pas corrigée, et elle a augmenté.** **26** colonnes jugées en R1, **50** en R2 depuis la version 0.5.0, sans correction, par cohérence avec l'absence de verdict global (§6). L'espérance de franchissements fortuits — **1,30 et 2,50** — est inscrite avant tout calcul (§4bis.7), ce qui rend le risque lisible mais ne le supprime pas. La hausse par rapport à la 0.4.0 est le **prix assumé** de la déconfusion par la longueur. S'y ajoute que la **variance** du nombre de franchissements n'est pas chiffrée, les colonnes étant fortement corrélées entre elles : plusieurs franchissements simultanés sont plus probables, et moins informatifs, qu'un comptage naïf ne le suggère.
 
-9. **L'unité de `kd` est une déduction.** Elle n'est écrite dans aucune source (§7.0). La règle principale ne dépend pas d'elle — le drapeau `binding` n'a pas d'unité — mais la sensibilité déclarée en dépend entièrement.
+9. **Jeu non construit pour cet usage.** Les designs testés ont été sélectionnés par le règlement de la compétition, non échantillonnés pour mesurer un pouvoir de classement. Les deux populations ne sont pas tirées de la même manière d'un tour à l'autre, et aucune n'est représentative de l'espace des designs.
 
-10. **Portée de l'héritage.** Les trois blocs importés du gel 07 portent sur la métrique et sur la quantification de l'incertitude. Ils ne transportent ni ses références opposables, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base, ni ses contrôles de biais chimiques. Ce qui est hérité est la **manière de calculer une AUC et son intervalle** — rien de plus.
+10. **L'unité de `kd` est une déduction.** Elle n'est écrite dans aucune source (§7.0). La règle principale ne dépend pas d'elle — le drapeau `binding` n'a pas d'unité — mais la sensibilité déclarée en dépend entièrement.
+
+11. **Portée de l'héritage.** Les trois blocs importés du gel 07 portent sur la métrique et sur la quantification de l'incertitude. Ils ne transportent ni ses références opposables, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base, ni ses contrôles de biais chimiques. Ce qui est hérité est la **manière de calculer une AUC et son intervalle** — rien de plus.

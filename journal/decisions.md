@@ -3394,3 +3394,150 @@ désormais chiffrée.
 - `statut = "redaction"`. `scripts/08_valider_externe.py` n'est toujours pas créé.
 
 Document, gel, `.sha256`, manifeste et journal sont mis à jour **dans un seul commit**.
+
+---
+
+## 2026-11-29 — Protocole 08 en 0.5.0 : quatorze sommes non normalisées, et la barre des témoins est au seuil de détectabilité
+
+Gel 08 de **0.4.0 à 0.5.0**. Deux additions. `en_attente` reste **vide**, les six points restent
+levés avec `post_hoc: false`, le statut reste **`redaction`**. **Aucune AUC calculée.**
+
+### Addition 1 — la normalisation par la longueur touche quatorze colonnes, pas une
+
+La version 0.4.0 signalait qu'`esm_pll` n'est pas normalisée et laissait le témoin
+`longueur_sequence` l'exposer. **Cela ne suffisait pas** : on savait qu'il y avait un confondant
+sans savoir ce qui reste quand on le retire. Chaque somme non normalisée reçoit donc une colonne
+**dérivée**, évaluée et rapportée **avec** sa brute. La brute répond « ce classeur classe-t-il »,
+la dérivée répond « classe-t-il encore une fois la longueur retirée ».
+
+**Et la recherche demandée a trouvé quatorze colonnes, dont douze en R1.** C'était la plus
+grosse omission de la 0.4.0 : le confondant y était déclaré pour `esm_pll` seule alors qu'il
+touchait surtout R1, où **douze des quatorze colonnes distribuées** sont des sommes non
+normalisées.
+
+| famille | colonnes | pourquoi extensive |
+|---|---|---|
+| HADDOCK `vdw`, `elec`, `desolv`, `total`, `composite_score` | 10 | énergies d'interaction, sommes sur les paires d'atomes |
+| HADDOCK `bsa` | 2 | surface enfouie |
+| Foldseek `bits_swissprot`, `bits_pdb` | 2 | score de bits, croît avec l'alignement |
+| ESM `esm_pll` | 1 | PLL non normalisée, somme sur les positions |
+
+**Vérifiées et non concernées** : `pae_interaction` et `plddt` sont des moyennes ; `iptm`,
+`fident_*`, les trois `*tmscore_*`, `lddt_*` et `prob_*` sont bornées dans [0, 1] ; les familles
+`budeff_*_per_aa`, `evoef2_*_per_aa`, `rosetta_total_per_aa` et `hydrophobic_fitness_per_aa`
+portent la normalisation **dans leur nom** ; `packing_density` est une densité ;
+`aggrescan3d_avg_value` est une moyenne et les `min`/`max` sont des extrêmes, non des sommes.
+
+**Dénominateur : `len(sequence)`, et non `num_residues`.** Écart à la consigne, déclaré, et
+**vérifié sans conséquence numérique** : `num_residues` de `destress_binder_only.csv` égale
+`len(sequence)` pour les 400 designs où les deux existent, **sans un seul désaccord**, et ni
+l'une ni l'autre n'a de valeur manquante. Le choix ne change donc aucune valeur et ajoute deux
+designs de couverture. Trois motifs : c'est le dénominateur **exact du témoin** contre lequel on
+déconfond ; `sequence` est **complète aux deux tours** quand `num_residues` n'existe qu'en R2 et
+n'y couvre que 400 designs sur 402, ce qui n'aurait fourni **aucun dénominateur à R1** ; et la
+PLL d'ESM2 est une somme sur les positions de la séquence, non sur les résidus résolus d'une
+structure. À ne pas confondre avec le `num_residues` de `with_egfr`, qui compte les résidus du
+**complexe**, de 634 à 871, et dont l'emploi aurait été une faute.
+
+**Deux réserves inscrites plutôt que les familles écartées.** `bsa` est une **surface** : elle
+croît plus lentement qu'un compte de résidus, donc la division par la longueur **sur-corrige**,
+et la paire borne l'effet de taille au lieu de l'éliminer. `bits` serait mieux normalisée par la
+longueur d'alignement `alnlen_*` ; le gel retient quand même `len(sequence)` pour garder un
+dénominateur unique, celui du témoin. L'exclusion de ces familles aurait laissé un confondant
+non mesuré ; la sur-correction est déclarée.
+
+**Comptes et multiplicité mis à jour.** R1 passe de 14 à **26** colonnes, R2 de 47 à **50**.
+L'espérance de franchissements fortuits passe de 0,70 et 2,35 à **1,30 et 2,50**. La hausse est
+le prix de la déconfusion, inscrite dans le même mouvement que les colonnes qui la causent :
+on ne gagne pas un contrôle de confondant sans payer en multiplicité.
+
+**Une dépendance déclarée en passant.** Les espérances restent **exactes sous dépendance** —
+l'espérance d'une somme est la somme des espérances. C'est la **variance** du nombre de
+franchissements qui dépend de la corrélation, et celle-ci est forte : une brute et sa dérivée
+portent sur la même grandeur, `_best` et `_mean` sur le même agrégat, et les deux fichiers
+DE-STRESS partagent 15 noms. Le nombre observé sera plus dispersé que sous indépendance : voir
+plusieurs franchissements d'un coup est plus probable, **et moins informatif**. La variance n'est
+pas chiffrée, et l'absence est déclarée plutôt que comblée par une hypothèse fausse.
+
+### Addition 2 — la lecture est asymétrique, et la coïncidence trouvée est structurelle
+
+La barre des témoins est gonflée **deux fois** : par la statistique sans orientation, déjà
+chiffrée en 0.4.0, et par le **choix du meilleur des cinq**, qui ne l'était pas. Les deux
+durcissent la comparaison pour le pipeline, ce qui est le bon sens, mais la conséquence sur la
+lecture est asymétrique et s'inscrit avant tout calcul :
+
+- une colonne qui **dépasse** la meilleure ligne de base est un **résultat fort**, la barre étant
+  conservatrice et franchie malgré deux gonflements défavorables ;
+- une colonne qui **ne la dépasse pas** est un **résultat affaibli par le gonflement de la
+  barre**, et **ne démontre pas** l'absence d'apport. Le verdict écrit « n'a pas dépassé une
+  barre conservatrice », et il lui est **interdit** d'écrire « ne démontre aucun apport » sans
+  cette réserve.
+
+**La formulation de la 0.4.0 est corrigée.** Elle disait « ne démontrant aucun apport sur sa
+propre information », ce qui présentait **un échec à franchir une barre gonflée comme une
+démonstration d'absence**. C'est l'erreur symétrique de celle que la 0.2.0 a corrigée sur le
+pire rang, et elle venait de moi.
+
+**Espérance du maximum des cinq témoins sous absence d'information.** Méthode : sous H₀ la
+statistique sans orientation vaut `0,5 + |AUC − 0,5|`, approchée par une demi-normale d'échelle
+σ ; l'espérance du maximum de *k* telles variables indépendantes vaut `σ · E[max de k |Z|]`,
+calculée par intégration numérique de `1 − (2Φ(x) − 1)^k` — 0,79788 pour *k* = 1 et **1,56983**
+pour *k* = 5. σ est pris par Hanley et McNeil, comme au bloc de puissance.
+
+| tour | lecture | σ sous H₀ | un témoin | max des cinq, borne |
+|---|---|---|---|---|
+| R1 | règle principale | 0,1059 | 0,5845 | **0,6662** |
+| R1 | sensibilité `kd` strict | 0,1322 | 0,6055 | 0,7075 |
+| R2 | règle principale | 0,0421 | 0,5336 | **0,5661** |
+| R2 | sensibilité `kd` strict | 0,0455 | 0,5363 | 0,5714 |
+
+**C'est une borne supérieure.** L'indépendance des cinq témoins est **fausse**, et dans le sens
+qui gonfle le chiffre : `fraction_hydrophobe` et `fraction_aromatique` partagent F, W et Y **par
+construction**, `fraction_chargee` et `charge_nette_ph7` partagent D, E, K et R, et toutes les
+fractions sont liées à la longueur par leur dénominateur. Le maximum de cinq variables corrélées
+a une espérance **inférieure**. Le chiffre est un plafond.
+
+**À huit positifs le chiffre n'est pas fiable, et c'est dit plutôt que masqué.**
+L'approximation normale ne vaut pas à 8 positifs : la statistique *U* y est fortement discrète,
+sa loi nulle irrégulière, ses queues non normales. Le 0,6662 de R1 est une **indication d'ordre
+de grandeur**. Ce qui est inscrit pour R1 est donc la **borne qualitative**, qui ne dépend pas de
+la précision : *sous bruit pur, la barre des cinq témoins de R1 se situe au voisinage de l'AUC
+minimale détectable du tour* — 0,666 contre 0,677. Aucune précision supplémentaire ne changerait
+cette conclusion. Le chiffre de R2, à 55 positifs, est raisonnablement fiable.
+
+**Et la coïncidence n'est pas propre à R1 : elle est structurelle.** L'AUC minimale détectable
+vaut ≈ `0,5 + 1,645σ` ; l'espérance du maximum de cinq témoins indépendants vaut
+`0,5 + 1,570σ`. **Le rapport est 0,954 quel que soit σ**, et c'est vérifié sur R2 : 0,5661 contre
+0,5707. La barre des témoins sous bruit pur se situe donc, par construction, **juste sous le
+seuil de détectabilité**.
+
+**La conséquence s'écrit sans détour, et elle me coûte quelque chose : sous l'hypothèse nulle, la
+comparaison aux témoins n'ajoute presque rien en sévérité à la règle de décision.** Ce que
+j'avais présenté en 0.4.0 comme un durcissement de la barre n'en est pas un dans le cas nul. Ce
+que les témoins ajoutent est ailleurs, et c'est réel : ils deviennent informatifs exactement
+quand ils portent un **vrai** signal — le cas plausible, non le cas nul. Sur `esr1`, à l'étape 7,
+les lignes de base triviales atteignaient **0,89** d'AUC et battaient le pipeline de 0,095. C'est
+contre ce cas-là qu'elles protègent, et c'est pourquoi elles restent obligatoires.
+
+Ni le chiffre ni la borne ne deviennent un seuil : il est interdit de retrancher la barre sous
+bruit de la barre observée, ou de déclarer qu'une colonne a « quasiment dépassé » les témoins.
+
+### Vérifications rendues
+
+- `gel07[bloc] == gel08[bloc]` **vrai** pour les trois blocs importés, par comparaison simple.
+- Empreinte du gel 07 épinglée inchangée à
+  `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` et égale à l'empreinte réelle.
+- Empreinte du gel 08 au `.md` égale à l'empreinte réelle :
+  `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a`.
+- `sha256sum -c` passe ; versions concordantes à **0.5.0**.
+- `git diff` **vide** sur l'étape 7 et `src/criblage/` ; clones `r1` et `r2` intacts.
+- Limites du §10 : **numérotées 1 à 11, sans doublon ni saut** — un doublon créé par l'insertion
+  a été détecté par le script et corrigé avant le commit.
+- `en_attente` vide ; `points_leves` porte six points, tous `post_hoc: false` ; statut
+  `redaction`.
+- **Cohérence du compte de colonnes entre le gel, le `.md` et l'espérance** : gel R1 = 26 =
+  2 + 12 + 12 et R2 = 50 = 4 + 14 + 15 + 14 + 3, mêmes nombres au `.md`, et espérances
+  26 × 0,05 = 1,30 et 50 × 0,05 = 2,50 aux deux endroits.
+- `scripts/08_valider_externe.py` n'est toujours pas créé.
+
+Document, gel, `.sha256` et journal sont mis à jour **dans un seul commit**.
