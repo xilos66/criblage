@@ -2875,3 +2875,65 @@ BEDROC α80,5 = 0,9735 · logAUC ajusté = **+26,38 %** (DUD-E publie 24,73 pour
   chiffre, et elle l'a été.
 - **IC percentile contre BCa** : bornes basses à 0,000442 l'une de l'autre, sous
   le seuil de signalement de 0,01. Borne retenue : celle du BCa, la plus basse.
+
+---
+
+## 2026-11-29 — Protocole 08 : validation externe sur un jeu de designs protéiques
+
+**Version** : — → `08_validation_externe.md` 0.1.0, `08_validation_externe.gel.json` 0.1.0
+**SHA-256 du gel 08** : `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3`
+**SHA-256 du protocole 08** : `cabd11b11a78feff862992389bc4c88e6b525e5f6846e6f6a6cd92cb7b63fd2a`
+**Statut** : `redaction` — `en_attente` à cinq points bloquants, aucun calcul autorisé
+**Effet sur le gel 07** : **aucun**. `07_validation.md` 0.13.1, `07_validation.gel.json` 0.9.0 et son `.sha256` sont inchangés, de même que tous les modules de `src/criblage/`.
+
+Ouverture d'un protocole **distinct** de l'étape 7, pour évaluer des métriques *in silico* comme classeurs de designs protéiques sur un jeu externe : la compétition EGFR d'Adaptyv Bio, deux tours. Le protocole est écrit avant tout inventaire du jeu et avant tout calcul, pour la même raison que l'étape 7 l'a été avant les étapes 1 à 6.
+
+### Ce qui est hérité, et ce qui ne l'est pas
+
+Trois blocs du gel 07 v0.9.0 sont importés **verbatim** : `metrique_primaire` (`auc_roc`), `promotion_metrique_secondaire_interdite` (`true`), et l'intégralité du bloc `incertitude` — bootstrap stratifié, 10 000 réplicats, IC 95 %, percentile en primaire, BCa en contrôle, seuil de désaccord 0,01, règle « retenir la borne basse la plus basse et signaler ». L'identité verbatim a été vérifiée par comparaison des deux objets JSON.
+
+L'empreinte du gel 07 (`3b8f94a9…8ca2`) est consignée dans le gel 08 et inscrite à l'en-tête du `.md` : elle **épingle l'héritage**, de sorte qu'une évolution du gel 07 soit détectable et impose un réexamen, plutôt qu'un ajustement silencieux. La couche `src/criblage/validation/` est appelée telle quelle, sans modification.
+
+L'héritage **ne transporte pas** les références opposables de l'étape 7, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base chimiques, ni ses contrôles de biais fondés sur la similarité moléculaire. Ce qui est hérité est la manière de calculer une AUC et son intervalle.
+
+### Décisions arrêtées
+
+**Hors étalonnage, clause explicite.** Ce jeu n'entre jamais dans le bloc `cibles` du gel 07. Son verdict ne participe pas à la règle intersection-union de l'étape 7 et ne peut **ni valoir ni empêcher** une RÉUSSITE sur `aces` ou `casp3`. Motif : le critère de réussite a été arrêté avant les calculs sur deux cibles nommées ; y adjoindre après coup un troisième jeu, choisi plus tard et sans référence opposable, déplacerait la barre après avoir commencé à voir des chiffres.
+
+**Aucune référence externe opposable.** Les critères 2 et 3 du §2 de l'étape 7 — programme nommé, métrique définie sans ambiguïté — sont hors d'atteinte : il n'existe aucune AUC publiée produite par un programme nommé sur ce jeu. Les taux de touche annoncés par Adaptyv (environ 3 % au tour 1, environ 13 % au tour 2) passent en statut `repere_historique` : cités au verdict, jamais seuil. Un taux de touche est une prévalence, pas une mesure de pouvoir de classement, et l'écart entre les deux tours mesure un changement de règlement autant qu'un changement de qualité.
+
+**Ligne de base unique : le hasard**, AUC 0,5 analytique, obligatoire. C'est la seule référence de décision. La barre est basse, et le protocole l'écrit : la franchir n'établit qu'une séparation non nulle.
+
+**Règle de décision par colonne de métrique** : `SEPARATION_ETABLIE` si borne inférieure de l'IC 95 % de l'AUC > 0,5, `NON_ETABLIE` sinon. AUC ponctuelle insuffisante, test unilatéral. **Pas de verdict global** : les colonnes sont des classeurs distincts, non des hypothèses sur un même objet ; les conjoindre n'a pas de sens, et une disjonction équivaudrait à retenir la plus favorable après l'avoir vue. En contrepartie de l'absence de correction de multiplicité, la liste des colonnes est arrêtée avant tout calcul et le verdict rapporte **toutes** les colonnes évaluées, y compris en `NON_ETABLIE`.
+
+**Traitement.** Unité d'analyse : le design. Clé d'identité : SHA-256 de la séquence d'acides aminés en majuscules — la mise en majuscules est explicite, une casse hétérogène produirait deux empreintes pour une même séquence. **Agrégation : aucune** ; `agreger_par_parente` et `normaliser_etats` ne sont pas appelées, faute d'états ionisés ou stéréoisomères à énumérer — un `max` sur un groupe de taille un serait une opération sans contenu. Doublon liant/non-liant : erreur fatale. Ex aequo : rang moyen. Estimateur : U de Mann-Whitney.
+
+**Échecs d'expression : rang le plus mauvais, exclusion interdite**, alerte au-delà de 5 points d'écart entre classes. Un design qui ne s'exprime pas n'est pas un non-liant — son affinité est inconnue. Mais l'exclure n'est pas neutre : l'exclusion silencieuse est un **biais de sélection**, qui retire du dénominateur des designs dont l'échec est corrélé aux métriques évaluées. Si les designs les plus mal notés sont aussi ceux qui échouent à s'exprimer, les exclure améliore mécaniquement l'AUC sans qu'aucune séparation n'ait été établie. C'est l'analogue direct de `echec_amarrage` dans l'étape 7, et le choix retenu est conservateur sur la métrique : il peut déprimer l'AUC, jamais la gonfler.
+
+**Sens des scores déclaré et vérifié.** Chaque colonne déclare `plus_grand_est_mieux` ou `plus_petit_est_mieux`, vérifié par `verifier_coherence_de_signe` avant tout calcul, échec bloquant. Une inversion non détectée ne produit pas d'erreur visible mais une **AUC symétrique parfaitement crédible** : 0,28 à l'endroit, 0,72 dans l'autre sens, et rien dans le chiffre ne dit laquelle est la bonne lecture. Le risque est aggravé par l'hétérogénéité des conventions entre énergies et scores de confiance.
+
+**Deux tours analysés séparément**, mise en commun interdite sans déclaration explicite et en plus des analyses séparées. Les règlements diffèrent ; une AUC sur les deux tours réunis ne serait l'AUC d'aucune expérience.
+
+**Sources** : les deux dépôts Adaptyv, épinglés par empreinte de commit — pas par branche, qui se déplace, ni par étiquette, qui se réécrit. Manifeste obligatoire `data/reference/adaptyv_egfr/MANIFESTE.json`, `echec_si_source_introuvable` et `substitution_silencieuse_interdite` à `true`.
+
+### Quatre métriques secondaires de l'étape 7 retirées
+
+`ecart_deduplication_auc`, `ecart_deduplication_ef`, `ecart_deduplication_logauc` et `auc_ponderee_par_grappe` sont **chimiques par construction** : les trois premières mesurent l'effet de doublons définis par InChIKey, notion inexistante pour une séquence ; la quatrième repose sur un regroupement Tanimoto ECFP4, inapplicable à un design protéique. Les transposer par analogie verbale serait une invention de métrique. Elles sont retirées, **et non laissées à zéro** : une valeur nulle se lirait comme un effet mesuré et absent. Un analogue fondé sur l'identité de séquence est porté en `en_attente`.
+
+Les trois lignes de base chimiques de l'étape 7 — `vina_brut`, `similarite_2d`, `proprietes_seules` — ne sont pas transposables et **ne sont pas remplacées par des analogues improvisés**. La conséquence est déclarée au §10 plutôt que compensée : le protocole 08 est dépourvu du contrôle de trivialité le plus utile de l'étape 7. C'est sa limite la plus sérieuse.
+
+### Cinq points en attente, tous bloquants
+
+1. **Définition opérationnelle du liant** — colonne réelle et seuil ; si un KD ajusté est présent, le seuil porte sur cette colonne, sinon le critère envisagé est KD ≤ 1·10⁻⁵ M.
+2. **Codage réel de l'expression** — et distinction d'avec une donnée manquante, un non-exprimé et un exprimé sans liaison détectable pouvant tous deux se présenter comme une absence de mesure.
+3. **Noms exacts des colonnes de métriques à évaluer**, avec direction déclarée et programme producteur.
+4. **Analogue de similarité de séquence** pour les quatre métriques d'écart retirées.
+5. **Champs exacts du manifeste.**
+
+Ces points ne peuvent être levés qu'**après inventaire effectif du jeu** : aucun nom de colonne n'est inventé ici. Et ils doivent l'être **avant tout calcul**, parce que les points 1, 3 et 4 portent chacun sur une décision qui change le chiffre rapporté. Un point levé après qu'une AUC a été calculée ne compte pas comme levé : il est consigné comme levé post hoc, et le passage est étiqueté `post_hoc=true`.
+
+Le passage de `redaction` à `gele` est une **décision distincte**, à consigner ici, et non une conséquence automatique de la levée des points.
+
+### Point d'entrée, non encore écrit
+
+`scripts/08_valider_externe.py` est décrit au §0 et **n'est pas créé** par la présente entrée. Il devra, comme celui de l'étape 7 : recalculer l'empreinte du gel et la comparer à celle inscrite ; refuser de s'exécuter tant que `statut != "gele"` et sortir en `GEL_PROVISOIRE` ; n'écrire jamais de résultat partiel silencieux ; recalculer sa propre empreinte de protocole et la comparer au `.sha256`. Les codes retour sont ceux du gel 07, repris sans modification.
