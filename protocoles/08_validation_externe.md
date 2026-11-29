@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.5.0 |
+| Version | 0.6.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide** ; le passage à `gele` est une décision distincte, non encore prise |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-29 — **quatorze colonnes normalisées par la longueur** (§4bis.6) et **lecture asymétrique de la comparaison aux témoins** (§5.2) |
+| Dernière modification | 2026-11-29 — **R1 ne reçoit aucun verdict** (§9.6) ; `scripts/08_valider_externe.py` écrit, jamais exécuté au-delà du contrôle de statut |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.5.0 |
-| Gel — SHA-256 | `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` |
-| Gel — empreintes remplacées | 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.6.0 |
+| Gel — SHA-256 | `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` |
+| Gel — empreintes remplacées | 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -24,7 +24,7 @@ Ce document fixe un protocole d'évaluation **distinct** de celui de l'étape 7,
 
 **Ce qu'il ne touche pas.** Ni `07_validation.md`, ni `07_validation.gel.json`, ni `protocoles/07_validation.sha256`, ni aucun module de `src/criblage/`. L'étape 7 est gelée depuis le 2026-09-25 ; le présent protocole s'y appuie sans y toucher.
 
-**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. À l'exécution, `scripts/08_valider_externe.py` — **non encore écrit** :
+**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` est **écrit depuis la version 0.6.0**, et **n'a jamais été exécuté au-delà du contrôle de statut** : le gel étant en `redaction`, il sort en `GEL_PROVISOIRE` avant tout calcul, ce qui est le seul comportement vérifié. Il porte **neuf clauses `TODO(AMBIGUITE-nn)`** — des points du gel sous-spécifiés qu'il **ne tranche pas** : il refuse en `CONFIGURATION` plutôt que de choisir à la place du protocole. Tant qu'elles ne sont pas amendées, le script ne calcule rien même gel gelé. À l'exécution, il :
 
 1. recalcule le SHA-256 du fichier de gel et le compare à celui inscrit ci-dessus ; en cas d'écart, il sort en code retour non nul ;
 2. **refuse de s'exécuter tant que `statut != "gele"`**, et sort en code `GEL_PROVISOIRE` ;
@@ -335,7 +335,9 @@ L'AUC minimale détectable vaut approximativement `0,5 + 1,645σ`. L'espérance 
 
 ## 6. Règle de décision
 
-**Par colonne de métrique évaluée :**
+> **Périmètre restreint en version 0.6.0 : la règle ci-dessous ne s'applique qu'à R2.** Aucune colonne de R1 ne reçoit de verdict — voir §9.6. La règle est inchangée dans son contenu ; seul son périmètre change.
+
+**Par colonne de métrique évaluée, sur R2 :**
 
 > **SEPARATION_ETABLIE** si borne inférieure de l'IC 95 % de l'AUC > **0,5**.
 > **NON_ETABLIE** sinon.
@@ -591,11 +593,23 @@ avec Q₁ = A/(2−A) et Q₂ = 2A²/(1+A)
 
 #### R1 est déclaré SOUS-PUISSANT
 
-> **R1 est rapporté pour complétude**, et son verdict NON_ETABLIE se lit comme un **manque d'effectif** tant que l'AUC observée reste sous le seuil détectable de sa lecture. Le verdict l'écrit en toutes lettres, à côté de l'AUC et de l'IC, et il ne dit **jamais** « pas de séparation » sur R1 sans dire « ou trop peu de liants pour le voir ».
+Avec 8 liants, **aucune AUC inférieure à 0,677 ne peut être distinguée de 0,5**. C'est l'un des deux motifs de la décision du §9.6 ; l'autre est que l'espérance de franchissements fortuits, 1,30, dépasse ce que le signal peut produire sur ce tour.
 
-Avec 8 liants, **aucune AUC inférieure à 0,677 ne peut être distinguée de 0,5**. Une colonne à 0,65 sur R1 — ce qui serait un classeur honorable — ressortira NON_ETABLIE, et ce résultat ne portera aucune information sur la colonne.
+### 9.6 R1 ne reçoit aucun verdict — décidé en version 0.6.0
 
-**Ce que cela n'autorise pas.** R1 n'est pas écarté, et son effectif faible n'est pas un motif de ne pas le rapporter : **la largeur de l'IC est le résultat**, comme le dit déjà le §9.1. Il n'est pas non plus permis de lire une AUC ponctuelle élevée sur R1 comme un résultat au motif que le tour est sous-puissant : `auc_ponctuelle_insuffisante` reste à `true`.
+> **Aucune colonne de R1 ne reçoit de verdict.** Ni SEPARATION_ETABLIE, ni NON_ETABLIE. Ses **26** colonnes évaluées et ses **5** témoins triviaux reçoivent AUC, intervalle de confiance et population réelle, tous rapportés au verdict ; le champ de verdict par colonne y vaut **`SANS_VERDICT`**. Le régime est celui déjà prévu pour les témoins, étendu à tout le tour. **R2 conserve ses verdicts par colonne.**
+
+**Motif.** Avec 26 colonnes jugées, un seuil de détectabilité à 0,677 et une espérance de **1,30** franchissement fortuit, R1 produit **par hasard plus de franchissements qu'il n'en peut produire par signal**. Un franchissement observé y est donc plus probablement du bruit qu'un résultat, et des verdicts par colonne y seraient trompeurs **quelle que soit leur formulation** : une mention de sous-puissance à côté d'un SEPARATION_ETABLIE ne corrige pas ce que le mot *établi* affirme. Mieux vaut ne pas rendre de verdict que d'en rendre un qu'il faut aussitôt retirer.
+
+**Réduire la liste a été examiné et écarté.** Aucun sous-ensemble n'a de **principe de sélection indépendant du résultat**. Réduire à `pae_interaction` et `plddt` au motif qu'elles seraient les plus crédibles serait un choix d'autorité ; réduire aux colonnes HADDOCK au motif qu'elles sont les plus nombreuses serait arbitraire ; et toute réduction fondée sur ce que les colonnes mesurent revient à préjuger de laquelle sépare. Le problème n'est de surcroît **pas résolu** par la réduction : à 8 liants, même **une seule** colonne demanderait une AUC de 0,677 pour être détectable.
+
+**Ce que R1 rapporte en plus.** Le nombre de ses colonnes dont l'**AUC ponctuelle** dépasse 0,677, placé **à côté** de l'espérance de 1,30, avec la mention explicite que **ce compte n'est pas informatif**. Les deux nombres sont rapportés ensemble ou pas du tout : le compte seul se lirait comme un résultat.
+
+**Ce que cette décision n'autorise pas.** R1 ne pourra **pas**, après calcul, recevoir de verdicts au motif qu'une colonne y aurait bien séparé. La décision est prise avant tout calcul, elle porte sur la **puissance du tour** et non sur ce que ses colonnes donneront, et un résultat élevé observé sur R1 ne la rouvre pas. C'est la forme de clôture du §9 bis de `REPRISE.md` pour l'étape 6 : **rendre impossible, plutôt qu'interdire**, la recherche de la lecture qui sauve le résultat.
+
+**Ce que la décision ne dit pas.** Elle ne dit pas que R1 est sans valeur ni qu'il faut l'écarter : R1 est rapporté en entier — AUC, intervalles, populations réelles, témoins, redondance, contrôles de distribution — et **la largeur de son intervalle est un résultat**, comme le dit le §9.1. Elle ne dit pas non plus que R2 serait suffisant.
+
+**Ce que cela n'autorise pas, par ailleurs.** Il n'est pas permis de lire une AUC ponctuelle élevée sur R1 comme un résultat au motif que le tour est sous-puissant : `auc_ponctuelle_insuffisante` reste à `true`, et **l'absence de verdict ne crée aucune liberté de lecture**.
 
 #### R2 porte l'exercice
 
@@ -642,7 +656,7 @@ Liste tenue à jour à chaque version. **Deux limites de la version 0.3.0 ont ce
 
 1. **Aucune référence opposable.** La barre est le hasard. La franchir est un résultat faible, et le verdict doit l'écrire.
 
-2. **R1 est sous-puissant.** Avec 8 liants, aucune AUC inférieure à **0,677** n'y est distinguable de 0,5 (§9.5). C'est désormais **la limite la plus sérieuse du protocole**, et elle est chiffrée plutôt que déclarée. Une NON_ETABLIE sur R1 se lit comme un manque d'effectif, pas comme une absence de séparation. R2, avec 55 liants et un seuil détectable de 0,571, porte l'exercice.
+2. **R1 est sous-puissant, et ne rend donc aucun verdict.** Avec 8 liants, aucune AUC inférieure à **0,677** n'y est distinguable de 0,5, et l'espérance de franchissements fortuits y vaut **1,30** (§9.5) : le tour produit par hasard plus de franchissements qu'il n'en peut produire par signal. La conséquence est portée jusqu'au bout en version 0.6.0 — **aucune colonne de R1 ne reçoit SEPARATION_ETABLIE ni NON_ETABLIE** (§9.6). C'est **la limite la plus sérieuse du protocole**, et elle coûte la moitié de son matériau : sur deux tours acquis, **un seul rend des verdicts**. R2, avec 55 liants et un seuil détectable de 0,571, porte seul l'exercice.
 
 3. **Le contrôle de trivialité existe, mais sa barre est gonflée deux fois.** Les trois lignes de base chimiques de l'étape 7 restent non transposables ; cinq témoins triviaux de séquence les remplacent depuis la version 0.4.0 (§5). Mais la comparaison reste **descriptive, non appariée et sans intervalle** (§5.3), et sa barre est gonflée par la statistique sans orientation **et** par le choix du meilleur des cinq. Les deux gonflements sont chiffrés en §5.2, et la conséquence est inscrite : **un dépassement est un résultat fort, un non-dépassement ne démontre pas l'absence d'apport.** Conséquence plus gênante, également inscrite : sous bruit pur la barre des témoins se situe, **structurellement**, juste sous le seuil de détectabilité — 0,666 contre 0,677 sur R1, 0,566 contre 0,571 sur R2 — de sorte que **sous l'hypothèse nulle la comparaison n'ajoute presque rien en sévérité**. Elle protège contre le cas où les témoins portent un vrai signal, qui est le cas observé sur `esr1` et le motif de leur présence.
 

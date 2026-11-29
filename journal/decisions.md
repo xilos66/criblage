@@ -3541,3 +3541,99 @@ bruit de la barre observée, ou de déclarer qu'une colonne a « quasiment dépa
 - `scripts/08_valider_externe.py` n'est toujours pas créé.
 
 Document, gel, `.sha256` et journal sont mis à jour **dans un seul commit**.
+
+---
+
+## 2026-11-29 — Protocole 08 en 0.6.0 : R1 ne rend aucun verdict, et le script écrit révèle neuf ambiguïtés
+
+Gel 08 de **0.5.0 à 0.6.0**. Une décision, puis l'écriture de
+`scripts/08_valider_externe.py`. Statut toujours **`redaction`**, `en_attente` vide, six points
+levés. **Aucun calcul d'AUC, aucune exécution au-delà du contrôle de statut.**
+
+### Décision — aucune colonne de R1 ne reçoit de verdict
+
+Ni SEPARATION_ETABLIE, ni NON_ETABLIE. Les **26** colonnes évaluées de R1 et ses **5** témoins
+reçoivent AUC, intervalle de confiance et population réelle, tous rapportés ; le champ de verdict
+par colonne y vaut `SANS_VERDICT`. C'est le régime déjà prévu pour les témoins, étendu au tour
+entier. **R2 conserve ses verdicts par colonne**, et le périmètre de `regle_decision` est
+restreint à R2 sans que son contenu change.
+
+**Motif.** Avec 26 colonnes, un seuil de détectabilité à **0,677** et une espérance de **1,30**
+franchissement fortuit, R1 produit par hasard plus de franchissements qu'il n'en peut produire
+par signal. Un franchissement observé y est plus probablement du bruit qu'un résultat, et des
+verdicts par colonne y seraient trompeurs **quelle que soit leur formulation** : une mention de
+sous-puissance à côté d'un SEPARATION_ETABLIE ne corrige pas ce que le mot *établi* affirme.
+Mieux vaut ne pas rendre de verdict que d'en rendre un qu'il faut aussitôt retirer.
+
+**Réduire la liste a été examiné et écarté** : aucun sous-ensemble n'a de principe de sélection
+indépendant du résultat. Réduire à `pae_interaction` et `plddt` serait un choix d'autorité ;
+réduire aux colonnes HADDOCK, arbitraire ; et toute réduction fondée sur ce que les colonnes
+mesurent revient à préjuger de laquelle sépare. Le problème n'est de surcroît pas résolu par la
+réduction : **à 8 liants, même une seule colonne demanderait 0,677 pour être détectable.**
+
+R1 rapporte en outre le nombre de colonnes dont l'**AUC ponctuelle** dépasse 0,677, **à côté** de
+l'espérance de 1,30, avec la mention que **ce compte n'est pas informatif**. Les deux nombres
+sont rapportés ensemble ou pas du tout.
+
+**Ce que la décision n'autorise pas** : R1 ne pourra pas, après calcul, recevoir de verdicts au
+motif qu'une colonne y aurait bien séparé. Elle est prise avant tout calcul, porte sur la
+puissance du tour et non sur ce que ses colonnes donneront, et un résultat élevé ne la rouvre
+pas. Même forme de clôture que le §9 bis pour l'étape 6 : rendre impossible plutôt qu'interdire.
+
+**Ce qu'elle ne dit pas** : que R1 serait sans valeur. Il est rapporté en entier, et la largeur
+de son intervalle est un résultat. Elle coûte cependant la moitié du matériau : **sur deux tours
+acquis, un seul rend des verdicts**, et la limite 2 du §10 le dit.
+
+### Script écrit, jamais exécuté au-delà du contrôle de statut
+
+`scripts/08_valider_externe.py`. Bibliothèque standard et modules du projet seuls, aucune
+installation. Réutilise `auc_mann_whitney`, `logauc`, `enrichissement`, `bedroc`,
+`verifier_coherence_de_signe` et la couche d'incertitude de l'étape 7 **sans les modifier**, et
+n'appelle ni `agreger_par_parente` ni `normaliser_etats`. Le `.xlsx` de R1 est lu par `zipfile` +
+`xml.etree`, faute de lecteur dans l'environnement.
+
+Les quatre contrôles sont implémentés dans l'ordre demandé. **Seul comportement vérifié**, et le
+seul autorisé à ce stade : le gel étant en `redaction`, le script sort en **`GEL_PROVISOIRE`,
+code retour 6**. Rien d'autre n'a été exécuté.
+
+### Neuf ambiguïtés du gel, remontées et NON tranchées
+
+Aucune n'est comblée par un choix implicite dans le code : le script laisse un
+`TODO(AMBIGUITE-nn)` nommé et **refuse en `CONFIGURATION`** après les contrôles du §0, plutôt que
+de décider à la place du protocole. Tant qu'elles ne sont pas amendées, il ne calcule rien même
+gel gelé. C'est maintenant qu'un amendement est légitime.
+
+| # | Clause | Ce qui manque |
+|---|---|---|
+| 01 | §8.2 : `verifier_coherence_de_signe` « avant tout calcul de métrique » | la fonction de l'étape 7 **prend l'AUC en argument** : elle ne peut pas précéder son calcul. Le gel doit dire si « avant tout calcul » vise les secondaires seules ou exige un contrôle de signe indépendant de l'AUC |
+| 02 | `metriques_secondaires: logauc_0.1pct` | le nom se lit « logAUC à 0,1 % » ; la fonction de l'étape 7 n'a pas de paramètre de borne, applique la définition DUD-E (borne 0,001, trois décades) et rend un **pourcentage ajusté dont le hasard vaut 0**, non une AUC dont le hasard vaut 0,5. Nom et grandeur ne concordent pas |
+| 03 | `traitement.cle_identite` = `sha256_sequence_aa_majuscules` | toutes les jointures réelles passent par `name` (et `design_name` dé-suffixé). Le gel ne dit pas laquelle fait foi pour apparier un design à ses métriques, ni quoi faire si elles désaccordent |
+| 04 | `sorties.champs` exige une `graine` | le gel 08 ne déclare **ni valeur ni liste de valeurs admises**, alors que la règle du projet n'admet `--graine` que parmi des valeurs déclarées |
+| 05 | `controle_obligatoire_distribution_exclus_inclus` | « comparer la distribution » **ne nomme aucune statistique**. Quantiles ? moyenne et écart type ? décalage ? Le choix change ce que le verdict affiche |
+| 06 | témoins : « AUC et intervalle au même titre », comparaison sur `max(AUC, 1−AUC)` | le gel ne dit pas **laquelle des deux grandeurs reçoit l'intervalle**. L'IC d'une AUC et l'IC d'un maximum sur deux orientations ne sont pas le même objet |
+| 07 | redondance : designs ayant « au moins un voisin » ≥ 0,50 | le gel ne dit pas si le **voisin** doit appartenir à la population d'évaluation, ou si un design exclu compte comme voisin |
+| 08 | registre de discipline | l'étape 7 impose au §10.6 une déclaration préalable à `journal/evaluations.md`. Le gel 08 est hors étalonnage et **ne mentionne ni le registre ni `declarer_evaluation.py`** : il ne dit pas si un passage de l'étape 8 doit y être inscrit |
+| 09 | §0, liste des contrôles | le §0 énumère (1) empreinte du gel, (2) refus de statut, (3) jamais de résultat partiel, (4) empreinte du document. Le **contrôle d'intégrité des données contre le manifeste n'y figure pas**, alors que `substitution_silencieuse_interdite` et `echec_si_source_introuvable` l'exigent, et que « jamais de résultat partiel » n'est pas un contrôle ordonné mais une propriété de `executer` |
+
+Les trois plus conséquentes sont **03**, **04** et **05** : la clé de jointure détermine quels
+designs sont appariés à quelles métriques ; l'absence de graine déclarée empêche toute
+reproductibilité du bootstrap, que la première règle de travail du projet exige ; et le contrôle
+de distribution est obligatoire mais sans statistique nommée, donc inexécutable. **02** et **06**
+portent sur ce que le verdict affiche, **01**, **07** et **09** sur l'ordre et le périmètre des
+contrôles, **08** sur une obligation de consignation que le gel n'a ni reprise ni écartée.
+
+### Vérifications rendues
+
+- `gel07[bloc] == gel08[bloc]` **vrai** pour les trois blocs importés, par comparaison simple.
+- Empreinte du gel 07 épinglée inchangée et conforme au fichier.
+- Empreinte du gel 08 au `.md` égale à l'empreinte réelle :
+  `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9`.
+- `sha256sum -c` passe ; versions concordantes à **0.6.0**.
+- `git diff` **vide** sur l'étape 7 et `src/criblage/` — la couche réutilisée n'est pas touchée.
+- Clones `r1` et `r2` intacts ; aucune écriture sous `data/` à ce commit.
+- Limites du §10 numérotées sans doublon ni saut ; `en_attente` vide ; six points `post_hoc:
+  false` ; statut `redaction`.
+- **`python -I scripts/08_valider_externe.py` sort en code 6, `GEL_PROVISOIRE`.** C'est le seul
+  comportement vérifié.
+
+Document, gel, `.sha256`, script et journal sont mis à jour **dans un seul commit**.

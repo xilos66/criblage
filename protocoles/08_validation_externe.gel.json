@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "statut": "redaction",
   "date_redaction": "2026-11-29",
   "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
@@ -174,7 +174,8 @@
     "motif": "Les trois lignes de base chimiques de 07 sont sans objet : il n'y a pas d'amarrage Vina de petite molecule, pas de ligand co-cristallise contre lequel calculer un Tanimoto ECFP4, et pas de proprietes physicochimiques de petite molecule a regresser. Elles ne sont pas remplacees par des analogues improvises. La consequence est declaree : le present protocole est depourvu du controle de biais le plus utile de 07, celui qui distingue une performance d'un tri trivial. Cette limite est portee au verdict, non compensee."
   },
   "regle_decision": {
-    "portee": "par_colonne_de_metrique",
+    "portee": "par_colonne_de_metrique, sur le seul tour R2 depuis la version 0.6.0",
+    "perimetre": "R2 uniquement. Aucune colonne de R1 ne recoit de verdict : voir 'puissance.regime_de_r1_sans_verdict'. La regle ci-dessous est inchangee dans son contenu ; seul son perimetre d'application est restreint.",
     "par_colonne": "SEPARATION_ETABLIE si borne_inferieure_ic95(auc) > 0.5 ; NON_ETABLIE sinon.",
     "auc_ponctuelle_insuffisante": true,
     "commentaire_auc_ponctuelle": "Une AUC ponctuelle superieure a 0.5 sans que la borne basse de l'IC 95 % depasse 0.5 donne NON_ETABLIE. Sur un jeu de quelques dizaines a quelques centaines de designs dont une faible fraction sont liants, l'IC est large : une AUC ponctuelle de 0.65 peut etre compatible avec le hasard.",
@@ -624,9 +625,20 @@
     "note_sur_les_effectifs_demandes": "La consigne d'ou vient ce bloc demandait les effectifs 'R1 8/119 et 5/139'. Le couple 5/139 ne correspond a AUCUNE lecture declaree : 5 positifs est l'effectif de la sensibilite sur le seuil kd, qui va avec 122 negatifs (119 negatifs, plus les 2 valeurs censurees et le design a kd = 2,29e-5 qui passent en negatif) ; 139 negatifs est l'effectif de la sensibilite de majorite sur le cas b, qui va avec 8 positifs. Les quatre lectures de R1 sont donc calculees separement, et la combinaison des deux sensibilites — 5/142 — est inscrite plutot que le couple demande, qu'aucune regle ne produit.",
     "consequence_r1": {
       "statut": "SOUS_PUISSANT",
-      "clause": "R1 est declare SOUS-PUISSANT. Il est rapporte POUR COMPLETUDE, et son verdict NON_ETABLIE se lit comme un MANQUE D'EFFECTIF tant que l'AUC observee reste sous le seuil detectable de sa lecture. Le verdict l'ecrit en toutes lettres, a cote de l'AUC et de l'IC, et il ne dit jamais 'pas de separation' sur R1 sans dire 'ou trop peu de liants pour le voir'.",
-      "chiffre": "Avec 8 liants, aucune AUC inferieure a 0,677 ne peut etre distinguee de 0,5. Une colonne a 0,65 sur R1 — ce qui serait un classeur honorable — ressortira NON_ETABLIE, et ce resultat ne portera aucune information sur la colonne.",
-      "ce_que_cela_n_autorise_pas": "R1 n'est pas ecarte, et son effectif faible n'est pas un motif de ne pas le rapporter : la largeur de l'IC EST le resultat, comme le dit deja le bloc 'tours'. Il n'est pas non plus permis de lire une AUC ponctuelle elevee sur R1 comme un resultat au motif que le tour est sous-puissant : 'auc_ponctuelle_insuffisante' reste a true."
+      "clause": "R1 est declare SOUS-PUISSANT. Il est rapporte POUR COMPLETUDE. Depuis la version 0.6.0, la consequence est portee jusqu'au bout : R1 ne recoit AUCUN VERDICT PAR COLONNE — voir 'regime_de_r1_sans_verdict'. La formulation de la version 0.4.0, qui prevoyait de lire un NON_ETABLIE de R1 comme un manque d'effectif, est remplacee : il n'y a plus de NON_ETABLIE a lire sur R1, parce qu'il n'y a plus de verdict.",
+      "chiffre": "Avec 8 liants, aucune AUC inferieure a 0,677 ne peut etre distinguee de 0,5. Une colonne a 0,65 sur R1 — ce qui serait un classeur honorable — aurait ressorti NON_ETABLIE sous la version 0.4.0 sans que ce resultat porte aucune information sur la colonne. C'est l'un des deux motifs de la decision de la version 0.6.0 ; l'autre est que l'esperance de franchissements fortuits, 1,30, depasse ce que le signal peut produire sur ce tour.",
+      "ce_que_cela_n_autorise_pas": "R1 n'est pas ecarte, et son effectif faible n'est pas un motif de ne pas le rapporter : la largeur de l'IC EST le resultat, comme le dit deja le bloc 'tours'. Il n'est pas non plus permis de lire une AUC ponctuelle elevee sur R1 comme un resultat au motif que le tour est sous-puissant : 'auc_ponctuelle_insuffisante' reste a true, et l'absence de verdict ne cree aucune liberte de lecture."
+    },
+    "regime_de_r1_sans_verdict": {
+      "decide_en_version": "0.6.0",
+      "date": "2026-11-29",
+      "regle": "AUCUNE colonne de R1 ne recoit de verdict. Ni SEPARATION_ETABLIE, ni NON_ETABLIE. Les 26 colonnes evaluees et les 5 lignes de base triviales de R1 recoivent AUC, intervalle de confiance et population reelle, qui sont rapportes au verdict ; le champ de verdict par colonne y vaut 'SANS_VERDICT'. Le regime est celui deja prevu pour les lignes de base triviales, etendu a l'ensemble du tour. R2 CONSERVE ses verdicts par colonne.",
+      "motif": "Avec 26 colonnes jugees, un seuil de detectabilite a 0,677 et une esperance de 1,30 franchissement fortuit, R1 produit PAR HASARD plus de franchissements qu'il n'en peut produire par signal. Un franchissement observe y est donc plus probablement du bruit qu'un resultat, et des verdicts par colonne y seraient trompeurs QUELLE QUE SOIT LEUR FORMULATION : une mention de sous-puissance a cote d'un SEPARATION_ETABLIE ne corrige pas ce que le mot etabli affirme. Mieux vaut ne pas rendre de verdict que d'en rendre un qu'il faut aussitot retirer.",
+      "alternative_examinee_et_ecartee": "Reduire la liste des colonnes de R1 a ete examine et ECARTE : aucun sous-ensemble n'a de principe de selection independant du resultat. Reduire a 'pae_interaction' et 'plddt' au motif qu'elles seraient les plus credibles serait un choix d'autorite ; reduire aux colonnes HADDOCK au motif qu'elles sont les plus nombreuses serait arbitraire ; et toute reduction fondee sur ce que les colonnes mesurent revient a prejuger de laquelle separe. Le probleme n'est de surcroit pas resolu par la reduction : a 8 liants, meme UNE SEULE colonne demanderait une AUC de 0,677 pour etre detectable.",
+      "ce_que_r1_rapporte_en_plus": "Le nombre de colonnes de R1 dont l'AUC PONCTUELLE depasse 0,677, place AU VERDICT A COTE de l'esperance de 1,30 franchissement fortuit, avec la mention explicite que CE COMPTE N'EST PAS INFORMATIF. Les deux nombres sont rapportes ensemble ou pas du tout : le compte seul se lirait comme un resultat.",
+      "ce_que_cette_decision_n_autorise_pas": "R1 ne pourra PAS, apres calcul, recevoir de verdicts au motif qu'une colonne y aurait bien separe. La decision est prise avant tout calcul, elle porte sur la PUISSANCE du tour et non sur ce que ses colonnes donneront, et un resultat eleve observe sur R1 ne la rouvre pas. C'est la meme forme de cloture que celle du paragraphe 9 bis de REPRISE.md pour l'etape 6 : rendre impossible, plutot qu'interdire, la recherche de la lecture qui sauve le resultat.",
+      "ce_que_la_decision_ne_dit_pas": "Elle ne dit pas que R1 est sans valeur ni qu'il faut l'ecarter. R1 est rapporte en entier — AUC, intervalles, populations reelles, temoins, redondance, controles de distribution — et sa largeur d'intervalle EST un resultat, comme le dit le bloc 'tours'. Elle ne dit pas non plus que R2 serait suffisant : R2 porte l'exercice, avec les reserves deja inscrites.",
+      "effet_sur_la_regle_de_decision": "Le bloc 'regle_decision' n'est pas modifie : il continue de definir SEPARATION_ETABLIE et NON_ETABLIE pour les colonnes qui recoivent un verdict. Le present bloc restreint le PERIMETRE d'application de cette regle au seul tour R2. L'absence de verdict global, l'absence de correction de multiplicite et l'obligation de rapporter toutes les colonnes demeurent inchangees."
     },
     "consequence_r2": {
       "statut": "PORTE_L_EXERCICE",
@@ -862,6 +874,9 @@
       "auc_sous_le_seuil_detectable",
       "franchissements_attendus_sous_h0",
       "franchissements_observes",
+      "regime_du_tour",
+      "r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable",
+      "r1_mention_compte_non_informatif",
       "redondance_n_designs_avec_voisin_au_seuil",
       "redondance_proportion",
       "redondance_par_classe",
@@ -973,7 +988,8 @@
     "Les deux listes de colonnes evaluees, une par tour, arretees et jamais allongees ; l'absence de socle commun et le traitement de pae_interaction comme deux colonnes distinctes ; la declaration de la population reelle par colonne, jamais globalement.",
     "L'esperance de franchissements fortuits — 0,70 en R1 et 2,35 en R2 — inscrite avant tout calcul comme contrepartie du refus de corriger la multiplicite.",
     "La mesure de redondance par similarite de Jaccard sur les 3-mers, son seuil fige a 0,50, et le fait qu'elle soit rapportee et jamais utilisee pour ponderer une AUC.",
-    "Les six AUC minimales detectables, le statut SOUS-PUISSANT de R1 et la lecture d'un NON_ETABLIE comme manque d'effectif, et le fait que R2 porte l'exercice.",
+    "Les six AUC minimales detectables, le statut SOUS-PUISSANT de R1, et le fait que R2 porte l'exercice.",
+    "L'absence TOTALE de verdict par colonne sur R1 : ses 26 colonnes et ses 5 temoins recoivent AUC, intervalle et population reelle, et aucune ne recoit SEPARATION_ETABLIE ni NON_ETABLIE. L'interdiction de lui en accorder apres calcul au vu d'une colonne qui aurait bien separe.",
     "La liste des champs du manifeste, et l'interdiction qu'il porte un resultat.",
     "L'obligation de declarer et de verifier le sens de chaque colonne avant tout calcul.",
     "La separation des deux tours et l'interdiction de les reunir sans declaration.",
