@@ -2937,3 +2937,107 @@ Le passage de `redaction` à `gele` est une **décision distincte**, à consigne
 ### Point d'entrée, non encore écrit
 
 `scripts/08_valider_externe.py` est décrit au §0 et **n'est pas créé** par la présente entrée. Il devra, comme celui de l'étape 7 : recalculer l'empreinte du gel et la comparer à celle inscrite ; refuser de s'exécuter tant que `statut != "gele"` et sortir en `GEL_PROVISOIRE` ; n'écrire jamais de résultat partiel silencieux ; recalculer sa propre empreinte de protocole et la comparer au `.sha256`. Les codes retour sont ceux du gel 07, repris sans modification.
+
+---
+
+## 2026-11-29 — Protocole 08 en 0.2.0 : le pire rang fabriquait du signal, et le bloc hérité se vérifie maintenant par égalité simple
+
+Deux corrections de fond au gel 08, qui passe de **0.1.0 à 0.2.0**. Le statut reste
+`redaction`, **aucun des cinq points de `en_attente` n'est levé**, et aucun calcul n'a été
+fait. Les deux corrections suivent l'inventaire du 2026-11-29
+(`journal/inventaire_adaptyv_egfr.md`), qui en fournit les effectifs.
+
+### Correction 1 — les designs non exprimés sortent de la population d'évaluation
+
+La version 0.1.0 leur appliquait le **rang le plus mauvais** et interdisait l'exclusion,
+par analogie avec `echec_amarrage` du gel 07. **L'analogie est fausse, et elle est
+remplacée.**
+
+Chez DUD-E, un échec d'amarrage ne dit rien de l'activité : l'étiquette actif/leurre vient
+du jeu de référence et **reste connue**. Le pire rang y est une convention prudente sur une
+molécule dont la classe est établie. Ici l'étiquette elle-même est absente : un design non
+exprimé porte `unknown`, **pas `false`**. Lui donner le pire rang le compte comme négatif
+certain tout en le plaçant en bas du classement, de sorte que chaque paire qu'il forme avec
+un liant est comptée comme bien ordonnée **gratuitement**. Le pire rang **fabrique du signal
+au lieu d'en mesurer**, et son effet ne dépend pas de la colonne.
+
+**Nouvelle règle.** La population d'évaluation est l'ensemble des designs dont la liaison a
+été mesurée. Les non exprimés en sortent par **exclusion déclarée et chiffrée** — jamais en
+silence, jamais par rang fictif. `exclusion_silencieuse_interdite` et `rang_fictif_interdit`
+à `true`. Le verdict porte l'effectif exclu **par tour et par colonne**.
+
+**Contrôle obligatoire ajouté** : comparer la distribution de chaque colonne évaluée entre
+designs exclus et designs inclus, et le rapporter au verdict. Si les non exprimés ont des
+valeurs systématiquement différentes, la population restante est biaisée par sélection et le
+verdict doit le dire. **Descriptif et obligatoire, il ne conditionne aucun verdict** : une
+règle de décision adossée à ce contrôle reviendrait à écarter les colonnes qui lui déplaisent
+après les avoir vues ; l'obligation vient de ce qu'une limite non mesurée n'est pas une
+limite déclarée.
+
+Clés renommées, l'ancien nom portant encore l'idée de rang : le bloc `echec_expression`
+devient `designs_non_exprimes`, et `traitement: "rang_le_plus_mauvais"` devient
+`population_evaluation: "designs_dont_la_liaison_a_ete_mesuree"` plus
+`traitement_des_non_exprimes: "exclusion_declaree_et_chiffree"`.
+
+#### Le chiffre du motif était faux, et il est recalculé
+
+Le motif qui m'a été donné avançait que les 22 non exprimés de R2 gonflaient l'AUC
+**d'environ 6 points pour toute colonne, y compris au hasard**. **C'est inexact**, et je l'ai
+vérifié avant de l'inscrire. Le biais vaut `f × (1 − A)` — exactement la formule que le §7 de
+`REPRISE.md` a déjà mesurée en régime A du filtrage — avec `f` la fraction de la classe
+négative placée au pire rang et `A` l'AUC sur la population réellement mesurée :
+
+| tour | négatifs mesurés | non exprimés | `f` | gain pour `A` = 0,50 | plafond (`A` = 0) |
+|---|---|---|---|---|---|
+| R2 | 325 | 22 | 0,0634 | **+3,17 points** | +6,34 points |
+| R1 | 119 | 55 | **0,3161** | **+15,80 points** | +31,61 points |
+| R1, 20 discordants comptés négatifs | 139 | 55 | 0,2835 | +14,18 points | +28,35 points |
+
+Les 6 points sont le **plafond**, atteint seulement pour `A` = 0, soit un classeur
+parfaitement inversé ; au hasard le gain est de 3,17 points. Et **c'est R1 qui porte
+l'argument**, absent de la rédaction initiale : avec 55 non exprimés sur 174, une colonne
+sans aucun pouvoir de classement aurait affiché **0,658** par pure arithmétique, et un
+verdict SEPARATION_ETABLIE n'aurait rien établi.
+
+Ces valeurs sont le produit d'une formule appliquée aux effectifs de l'inventaire. **Ce ne
+sont pas des mesures faites sur une colonne du jeu**, et aucune AUC n'a été calculée pour les
+obtenir. La conclusion du motif est juste, et renforcée ; seule son ampleur était fausse, et
+dans le sens qui minimisait le défaut sur le tour le plus exposé.
+
+#### L'alerte des 5 points est conservée, et déclarée tautologique
+
+`seuil_alerte_ecart_echec_liants_non_liants_points` reste à **5,0**. Mais son déclenchement
+**n'est pas un constat** : un design non exprimé n'a jamais atteint l'essai de liaison, il ne
+peut donc pas être liant, et le taux de non-expression chez les liants est **nul par
+construction**. L'inventaire le confirme — 0 % contre ≈ 28 % en R1, 0 % contre ≈ 6 % en R2.
+L'alerte se déclenchera **nécessairement** sur les deux tours. Elle est gardée pour l'ampleur
+qu'elle chiffre, et sa nature tautologique est inscrite au gel pour qu'elle ne soit jamais
+lue comme un résultat.
+
+### Correction 2 — `incertitude` se vérifie par égalité simple
+
+`note_transposition` et `remarque_effectifs_faibles` étaient **dans** le bloc `incertitude`
+hérité de 07. Elles passent dans une clé sœur **`incertitude_notes`**, de sorte que
+`gel07["incertitude"] == gel08["incertitude"]` soit vrai par comparaison simple d'objets
+JSON, **sans retrait de clé et sans dépilement**. Motif : une vérification à exceptions ne
+vérifie plus l'héritage. **Aucune valeur héritée ne change** — le bloc compte 10 clés, les
+mêmes qu'en 07, aux mêmes valeurs. La règle est inscrite au gel sous
+`heritage.verification_de_l_heritage`, et vaut pour tout bloc importé verbatim.
+
+### Vérifications rendues
+
+- `gel07[bloc] == gel08[bloc]` **vrai pour les trois blocs importés** (`metrique_primaire`,
+  `promotion_metrique_secondaire_interdite`, `incertitude`), par comparaison simple.
+- Empreinte du gel 07 épinglée dans `heritage` : inchangée à
+  `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2`, **et égale à l'empreinte
+  réelle** du fichier.
+- Empreinte du gel 08 inscrite à l'en-tête du `.md` **égale à l'empreinte réelle** du gel
+  écrit : `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd`.
+- `sha256sum -c protocoles/08_validation_externe.sha256` passe.
+- `git diff` **vide** sur `protocoles/07_validation.md`, `protocoles/07_validation.gel.json`,
+  `protocoles/07_validation.sha256` et `src/criblage/`.
+- `statut` vaut toujours `redaction` ; `en_attente` compte toujours ses **cinq** points, tous
+  bloquants.
+
+Document, gel et `.sha256` sont mis à jour **dans un seul commit**, selon la règle du §0.
+`scripts/08_valider_externe.py` n'est pas créé.

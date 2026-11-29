@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "statut": "redaction",
   "date_redaction": "2026-11-29",
   "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
@@ -15,6 +15,7 @@
       "promotion_metrique_secondaire_interdite",
       "incertitude"
     ],
+    "verification_de_l_heritage": "Pour chaque bloc de 'blocs_importes_verbatim', l'egalite gel07[bloc] == gel08[bloc] doit etre vraie par comparaison simple d'objets JSON, sans retrait de cle, sans exception et sans depilement. Depuis la version 0.2.0, les notes de lecture propres au present protocole sont tenues hors des blocs importes, dans des cles soeurs suffixees '_notes' : c'est ce qui rend la verification ecrivable en une ligne. Une verification a exceptions ne verifierait plus l'heritage.",
     "couche_de_code_reutilisee": "src/criblage/validation/ (noyau, metriques, incertitude), sans modification. La couche de metriques et d'incertitude de l'etape 7 est appelee telle quelle ; ce qui change est le jeu, l'unite d'analyse et la regle de decision, pas la maniere de calculer une AUC ni son intervalle.",
     "codes_retour": "Herites de 07_validation.gel.json sans modification, y compris la convention 0 = CONCLU et l'ordre de gravite. Aucun code nouveau n'est cree par le present gel.",
     "ce_que_l_heritage_n_entraine_pas": "L'heritage porte sur la metrique et sur la quantification de l'incertitude. Il ne transporte ni les references opposables de 07, ni ses cibles, ni sa regle de decision intersection-union, ni ses lignes de base chimiques, ni ses controles de biais fondes sur la similarite moleculaire."
@@ -109,15 +110,28 @@
     "estimateur_auc": "mann_whitney_u",
     "commentaire_ex_aequo": "Repris de 07. L'estimateur U traite correctement les ex aequo, qu'un tri naif resout arbitrairement en faveur ou au detriment des liants selon l'ordre des lignes. Le point est plus sensible ici que sur des scores d'amarrage continus : certaines metriques in silico produisent des valeurs arrondies ou bornees, donc des ex aequo nombreux."
   },
-  "echec_expression": {
-    "traitement": "rang_le_plus_mauvais",
-    "exclusion_echecs_interdite": true,
+  "designs_non_exprimes": {
+    "population_evaluation": "designs_dont_la_liaison_a_ete_mesuree",
+    "traitement_des_non_exprimes": "exclusion_declaree_et_chiffree",
+    "exclusion_silencieuse_interdite": true,
+    "rang_fictif_interdit": true,
     "seuil_alerte_ecart_echec_liants_non_liants_points": 5.0,
-    "motif": "Un design qui ne s'exprime pas n'est pas un non-liant : son affinite n'a pas ete mesuree, elle est inconnue. Mais l'exclure du classement n'est pas neutre pour autant. L'exclusion silencieuse est un biais de selection : elle retire du denominateur des designs dont l'echec est correle a leurs proprietes, et donc aux metriques qu'on evalue. Si les designs les plus mal notes sont aussi ceux qui echouent le plus a s'exprimer, les exclure ameliore mecaniquement l'AUC sans qu'aucune separation n'ait ete etablie.",
-    "analogie": "C'est l'analogue direct de 'echec_amarrage' dans 07, qui impose le rang le plus mauvais et interdit l'exclusion pour le meme motif : exclure avantage ou penalise selon la classe que l'echec touche, et rend l'AUC non comparable.",
-    "choix_retenu": "Les echecs d'expression recoivent le rang le plus mauvais et restent dans le denominateur. Ce choix est conservateur sur la metrique : il ne peut pas gonfler l'AUC d'un classeur, il peut la deprimer. C'est le sens dans lequel on accepte de se tromper.",
-    "obligation_de_declaration": "Le taux d'echec d'expression est consigne au verdict, globalement et par classe. Si l'ecart entre les deux classes depasse 5 points, il est signale en toutes lettres : c'est l'indice d'un biais differentiel, et dans ce cas l'AUC rapportee se lit sous reserve.",
-    "point_en_attente_attache": "Le codage reel de l'expression dans le jeu distribue n'est pas connu a la date de redaction, et conditionne l'application de cette regle. Voir 'en_attente' point 2."
+    "regle": "La population d'evaluation est l'ensemble des designs dont la liaison a ete mesuree. Les designs non exprimes en sortent par exclusion declaree et chiffree : jamais en silence, jamais par attribution d'un rang fictif. Le verdict porte l'effectif exclu par tour et par colonne evaluee.",
+    "motif": "Un design qui ne s'exprime pas n'a aucune mesure de liaison : son etiquette est 'inconnue', pas 'non-liant'. Il n'appartient donc a aucune des deux classes dont l'AUC mesure la separation, et l'y faire entrer est une erreur de population, non une precaution.",
+    "pourquoi_l_analogie_avec_echec_amarrage_de_07_est_fausse": "La version 0.1.0 du present gel appliquait le rang le plus mauvais, par analogie avec 'echec_amarrage' du gel 07. L'analogie ne tient pas. Chez DUD-E, un echec d'amarrage ne dit rien de l'activite de la molecule : l'etiquette actif/leurre vient du jeu de reference et reste connue, de sorte que le rang le plus mauvais est une convention prudente sur une molecule dont la classe est etablie. Ici l'etiquette elle-meme est absente. Donner le rang le plus mauvais a un design non exprime revient a le compter comme negatif certain tout en le placant au bas du classement : chaque paire qu'il forme avec un liant est alors comptee comme bien ordonnee gratuitement. Le rang le plus mauvais fabrique du signal au lieu d'en mesurer, et son effet ne depend pas de la colonne : il s'applique meme a une colonne qui classerait au hasard.",
+    "ampleur_arithmetique": "Le biais est exactement celui que le paragraphe 7 de REPRISE.md a mesure en regime A du filtrage : placer au rang le plus mauvais une fraction f de la classe negative gonfle l'AUC de f x (1 - A), ou A est l'AUC sur la population reellement mesuree. Les valeurs ci-dessous sont le resultat de cette formule appliquee aux effectifs releves a l'inventaire du 2026-11-29 ; elles ne sont pas une mesure faite sur une colonne du jeu, et aucune AUC n'a ete calculee pour les obtenir.",
+    "ampleur_arithmetique_r2": "R2, 55 liants, 325 non-liants mesures, 22 non exprimes : f = 22/347 = 0,0634. Pour une colonne qui classerait au hasard (A = 0,50), l'AUC affichee serait 0,5317, soit +3,17 points. Le gain de 6,34 points est le PLAFOND du biais, atteint seulement pour A = 0, c'est-a-dire un classeur parfaitement inverse. Correction consignee : la redaction initiale de cette correction avancait environ 6 points pour toute colonne y compris au hasard ; c'est le plafond, non la valeur au hasard, et le chiffre a ete recalcule avant d'etre inscrit.",
+    "ampleur_arithmetique_r1": "R1 est le cas grave, et il n'avait pas ete chiffre. Avec 119 non-liants mesures et 55 non exprimes, f = 55/174 = 0,3161 : pour A = 0,50, l'AUC affichee serait 0,6580, soit +15,80 points, et le plafond atteint 31,61 points. Si les 20 designs a replicats discordants sont comptes parmi les negatifs mesures, f = 0,2835 et le gain au hasard est encore de 14,18 points. Autrement dit, sous la regle de la version 0.1.0, une colonne de R1 sans aucun pouvoir de classement aurait franchi la barre de 0,5 par pure arithmetique, et le verdict SEPARATION_ETABLIE n'aurait rien etabli.",
+    "controle_obligatoire_distribution_exclus_inclus": {
+      "obligatoire": true,
+      "conditionne_un_verdict": false,
+      "nature": "descriptif",
+      "regle": "Pour chaque colonne evaluee et chaque tour, comparer la distribution de la colonne entre les designs exclus (non exprimes) et les designs inclus (liaison mesuree), et rapporter la comparaison au verdict. Si les designs non exprimes presentent des valeurs systematiquement differentes, la population restante est biaisee par selection et le verdict doit l'ecrire en toutes lettres.",
+      "motif": "L'exclusion est le traitement juste, mais elle n'est pas neutre pour autant : elle retire du denominateur des designs dont l'echec d'expression peut etre correle aux proprietes que les colonnes evaluees mesurent. Ce controle est ce qui rend l'exclusion declaree plutot que seulement chiffree. Il ne conditionne aucun verdict, parce qu'une regle de decision adossee a ce controle reviendrait a ecarter les colonnes qui lui deplaisent apres les avoir vues ; il est obligatoire, parce qu'une limite non mesuree n'est pas une limite declaree."
+    },
+    "obligation_de_declaration": "Le taux de non-expression est consigne au verdict, globalement et par classe, de meme que l'effectif exclu par tour et par colonne. Si l'ecart entre les deux classes depasse 5,0 points, il est signale en toutes lettres.",
+    "nature_tautologique_de_l_alerte": "Le seuil de 5,0 points est conserve, mais son declenchement n'est PAS un constat sur ce jeu : il est tautologique. Un design non exprime n'a jamais atteint l'essai de liaison, il ne peut donc pas etre declare liant, et le taux de non-expression dans la classe des liants est nul par construction. L'inventaire du 2026-11-29 le confirme : 0 % chez les liants contre environ 28 % chez les non-liants en R1, et 0 % contre environ 6 % en R2. L'alerte se declenchera donc necessairement sur les deux tours. Elle est conservee parce que son chiffre renseigne sur l'ampleur de l'exclusion, et sa nature tautologique est inscrite ici pour qu'elle ne soit jamais lue comme un resultat.",
+    "point_en_attente_attache": "Le codage reel de l'expression conditionne l'application de cette regle. Voir 'en_attente' point 2."
   },
   "sens_des_scores": {
     "regle": "Chaque colonne evaluee declare sa direction dans la configuration, en 'plus_grand_est_mieux' ou 'plus_petit_est_mieux'. La declaration est obligatoire : aucune direction n'est devinee, et une colonne sans direction declaree fait sortir le script en code CONFIGURATION.",
@@ -183,8 +197,11 @@
     "methode_ic_controle": "bca",
     "seuil_desaccord_bornes_basses": 0.01,
     "regle_desaccord": "retenir_la_borne_basse_la_plus_basse_et_signaler",
-    "portee": "variabilite d'echantillonnage du jeu uniquement ; la variabilite stochastique de l'amarrage est mesuree separement et ne s'y confond pas",
-    "note_transposition": "Bloc importe verbatim du gel 07 v0.9.0. Les strates y sont nommees 'actifs' et 'leurres' ; elles designent ici les deux classes du present protocole, liants et non liants. La nomenclature du gel source est conservee sans reecriture, l'heritage etant verbatim. La clause de portee sur la variabilite de l'amarrage est conservee telle quelle : elle est sans objet ici, aucun amarrage n'etant execute, et aucune variabilite stochastique de ce type n'est donc rapportee.",
+    "portee": "variabilite d'echantillonnage du jeu uniquement ; la variabilite stochastique de l'amarrage est mesuree separement et ne s'y confond pas"
+  },
+  "incertitude_notes": {
+    "regle_de_separation": "Ce bloc porte les notes de lecture du bloc 'incertitude', et il en est tenu separe a dessein. Le bloc 'incertitude' est importe verbatim du gel 07 v0.9.0 : l'egalite gel07['incertitude'] == gel08['incertitude'] doit etre vraie par comparaison simple d'objets JSON, sans retrait ni depilement d'aucune cle. Y laisser une note propre au present protocole aurait rendu cette verification impossible a ecrire sans exception, et une verification a exceptions ne verifie plus l'heritage. Aucune valeur heritee n'est modifiee par ce deplacement.",
+    "note_transposition": "Les strates du bloc herite sont nommees 'actifs' et 'leurres' ; elles designent ici les deux classes du present protocole, liants et non liants. La nomenclature du gel source est conservee sans reecriture, l'heritage etant verbatim. La clause de portee sur la variabilite de l'amarrage est conservee telle quelle : elle est sans objet ici, aucun amarrage n'etant execute, et aucune variabilite stochastique de ce type n'est donc rapportee.",
     "remarque_effectifs_faibles": "Le bootstrap stratifie conserve les effectifs d'origine. Sur un tour ou les liants se comptent en unites ou en dizaines, les reechantillonnages de la strate des liants sont tres peu diversifies et l'IC qui en resulte est large et irregulier. Ce n'est pas un defaut de la methode : c'est la quantite d'information disponible. L'IC est rapporte tel quel, et le nombre de liants est ecrit a cote de lui."
   },
   "sorties": {
@@ -200,10 +217,14 @@
       "n_liants",
       "n_non_liants",
       "n_doublons_internes",
-      "taux_echec_expression_global",
-      "taux_echec_expression_par_classe",
-      "ecart_taux_echec_points",
-      "alerte_ecart_echec",
+      "n_exclus_non_exprimes_par_tour",
+      "n_exclus_non_exprimes_par_colonne",
+      "taux_non_expression_global",
+      "taux_non_expression_par_classe",
+      "ecart_taux_non_expression_points",
+      "alerte_ecart_non_expression",
+      "alerte_ecart_non_expression_tautologique",
+      "controle_distribution_exclus_inclus",
       "metriques_secondaires",
       "ligne_base_hasard",
       "reperes_historiques",
@@ -234,7 +255,7 @@
       "objet": "Codage reel de l'expression",
       "detail": "Nommer la colonne et les valeurs par lesquelles le jeu distingue un design exprime d'un design non exprime, et les distinguer d'une donnee simplement manquante. Preciser comment un design non exprime se distingue d'un design exprime mais sans liaison detectable : les deux peuvent se presenter comme une absence de mesure, et ils ne recoivent pas le meme traitement.",
       "bloquant": true,
-      "motif": "La regle 'echec_expression' est ecrite et figee, mais inapplicable tant que le codage reel n'est pas connu. Deviner le codage reviendrait a deviner quels designs sont exclus du denominateur."
+      "motif": "La regle 'designs_non_exprimes' est ecrite et figee, mais inapplicable tant que le codage reel n'est pas connu. Deviner le codage reviendrait a deviner quels designs sortent de la population d'evaluation."
     },
     {
       "id": 3,
@@ -270,7 +291,7 @@
     "La regle de decision par colonne : borne inferieure de l'IC 95 % > 0.5, unilateral, sans verdict global.",
     "Le caractere hors etalonnage : ce jeu n'entre pas dans le critere de reussite du projet.",
     "L'unite d'analyse (le design), la cle d'identite (SHA-256 de la sequence en majuscules) et l'absence d'agregation.",
-    "Le traitement des echecs d'expression par le rang le plus mauvais, et l'interdiction de les exclure.",
+    "La population d'evaluation restreinte aux designs dont la liaison a ete mesuree, l'exclusion declaree et chiffree des non exprimes, l'interdiction du rang fictif et de l'exclusion silencieuse, et le controle descriptif obligatoire de distribution entre exclus et inclus.",
     "L'obligation de declarer et de verifier le sens de chaque colonne avant tout calcul.",
     "La separation des deux tours et l'interdiction de les reunir sans declaration.",
     "La methode d'incertitude heritee de 07 : bootstrap stratifie, 10 000 replicats, IC 95 % percentile, controle BCa."

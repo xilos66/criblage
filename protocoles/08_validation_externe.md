@@ -2,12 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.1.0 |
+| Version | 0.2.0 |
 | Statut | **rédaction** — aucun calcul autorisé |
 | Date de rédaction | 2026-11-29 |
+| Dernière modification | 2026-11-29 — deux corrections de fond, voir §8.1 et §9.3 |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.1.0 |
-| Gel — SHA-256 | `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.2.0 |
+| Gel — SHA-256 | `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` |
+| Gel 0.1.0 — SHA-256, remplacée | `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
 
 ---
@@ -138,21 +140,52 @@ Pas d'amarrage Vina de petite molécule ; pas de ligand co-cristallisé contre l
 
 ## 8. Échecs d'expression, et sens des scores
 
-### 8.1 Échecs d'expression — rang le plus mauvais, exclusion interdite
+### 8.1 Designs non exprimés — exclusion déclarée et chiffrée
 
-`echec_expression: "rang_le_plus_mauvais"`, `exclusion_echecs_interdite: true`, seuil d'alerte sur l'écart entre classes : **5,0 points**.
+> **Corrigé en version 0.2.0.** La version 0.1.0 appliquait le rang le plus mauvais et interdisait l'exclusion, par analogie avec `echec_amarrage` de l'étape 7. **Cette analogie est fausse**, et la règle est remplacée. L'entrée de journal est datée du 2026-11-29.
 
-**Un design qui ne s'exprime pas n'est pas un non-liant** : son affinité n'a pas été mesurée, elle est inconnue. Mais l'exclure du classement n'est pas neutre pour autant.
+`population_evaluation: "designs_dont_la_liaison_a_ete_mesuree"`,
+`traitement_des_non_exprimes: "exclusion_declaree_et_chiffree"`,
+`exclusion_silencieuse_interdite: true`, `rang_fictif_interdit: true`,
+seuil d'alerte sur l'écart entre classes : **5,0 points**.
 
-**L'exclusion silencieuse est un biais de sélection.** Elle retire du dénominateur des designs dont l'échec est corrélé à leurs propriétés, donc aux métriques qu'on évalue. Si les designs les plus mal notés sont aussi ceux qui échouent le plus à s'exprimer, les exclure **améliore mécaniquement l'AUC** sans qu'aucune séparation n'ait été établie.
+**La règle.** La population d'évaluation est l'ensemble des designs dont la liaison a été mesurée. Les designs non exprimés en sortent **par exclusion déclarée et chiffrée** — jamais en silence, jamais par rang fictif. Le verdict porte l'effectif exclu **par tour et par colonne évaluée**.
 
-**C'est l'analogue direct de `echec_amarrage` dans l'étape 7**, qui impose le rang le plus mauvais et interdit l'exclusion pour le même motif : exclure avantage ou pénalise selon la classe que l'échec touche, et rend l'AUC non comparable.
+#### Pourquoi l'analogie avec `echec_amarrage` ne tient pas
 
-Le choix retenu — rang le plus mauvais, maintien dans le dénominateur — est **conservateur sur la métrique** : il ne peut pas gonfler l'AUC d'un classeur, il peut la déprimer. C'est le sens dans lequel on accepte de se tromper.
+Chez DUD-E, un échec d'amarrage ne dit rien de l'activité de la molécule : l'étiquette actif/leurre vient du jeu de référence et **reste connue**. Le rang le plus mauvais y est donc une convention prudente appliquée à une molécule dont la classe est établie.
 
-Le taux d'échec d'expression est consigné au verdict, globalement **et par classe**. Au-delà de 5 points d'écart entre les deux classes, il est signalé en toutes lettres : indice d'un biais différentiel, et l'AUC rapportée se lit alors sous réserve.
+Ici l'étiquette elle-même est absente. Un design non exprimé porte `unknown`, **pas `false`** : aucune mesure de liaison n'a eu lieu. Lui donner le rang le plus mauvais revient à le compter comme **négatif certain** tout en le plaçant au bas du classement — et chaque paire qu'il forme avec un liant est alors comptée comme bien ordonnée **gratuitement**. Le rang le plus mauvais **fabrique du signal au lieu d'en mesurer**, et son effet ne dépend pas de la colonne : il s'applique même à une colonne qui classerait au hasard.
 
-Le **codage réel** de l'expression dans le jeu distribué n'est pas connu à ce jour et conditionne l'application de cette règle (§9, point 2).
+#### Ampleur, chiffrée sur les effectifs de l'inventaire
+
+Le biais est exactement celui que le §7 de `REPRISE.md` a mesuré en régime A du filtrage : placer au rang le plus mauvais une fraction `f` de la classe négative gonfle l'AUC de **`f × (1 − A)`**, où `A` est l'AUC sur la population réellement mesurée. Les valeurs ci-dessous sont **le résultat de cette formule** appliquée aux effectifs relevés à l'inventaire du 2026-11-29 ; elles ne sont pas une mesure faite sur une colonne du jeu, et aucune AUC n'a été calculée pour les obtenir.
+
+| tour | négatifs mesurés | non exprimés | `f` | AUC affichée pour `A` = 0,50 | gain au hasard | plafond (`A` = 0) |
+|---|---|---|---|---|---|---|
+| R2 | 325 | 22 | 0,0634 | 0,5317 | **+3,17 points** | +6,34 points |
+| R1 | 119 | 55 | **0,3161** | **0,6580** | **+15,80 points** | +31,61 points |
+| R1, variante : les 20 discordants comptés négatifs | 139 | 55 | 0,2835 | 0,6418 | +14,18 points | +28,35 points |
+
+**R1 est le cas grave, et il n'avait pas été chiffré.** Sous la règle de la version 0.1.0, une colonne de R1 **sans aucun pouvoir de classement** aurait affiché une AUC de 0,658 par pure arithmétique, et un verdict SEPARATION_ETABLIE n'aurait rien établi.
+
+Correction consignée : la rédaction initiale de cette correction avançait « environ 6 points pour toute colonne, y compris au hasard ». **C'est le plafond, non la valeur au hasard** : au hasard le gain est de 3,17 points sur R2. Le chiffre a été recalculé avant d'être inscrit, et c'est R1 — absent de la rédaction initiale — qui porte l'argument.
+
+#### Contrôle obligatoire : distribution des exclus contre celle des inclus
+
+`controle_distribution_exclus_inclus` — **obligatoire**, **descriptif**, et **ne conditionne aucun verdict**.
+
+Pour chaque colonne évaluée et chaque tour, la distribution de la colonne est comparée entre les designs **exclus** (non exprimés) et les designs **inclus** (liaison mesurée), et la comparaison est rapportée au verdict. Si les non exprimés présentent des valeurs systématiquement différentes, la population restante est **biaisée par sélection**, et le verdict doit l'écrire en toutes lettres.
+
+**Pourquoi il est obligatoire mais sans pouvoir décisionnel.** L'exclusion est le traitement juste, mais elle n'est pas neutre : elle retire du dénominateur des designs dont l'échec d'expression peut être corrélé aux propriétés que les colonnes évaluées mesurent. Ce contrôle est ce qui rend l'exclusion **déclarée** plutôt que seulement chiffrée. Il ne conditionne aucun verdict, parce qu'une règle de décision adossée à ce contrôle reviendrait à écarter les colonnes qui lui déplaisent **après les avoir vues** ; il est obligatoire, parce qu'une limite non mesurée n'est pas une limite déclarée.
+
+#### L'alerte des 5 points est conservée, et elle est tautologique
+
+Le seuil de 5,0 points est conservé, mais **son déclenchement n'est pas un constat sur ce jeu**. Un design non exprimé n'a jamais atteint l'essai de liaison : il ne peut pas être déclaré liant, et le taux de non-expression dans la classe des liants est **nul par construction**. L'inventaire du 2026-11-29 le confirme — 0 % chez les liants contre ≈ 28 % chez les non-liants en R1, et 0 % contre ≈ 6 % en R2.
+
+L'alerte se déclenchera donc **nécessairement sur les deux tours**. Elle est conservée parce que son chiffre renseigne sur l'ampleur de l'exclusion ; sa nature tautologique est inscrite au gel pour qu'elle ne soit **jamais lue comme un résultat**.
+
+Le **codage réel** de l'expression dans le jeu distribué conditionne l'application de cette règle (§9, point 2).
 
 ### 8.2 Sens des scores — déclaré, et vérifié avant tout calcul
 
@@ -192,7 +225,9 @@ Le jeu est acquis depuis les dépôts déclarés, et depuis eux seuls : **aucune
 
 Bootstrap stratifié, effectifs conservés, **10 000 réplicats**, IC 95 %, méthode **percentile** en primaire, **BCa** en contrôle. Si les bornes basses diffèrent de plus de **0,01**, l'écart est signalé et c'est **la borne basse la plus basse** qui sert au verdict.
 
-Le bloc est repris **verbatim** du gel 07 v0.9.0, y compris la nomenclature de ses strates (`actifs`, `leurres`), qui désignent ici les deux classes du présent protocole — liants et non-liants — et n'est pas réécrite, l'héritage étant verbatim. La clause de portée sur la variabilité stochastique de l'amarrage est conservée telle quelle : elle est **sans objet** ici, aucun amarrage n'étant exécuté.
+Le bloc est repris **verbatim** du gel 07 v0.9.0. Depuis la version 0.2.0, ses notes de lecture sont tenues **hors du bloc**, dans la clé sœur `incertitude_notes` : l'égalité `gel07["incertitude"] == gel08["incertitude"]` est ainsi vraie par **comparaison simple d'objets JSON**, sans retrait de clé, sans exception et sans dépilement. Une vérification à exceptions ne vérifierait plus l'héritage. Aucune valeur héritée n'a changé à ce déplacement.
+
+`incertitude_notes` porte deux notes. La nomenclature des strates (`actifs`, `leurres`) désigne ici les deux classes du présent protocole — liants et non-liants — et n'est pas réécrite, l'héritage étant verbatim ; la clause de portée sur la variabilité stochastique de l'amarrage est conservée telle quelle et est **sans objet** ici, aucun amarrage n'étant exécuté.
 
 **Effectifs faibles.** Le bootstrap stratifié conserve les effectifs d'origine. Sur un tour où les liants se comptent en unités ou en dizaines, les rééchantillonnages de cette strate sont très peu diversifiés et l'IC qui en résulte est large et irrégulier. Ce n'est pas un défaut de la méthode : c'est la quantité d'information disponible. L'IC est rapporté tel quel, et le nombre de liants est écrit à côté de lui.
 
