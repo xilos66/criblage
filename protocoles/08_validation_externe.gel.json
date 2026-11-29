@@ -1,0 +1,279 @@
+{
+  "schema": "criblage/gel-validation-externe/1",
+  "version": "0.1.0",
+  "statut": "redaction",
+  "date_redaction": "2026-11-29",
+  "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
+  "objet": "Evaluer des metriques in silico comme classeurs de designs proteiques, sur un jeu externe issu de la competition EGFR d'Adaptyv Bio (deux tours). La question posee est : une metrique calculee avant la manipulation separe-t-elle les designs liants des non-liants mieux que le hasard ? Ce protocole ne juge pas le pipeline de criblage de petites molecules et n'entre pas dans son etalonnage.",
+  "heritage": {
+    "gel_source": "protocoles/07_validation.gel.json",
+    "gel_source_version": "0.9.0",
+    "gel_source_sha256": "3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2",
+    "regle": "Les blocs listes dans 'blocs_importes_verbatim' sont recopies a l'identique depuis le gel 07 a la version et a l'empreinte ci-dessus. L'empreinte epingle l'heritage : si le gel 07 changeait, l'ecart serait detectable et le present gel devrait etre reexamine, non ajuste en silence. Le present gel ne modifie ni le gel 07, ni 07_validation.md, ni leur .sha256, ni aucun module de src/criblage/.",
+    "blocs_importes_verbatim": [
+      "metrique_primaire",
+      "promotion_metrique_secondaire_interdite",
+      "incertitude"
+    ],
+    "couche_de_code_reutilisee": "src/criblage/validation/ (noyau, metriques, incertitude), sans modification. La couche de metriques et d'incertitude de l'etape 7 est appelee telle quelle ; ce qui change est le jeu, l'unite d'analyse et la regle de decision, pas la maniere de calculer une AUC ni son intervalle.",
+    "codes_retour": "Herites de 07_validation.gel.json sans modification, y compris la convention 0 = CONCLU et l'ordre de gravite. Aucun code nouveau n'est cree par le present gel.",
+    "ce_que_l_heritage_n_entraine_pas": "L'heritage porte sur la metrique et sur la quantification de l'incertitude. Il ne transporte ni les references opposables de 07, ni ses cibles, ni sa regle de decision intersection-union, ni ses lignes de base chimiques, ni ses controles de biais fondes sur la similarite moleculaire."
+  },
+  "metrique_primaire": "auc_roc",
+  "promotion_metrique_secondaire_interdite": true,
+  "metriques_secondaires": [
+    "ef_0.5pct",
+    "ef_1pct",
+    "ef_5pct",
+    "bedroc_alpha20",
+    "bedroc_alpha80.5",
+    "logauc_0.1pct"
+  ],
+  "metriques_secondaires_de_07_retirees": {
+    "retirees": [
+      "ecart_deduplication_auc",
+      "ecart_deduplication_ef",
+      "ecart_deduplication_logauc",
+      "auc_ponderee_par_grappe"
+    ],
+    "motif": "Ces quatre metriques sont chimiques par construction. Les trois ecarts de deduplication mesurent l'effet de doublons definis par InChIKey, notion qui n'existe pas pour une sequence d'acides amines. L'AUC ponderee par grappe repose sur un regroupement Tanimoto ECFP4 >= 0.7, c'est-a-dire sur une empreinte de structure moleculaire inapplicable a un design proteique. Les transposer par analogie verbale sans definir leur equivalent serait une invention de metrique.",
+    "consequence": "Elles sont retirees, et non laissees a zero : une valeur nulle se lirait comme un effet mesure et absent, alors qu'aucune mesure n'a eu lieu.",
+    "analogue_a_definir": "Un analogue fonde sur l'identite de sequence est a definir et porte en 'en_attente' (point 4). Il viserait la meme fin que les metriques retirees : mesurer la part du classement qui repose sur des designs redondants plutot que sur un signal independant. Sa definition exige de fixer la mesure d'identite ou de similarite de sequence retenue, son seuil de regroupement, et le traitement des designs tronques. Aucune de ces trois decisions ne peut etre prise avant inventaire du jeu, et aucune ne sera prise apres avoir vu une AUC."
+  },
+  "hors_etalonnage": {
+    "valeur": true,
+    "clause": "Ce jeu n'entre jamais dans le bloc 'cibles' du gel 07 et n'y sera pas ajoute. Son verdict ne participe pas a la regle de decision globale de 07 : il n'est pas un terme de son test intersection-union. Il ne peut ni valoir une REUSSITE sur 'aces' ou 'casp3', ni en empecher une. Une SEPARATION_ETABLIE ici ne compense aucun ECHEC la-bas, et une NON_ETABLIE ici ne retire rien a une REUSSITE la-bas.",
+    "motif": "Le critere de reussite du projet a ete arrete avant les calculs sur deux cibles nommees, avec deux references publiees. Y adjoindre apres coup un troisieme jeu, choisi plus tard et sans reference opposable, deplacerait la barre apres avoir commence a voir des chiffres. Le present protocole est donc une evaluation parallele, declaree comme telle.",
+    "sens_de_l_exercice": "Il eprouve la couche de metriques et d'incertitude de l'etape 7 sur un jeu d'une autre nature, et mesure le pouvoir de classement de metriques in silico sur des designs dont la liaison a ete testee experimentalement. C'est une extension de la portee de l'outil, pas une extension de son etalonnage."
+  },
+  "references_externes": {
+    "aucune_opposable": true,
+    "motif": "Aucune reference externe ne satisfait les criteres d'opposabilite du gel 07. Le critere 2 (programme et version nommes) et le critere 3 (metrique definie sans ambiguite) sont hors d'atteinte : il n'existe, a la connaissance etablie a la date de redaction, aucune AUC publiee produite par un programme nomme sur ce jeu. Il n'y a donc rien a quoi opposer un intervalle de confiance.",
+    "consequence": "Le bloc 'cibles' de 07, et avec lui toute comparaison a une valeur publiee, est sans objet ici. La seule reference de decision est la ligne de base du hasard (voir 'lignes_base').",
+    "reperes_historiques": [
+      {
+        "id": "taux_de_touche_adaptyv_tour_1",
+        "valeur_annoncee": "environ 3 %",
+        "nature": "taux de touche annonce par les organisateurs sur les designs testes du tour 1",
+        "statut": "repere_historique",
+        "usage": "cite au verdict a titre de contexte, jamais utilise comme seuil de decision"
+      },
+      {
+        "id": "taux_de_touche_adaptyv_tour_2",
+        "valeur_annoncee": "environ 13 %",
+        "nature": "taux de touche annonce par les organisateurs sur les designs testes du tour 2",
+        "statut": "repere_historique",
+        "usage": "cite au verdict a titre de contexte, jamais utilise comme seuil de decision"
+      }
+    ],
+    "motif_statut_repere_historique": "Un taux de touche est une prevalence, pas une mesure de pouvoir de classement. Il depend du reglement du tour, de la selection des designs soumis et du seuil de liaison retenu, et il ne se compare pas a une AUC. Le declasser en repere historique applique au present jeu la regle generale du gel 07 : ce qui n'est pas opposable est mentionne au verdict et jamais oppose au resultat. L'ecart entre les deux tours (3 % contre 13 %) est lui-meme une raison de ne pas en faire un seuil : il mesure un changement de reglement autant qu'un changement de qualite.",
+    "exigence_de_tracabilite": "Les deux valeurs sont consignees avec leur source exacte au manifeste avant tout calcul. Une valeur de repere non sourcee est retiree du verdict plutot que citee de memoire."
+  },
+  "lignes_base": [
+    {
+      "id": "hasard",
+      "description": "AUC = 0.5 analytique",
+      "obligatoire": true,
+      "motif": "Seule reference de decision du present protocole. En l'absence de reference externe opposable, la question se reduit a : la metrique classe-t-elle mieux qu'un tirage ? C'est une barre basse, et le protocole l'ecrit : la franchir n'etablit qu'une separation non nulle, pas une utilite pratique."
+    }
+  ],
+  "lignes_base_de_07_non_transposables": {
+    "non_transposees": [
+      "vina_brut",
+      "similarite_2d",
+      "proprietes_seules"
+    ],
+    "motif": "Les trois lignes de base chimiques de 07 sont sans objet : il n'y a pas d'amarrage Vina de petite molecule, pas de ligand co-cristallise contre lequel calculer un Tanimoto ECFP4, et pas de proprietes physicochimiques de petite molecule a regresser. Elles ne sont pas remplacees par des analogues improvises. La consequence est declaree : le present protocole est depourvu du controle de biais le plus utile de 07, celui qui distingue une performance d'un tri trivial. Cette limite est portee au verdict, non compensee."
+  },
+  "regle_decision": {
+    "portee": "par_colonne_de_metrique",
+    "par_colonne": "SEPARATION_ETABLIE si borne_inferieure_ic95(auc) > 0.5 ; NON_ETABLIE sinon.",
+    "auc_ponctuelle_insuffisante": true,
+    "commentaire_auc_ponctuelle": "Une AUC ponctuelle superieure a 0.5 sans que la borne basse de l'IC 95 % depasse 0.5 donne NON_ETABLIE. Sur un jeu de quelques dizaines a quelques centaines de designs dont une faible fraction sont liants, l'IC est large : une AUC ponctuelle de 0.65 peut etre compatible avec le hasard.",
+    "unilateral": true,
+    "commentaire_unilateral": "Le test est unilateral, comme dans 07. Une metrique qui classerait significativement a l'envers ressort donc en NON_ETABLIE, et non en resultat remarquable. Ce cas est signale en toutes lettres au verdict, car il indique soit une inversion de signe non detectee (voir 'sens_des_scores'), soit un effet reel oppose a l'attendu.",
+    "verdict_global": "aucun",
+    "motif_absence_verdict_global": "Aucune regle d'agregation entre colonnes de metriques n'est definie, et aucune ne sera ajoutee a posteriori. Les colonnes evaluees ne sont pas des hypotheses sur un meme objet mais des classeurs distincts : il n'y a pas de sens a conjoindre leurs verdicts, et une disjonction equivaudrait a retenir la plus favorable apres l'avoir vue.",
+    "correction_multiplicite": "aucune",
+    "motif_absence_correction": "Chaque colonne est jugee pour elle-meme, et aucun verdict global n'est forme a partir de plusieurs colonnes ; il n'y a donc pas de risque de premiere espece global a controler. En contrepartie, le nombre de colonnes evaluees est fixe en 'en_attente' (point 3) AVANT tout calcul, et le verdict rapporte toutes les colonnes evaluees, y compris celles en NON_ETABLIE. Rapporter la seule colonne favorable parmi plusieurs serait une selection post hoc, et c'est ce que cette obligation interdit."
+  },
+  "traitement": {
+    "unite_analyse": "design",
+    "cle_identite": "sha256_sequence_aa_majuscules",
+    "commentaire_cle_identite": "Empreinte SHA-256 de la sequence d'acides amines en lettres majuscules, sans espaces ni retours a la ligne, sans en-tete FASTA. La mise en majuscules est explicite parce qu'une casse heterogene produirait deux empreintes pour une meme sequence.",
+    "agregation": "aucune",
+    "note_agregation": "Les fonctions agreger_par_parente et normaliser_etats de src/criblage/validation/ ne sont pas appelees. Elles agregent les etats ionises et stereoisomeres d'une meme molecule parente, produits par l'etape 2 du pipeline chimique. Un design proteique n'a ni etat de protonation ni stereoisomere a enumerer dans ce sens : il n'y a rien a agreger, et un 'max' sur un groupe de taille un serait une operation sans contenu. Un design = une sequence = une ligne de classement.",
+    "doublons_liants_non_liants": "erreur_fatale",
+    "commentaire_doublons": "Analogue direct de 'doublons_actifs_leurres' dans 07. Une meme sequence declaree a la fois liante et non liante est une contamination du jeu, pas un avertissement : elle signifie que l'etiquette n'est pas une fonction de la sequence, et aucune AUC calculee dessus n'a de sens. Les doublons internes a une seule classe sont comptes et consignes au manifeste, sans etre fatals.",
+    "ex_aequo": "rang_moyen",
+    "estimateur_auc": "mann_whitney_u",
+    "commentaire_ex_aequo": "Repris de 07. L'estimateur U traite correctement les ex aequo, qu'un tri naif resout arbitrairement en faveur ou au detriment des liants selon l'ordre des lignes. Le point est plus sensible ici que sur des scores d'amarrage continus : certaines metriques in silico produisent des valeurs arrondies ou bornees, donc des ex aequo nombreux."
+  },
+  "echec_expression": {
+    "traitement": "rang_le_plus_mauvais",
+    "exclusion_echecs_interdite": true,
+    "seuil_alerte_ecart_echec_liants_non_liants_points": 5.0,
+    "motif": "Un design qui ne s'exprime pas n'est pas un non-liant : son affinite n'a pas ete mesuree, elle est inconnue. Mais l'exclure du classement n'est pas neutre pour autant. L'exclusion silencieuse est un biais de selection : elle retire du denominateur des designs dont l'echec est correle a leurs proprietes, et donc aux metriques qu'on evalue. Si les designs les plus mal notes sont aussi ceux qui echouent le plus a s'exprimer, les exclure ameliore mecaniquement l'AUC sans qu'aucune separation n'ait ete etablie.",
+    "analogie": "C'est l'analogue direct de 'echec_amarrage' dans 07, qui impose le rang le plus mauvais et interdit l'exclusion pour le meme motif : exclure avantage ou penalise selon la classe que l'echec touche, et rend l'AUC non comparable.",
+    "choix_retenu": "Les echecs d'expression recoivent le rang le plus mauvais et restent dans le denominateur. Ce choix est conservateur sur la metrique : il ne peut pas gonfler l'AUC d'un classeur, il peut la deprimer. C'est le sens dans lequel on accepte de se tromper.",
+    "obligation_de_declaration": "Le taux d'echec d'expression est consigne au verdict, globalement et par classe. Si l'ecart entre les deux classes depasse 5 points, il est signale en toutes lettres : c'est l'indice d'un biais differentiel, et dans ce cas l'AUC rapportee se lit sous reserve.",
+    "point_en_attente_attache": "Le codage reel de l'expression dans le jeu distribue n'est pas connu a la date de redaction, et conditionne l'application de cette regle. Voir 'en_attente' point 2."
+  },
+  "sens_des_scores": {
+    "regle": "Chaque colonne evaluee declare sa direction dans la configuration, en 'plus_grand_est_mieux' ou 'plus_petit_est_mieux'. La declaration est obligatoire : aucune direction n'est devinee, et une colonne sans direction declaree fait sortir le script en code CONFIGURATION.",
+    "valeurs_admises": [
+      "plus_grand_est_mieux",
+      "plus_petit_est_mieux"
+    ],
+    "verification": "verifier_coherence_de_signe",
+    "verification_obligatoire_avant_tout_calcul": true,
+    "commentaire_verification": "La fonction verifier_coherence_de_signe de src/criblage/validation/noyau.py est appelee sur chaque colonne avant tout calcul de metrique, et son echec est bloquant.",
+    "motif": "Une inversion de signe non detectee ne produit pas une erreur visible : elle produit une AUC symetrique, parfaitement credible. Une AUC de 0.28 lue a l'endroit est un mauvais classeur ; la meme colonne prise dans le bon sens vaut 0.72 et serait un bon classeur. Rien dans le chiffre ne signale laquelle des deux lectures est la bonne. Le risque est aggrave ici par l'heterogeneite des conventions : certaines metriques in silico sont des energies, ou un minimum est recherche, d'autres des scores de confiance, ou un maximum l'est, et certaines changent de convention d'une version a l'autre du programme qui les produit.",
+    "consequence_sur_le_verdict": "La direction declaree de chaque colonne est ecrite au verdict a cote de son AUC, de sorte qu'un lecteur puisse verifier la lecture sans remonter a la configuration."
+  },
+  "tours": {
+    "identifiants": [
+      "R1",
+      "R2"
+    ],
+    "analyse_separee_obligatoire": true,
+    "mise_en_commun_interdite_sans_declaration": true,
+    "motif": "Les deux tours ne relevent pas du meme reglement : les regles de soumission, la selection des designs testes et les conditions de mesure different d'un tour a l'autre, et le taux de touche annonce passe d'environ 3 % a environ 13 %. Mettre les deux tours en commun melangerait deux populations de designs selectionnees differemment, et l'AUC resultante ne serait l'AUC d'aucune experience.",
+    "regle_de_mise_en_commun": "Une analyse agregee sur R1 et R2 reunis n'est produite que si elle est declaree comme telle, etiquetee 'tours_reunis', et rapportee EN PLUS des deux analyses separees, jamais a leur place. Son verdict ne remplace aucun des deux.",
+    "effectifs": "Les effectifs par tour et par classe sont consignes au manifeste. Un tour dont l'effectif de liants est trop faible pour que l'IC 95 % soit informatif est rapporte avec son IC tel quel, et non ecarte : la largeur de l'IC est le resultat."
+  },
+  "jeux": {
+    "sources_autorisees": [
+      {
+        "id": "adaptyv_depot_1",
+        "nature": "depot public Adaptyv Bio de la competition EGFR",
+        "epinglage": "commit",
+        "commit": null,
+        "url": null,
+        "statut": "a_renseigner"
+      },
+      {
+        "id": "adaptyv_depot_2",
+        "nature": "second depot public Adaptyv Bio de la competition EGFR",
+        "epinglage": "commit",
+        "commit": null,
+        "url": null,
+        "statut": "a_renseigner"
+      }
+    ],
+    "regle_epinglage": "Chaque source est epinglee par empreinte de commit, et non par branche ni par etiquette : une branche se deplace et une etiquette se reecrit. Un depot dont le commit n'est pas epingle n'est pas une source autorisee.",
+    "manifeste_obligatoire": "data/reference/adaptyv_egfr/MANIFESTE.json",
+    "champs_manifeste": "a_renseigner, voir 'en_attente' point 5",
+    "echec_si_source_introuvable": true,
+    "substitution_silencieuse_interdite": true,
+    "commentaire_substitution": "Aucun fichier d'une autre provenance ne peut remplacer une source declaree introuvable. Le script sort en code DONNEE_INTROUVABLE plutot que de poursuivre sur un fichier approchant.",
+    "donnees_en_lecture_seule": "Comme pour 07 : les donnees de data/ sont en lecture seule une fois acquises et ne sont pas versionnees ; seules leurs empreintes le sont.",
+    "aucune_donnee_d_un_autre_projet": "Le jeu est acquis depuis les depots declares, et depuis eux seuls. Aucun fichier provenant d'un autre projet n'entre dans data/reference/adaptyv_egfr/."
+  },
+  "incertitude": {
+    "methode": "bootstrap_stratifie",
+    "stratification": [
+      "actifs",
+      "leurres"
+    ],
+    "effectifs": "conserves",
+    "n_replicats": 10000,
+    "niveau_ic": 0.95,
+    "methode_ic_primaire": "percentile",
+    "methode_ic_controle": "bca",
+    "seuil_desaccord_bornes_basses": 0.01,
+    "regle_desaccord": "retenir_la_borne_basse_la_plus_basse_et_signaler",
+    "portee": "variabilite d'echantillonnage du jeu uniquement ; la variabilite stochastique de l'amarrage est mesuree separement et ne s'y confond pas",
+    "note_transposition": "Bloc importe verbatim du gel 07 v0.9.0. Les strates y sont nommees 'actifs' et 'leurres' ; elles designent ici les deux classes du present protocole, liants et non liants. La nomenclature du gel source est conservee sans reecriture, l'heritage etant verbatim. La clause de portee sur la variabilite de l'amarrage est conservee telle quelle : elle est sans objet ici, aucun amarrage n'etant execute, et aucune variabilite stochastique de ce type n'est donc rapportee.",
+    "remarque_effectifs_faibles": "Le bootstrap stratifie conserve les effectifs d'origine. Sur un tour ou les liants se comptent en unites ou en dizaines, les reechantillonnages de la strate des liants sont tres peu diversifies et l'IC qui en resulte est large et irregulier. Ce n'est pas un defaut de la methode : c'est la quantite d'information disponible. L'IC est rapporte tel quel, et le nombre de liants est ecrit a cote de lui."
+  },
+  "sorties": {
+    "fichier": "resultats/validation_externe/adaptyv_egfr/<tour>/<horodatage>-<sha-config>/verdict.json",
+    "champs": [
+      "tour",
+      "colonne_metrique",
+      "sens_declare",
+      "auc",
+      "ic95_bas",
+      "ic95_haut",
+      "verdict_colonne",
+      "n_liants",
+      "n_non_liants",
+      "n_doublons_internes",
+      "taux_echec_expression_global",
+      "taux_echec_expression_par_classe",
+      "ecart_taux_echec_points",
+      "alerte_ecart_echec",
+      "metriques_secondaires",
+      "ligne_base_hasard",
+      "reperes_historiques",
+      "hors_etalonnage",
+      "definition_liant_appliquee",
+      "graine",
+      "sha256_code",
+      "sha256_config",
+      "sha256_gel",
+      "sha256_protocole",
+      "commits_sources",
+      "versions_logiciels",
+      "post_hoc"
+    ],
+    "obligation_de_completude": "Toutes les colonnes evaluees figurent au verdict, y compris celles en NON_ETABLIE. Un verdict qui ne rapporterait que les colonnes favorables est une selection post hoc.",
+    "jamais_de_resultat_partiel_silencieux": "Si le script ne peut pas conclure, il sort en code non nul et n'ecrit pas de verdict.json tronque qui pourrait se lire comme un resultat."
+  },
+  "en_attente": [
+    {
+      "id": 1,
+      "objet": "Definition operationnelle du liant",
+      "detail": "Nommer la colonne reelle du jeu distribue qui porte l'etiquette ou la mesure de liaison, et le seuil applique. Deux cas a trancher sur le jeu lui-meme : si un KD ajuste est present, le seuil est pose sur cette colonne ; sinon, le critere envisage est KD <= 1e-5 M. Le choix du cas, le nom exact de la colonne, l'unite dans laquelle elle est exprimee, et le traitement des valeurs censurees ou non ajustees sont a fixer apres inventaire.",
+      "bloquant": true,
+      "motif": "La definition du liant determine la classe positive, donc l'AUC elle-meme. La fixer apres avoir vu une AUC equivaudrait a choisir le seuil qui donne le meilleur resultat."
+    },
+    {
+      "id": 2,
+      "objet": "Codage reel de l'expression",
+      "detail": "Nommer la colonne et les valeurs par lesquelles le jeu distingue un design exprime d'un design non exprime, et les distinguer d'une donnee simplement manquante. Preciser comment un design non exprime se distingue d'un design exprime mais sans liaison detectable : les deux peuvent se presenter comme une absence de mesure, et ils ne recoivent pas le meme traitement.",
+      "bloquant": true,
+      "motif": "La regle 'echec_expression' est ecrite et figee, mais inapplicable tant que le codage reel n'est pas connu. Deviner le codage reviendrait a deviner quels designs sont exclus du denominateur."
+    },
+    {
+      "id": 3,
+      "objet": "Noms exacts des colonnes de metriques a evaluer",
+      "detail": "Lister les colonnes du jeu distribue qui seront evaluees comme classeurs, par leur nom exact tel qu'il apparait dans les fichiers, avec pour chacune la direction declaree (plus_grand_est_mieux ou plus_petit_est_mieux) et le programme qui l'a produite. La liste est arretee AVANT tout calcul et n'est pas allongee ensuite.",
+      "bloquant": true,
+      "motif": "Deux raisons. D'abord, aucun nom de colonne n'est invente ici : la liste ne peut etre etablie que par inventaire. Ensuite, figer la liste avant les calculs est ce qui empeche d'ajouter des colonnes jusqu'a ce que l'une separe, puis de ne rapporter que celle-la."
+    },
+    {
+      "id": 4,
+      "objet": "Analogue de similarite de sequence pour les metriques d'ecart retirees",
+      "detail": "Definir l'equivalent, fonde sur l'identite de sequence, des quatre metriques chimiques retirees : mesure d'identite ou de similarite retenue, seuil de regroupement, traitement des sequences de longueurs differentes et des designs tronques. Le but reste celui des metriques retirees : mesurer la part du classement qui repose sur des designs redondants.",
+      "bloquant": true,
+      "motif": "Une competition de design produit des familles de designs proches, parfois des variantes a quelques positions pres. Sans cette mesure, une AUC elevee peut refleter la redondance du jeu plutot qu'un pouvoir de classement. Le point est bloquant parce que le seuil choisi influe sur le chiffre rapporte, et doit donc etre fixe avant de le voir."
+    },
+    {
+      "id": 5,
+      "objet": "Champs exacts du manifeste",
+      "detail": "Arreter la liste des champs de data/reference/adaptyv_egfr/MANIFESTE.json : identifiants et URL des deux depots, empreintes de commit epinglees, dates d'acquisition, empreintes SHA-256 des fichiers retenus, effectifs par tour et par classe, nombre de doublons internes, definition du liant appliquee, source exacte des deux taux de touche cites en repere historique.",
+      "bloquant": true,
+      "motif": "Le manifeste est ce qui rend le resultat reproductible et la source opposable a elle-meme. 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' sont inoperants tant que les champs qui les font appliquer ne sont pas definis."
+    }
+  ],
+  "regle_de_levee_des_points_en_attente": {
+    "condition": "Les cinq points ne peuvent etre leves qu'apres inventaire effectif du jeu distribue, depuis les depots epingles.",
+    "ordre_impose": "La levee precede tout calcul de metrique. Un point leve apres qu'une AUC a ete calculee ne compte pas comme leve : il est consigne comme leve post hoc, et le passage correspondant est etiquete post_hoc=true au verdict.",
+    "passage_a_gele": "Le passage du statut 'redaction' a 'gele' est une decision distincte, datee au journal des decisions, qui n'est pas une consequence automatique de la levee des points. Il intervient apres la levee des cinq points et AVANT tout calcul.",
+    "interdiction_pendant_redaction": "Tant que statut != 'gele', scripts/08_valider_externe.py refuse de s'executer et sort en code GEL_PROVISOIRE."
+  },
+  "ce_que_le_gel_verrouillera": [
+    "La metrique primaire (AUC ROC) et l'interdiction de promouvoir une metrique secondaire.",
+    "L'absence de reference externe opposable, et le statut de repere historique des deux taux de touche Adaptyv.",
+    "La regle de decision par colonne : borne inferieure de l'IC 95 % > 0.5, unilateral, sans verdict global.",
+    "Le caractere hors etalonnage : ce jeu n'entre pas dans le critere de reussite du projet.",
+    "L'unite d'analyse (le design), la cle d'identite (SHA-256 de la sequence en majuscules) et l'absence d'agregation.",
+    "Le traitement des echecs d'expression par le rang le plus mauvais, et l'interdiction de les exclure.",
+    "L'obligation de declarer et de verifier le sens de chaque colonne avant tout calcul.",
+    "La separation des deux tours et l'interdiction de les reunir sans declaration.",
+    "La methode d'incertitude heritee de 07 : bootstrap stratifie, 10 000 replicats, IC 95 % percentile, controle BCa."
+  ],
+  "ce_que_le_gel_ne_verrouille_pas": "Les cinq points de 'en_attente', qui dependent du jeu distribue et ne peuvent etre fixes que par inventaire. Ils seront verrouilles par la decision de passage a 'gele', avant tout calcul."
+}
