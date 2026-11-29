@@ -3041,3 +3041,157 @@ mêmes qu'en 07, aux mêmes valeurs. La règle est inscrite au gel sous
 
 Document, gel et `.sha256` sont mis à jour **dans un seul commit**, selon la règle du §0.
 `scripts/08_valider_externe.py` n'est pas créé.
+
+---
+
+## 2026-11-29 — Protocole 08 en 0.3.0 : points 1 et 2 levés, et le statut non établi couvre maintenant deux cas
+
+Gel 08 de **0.2.0 à 0.3.0**. Les points **1 et 2** de `en_attente` sont **levés** ; les
+points 3, 4 et 5 restent ouverts et bloquants, donc **le statut demeure `redaction`** et le
+passage à `gele` n'est pas ouvert. **Aucune AUC n'a été calculée.**
+
+**Règle de sourçage appliquée.** Chaque effectif, chaque équivalence et chaque nom de colonne
+inscrit au gel renvoie à une section de `journal/inventaire_adaptyv_egfr.md` du 2026-11-29.
+Rien n'a été redérivé des données pour cette entrée.
+
+### Point 1 — la classe positive est le drapeau `binding` d'Adaptyv
+
+**Règle principale.** `binding`, au niveau du design en R2 (inv. §1.4), au niveau du réplicat
+en R1 (inv. §1.2) — R1 n'ayant **aucune** étiquette de liaison au niveau du design (inv. §3).
+Classe positive : **55 designs** en R2 (`true`), **8** en R1 (6 `True` + 2 `weak`). Classe
+négative : **325** en R2, **119** en R1 (inv. §7).
+
+**Motif.** C'est la détermination d'Adaptyv, par des gens qui ont vu les courbes cinétiques,
+et le seul codage disponible pour les designs sans KD ajusté. Elle évite surtout la collision
+avec la borne de censure.
+
+**La valeur `weak` de R1 va en classe positive**, et ce placement est nommé plutôt que laissé
+implicite. La colonne `binding` de R1 a **quatre** valeurs, `weak` sur 2 designs (inv. §1.2 et
+§3) ; `weak` n'existe pas en R2, où la force est portée par `binding_strength`. Elle atteste
+une liaison détectée, faiblement, non son absence : la ranger en négatif contredirait une
+liaison attestée ; la traiter en statut non établi serait faux, la mesure existant et s'étant
+reproduite sur les deux réplicats des deux designs ; l'écarter serait une exclusion sans
+motif expérimental. **C'est une lecture du quatrième état du drapeau**, que l'instruction ne
+donnait pas et que l'opérationnalité de la règle imposait. Contestable par entrée de journal.
+
+### Sensibilité déclarée : seuil sur `kd`, strictement inférieur à 1,0·10⁻⁵ M
+
+`jamais_promue: true`, rapportée **en regard** de la règle principale.
+
+**L'unité molaire est inscrite comme déduction**, pas comme lecture : elle n'est écrite dans
+aucune source, ni en-tête ni README, et se déduit de l'ordre de grandeur et de ce que les
+README décrivent un ajustement BLI 1:1 produisant un KD (inv. §3).
+
+**Pourquoi strict.** Onze designs portent exactement 1,0·10⁻⁵ M — 9 en R2, 2 en R1 (inv. §3).
+Valeur ronde répétée en borne supérieure : c'est une **censure**, « KD non ajustable au-delà
+de 10⁻⁵ M », non une mesure de 10 µM. Le critère de la version 0.1.0, `KD ≤ 1·10⁻⁵`,
+coïncidait exactement avec la borne de censure et l'incluait. Les onze valeurs sont déclarées
+censurées, comptées séparément, **exclues de la classe positive** et tombent en négatif, le
+seuil n'étant pas atteint. Un troisième traitement — les retirer de la population — est
+**nommé et non retenu**, pour que son absence soit un choix. Effectifs : **5** liants en R1,
+**46** en R2 (inv. §7, lignes « A bis » et « E bis »).
+
+**Désaccord nommé.** Un design de R1 porte `kd` = 2,29·10⁻⁵ M avec `binding = True` sur ses
+trois réplicats (inv. §3) : liant sous la règle principale, non-liant sous la sensibilité.
+C'est le seul design que les deux codages séparent en R1 — mais 1 sur les 8 qui portent un
+KD, et la classe positive n'en compte que 8. Il est **nommé au verdict**, avec son `kd`, son
+drapeau et sa classe sous chaque lecture, **jamais arbitré en silence**. R2 : aucun désaccord.
+
+### Point 2 — codage de l'expression, par colonne et par tour
+
+**R2 : `expression`**, valeur `none` (chaîne littérale). Équivalence constatée à l'inventaire :
+`expression = none` ⟺ `binding = unknown` ⟺ `binding_strength = unknown`, sur **22 designs** ;
+les **325** `false` sont **tous exprimés** (inv. §4). Trois colonnes marquent la même
+partition.
+
+**R1 : `nc_adjusted_expression`, et surtout pas `expression`.** Le piège est inscrit en toutes
+lettres au gel et au protocole : **`expression` ne vaut jamais `none`** en R1 et porte `high`
+pour **six** réplicats non exprimés, `medium` pour dix, `low` pour 146 (inv. §4). S'en servir
+en manquerait seize, dont six indiscernables d'un design parfaitement exprimé. Équivalence sur
+la bonne colonne : `nc_adjusted_expression = none` ⟺ `binding = unknown`, sur **162
+réplicats**. Le README de R1 dit pourquoi : la brute est le chargement capteur, que la liaison
+non spécifique gonfle ; la corrigée soustrait le contrôle négatif et recoupe par un dosage
+indépendant (inv. §4 et §8). `nc_adjusted_expression` **n'existe pas en R2** (inv. §9) : le
+code ne peut pas appliquer une règle unique sans distinguer les tours.
+
+### Statut non établi — une seule règle, deux cas
+
+La clause de l'étape A est élargie. La population d'évaluation est l'ensemble des designs dont
+le statut de liaison est **ÉTABLI**. En sortent, par exclusion déclarée et chiffrée :
+
+| cas | définition | R1 | R2 |
+|---|---|---|---|
+| **a** | non exprimés — aucune mesure | **55** | **22** |
+| **b** | réplicats mesurés discordants — la mesure ne s'est pas reproduite | **20** | **aucun** |
+
+**Motif commun** : dans les deux cas la question « ce design lie-t-il ? » n'a pas de réponse
+expérimentale. `rang_fictif_interdit` et `exclusion_silencieuse_interdite` restent à `true`, et
+le verdict porte **les deux effectifs séparément**, par tour et par colonne. Le contrôle de
+distribution exclus/inclus compare désormais **chaque cas séparément** contre la population
+incluse : les deux causes diffèrent et peuvent biaiser en sens opposés, les regrouper
+masquerait l'un par l'autre.
+
+**R2 n'est pas concerné par le cas b**, son étiquette vivant au design et ses 22 non exprimés
+l'étant sur tous leurs réplicats (inv. §4 et §9). La ligne est tout de même rapportée, à zéro.
+
+**Règle de concordance de R1** : tous réplicats non exprimés → cas a ; une partie seulement,
+ou réplicats mesurés se contredisant sur la présence de liaison → cas b ; tous mesurés et
+concordants → statut établi. La concordance porte sur la **présence** de liaison : `True` et
+`weak` sont concordants entre eux, `False` opposé à l'un des deux est discordant. Les cinq
+configurations de l'inventaire se répartissent sans reste (inv. §7).
+
+### Sensibilité déclarée pour le cas b : majorité sur les réplicats mesurés
+
+Étiquette majoritaire parmi les réplicats **mesurés**, les non exprimés ignorés au décompte ;
+**égalité stricte → le design reste exclu**.
+
+**Effet connu d'avance, et tiré de l'inventaire** : l'inventaire enregistre l'ensemble des
+valeurs de `binding` des 20 designs comme exactement `{False, unknown}` (inv. §4 et §7). Leurs
+réplicats mesurés ne portent donc que `False`, et la majorité les réintègre **tous en classe
+négative, aucun en positif**. R1 : négative de 119 à **139**, positive inchangée à **8**,
+population de 127 à **147**. R2 : inchangé.
+
+**Les deux lectures du cas b sont figées maintenant**, avant de savoir lesquels des liants de
+R1 seraient concernés. L'inventaire établit qu'aucun ne l'est, et c'est ce qui rend la variante
+peu risquée ; mais la règle n'a pas été choisie au vu de ce fait — elle a été écrite, puis
+confrontée à lui.
+
+### Ce que les deux sensibilités déclarées permettront de vérifier
+
+- **Seuil `kd` strict.** Si les deux lectures donnent des AUC proches, le résultat ne dépend
+  pas de la convention de liaison, et c'est un argument de robustesse. Si elles divergent, la
+  divergence est portée par les onze censures et le design en désaccord — **douze designs
+  nommés et comptés** : le verdict pourra dire exactement d'où vient l'écart. La règle
+  principale décide dans les deux cas.
+- **Majorité sur le cas b.** Elle ajoute 20 designs à la seule classe négative de R1, **à
+  leurs valeurs réelles de métrique et non à un rang fictif** : elle ne peut donc pas gonfler
+  l'AUC par arithmétique, contrairement au pire rang retiré en 0.2.0. Son intérêt est de
+  montrer si le verdict de R1 tient quand la classe négative croît de 17 % par des designs
+  dont l'expression n'a pas été reproductible. Un écart important signalerait que ces 20
+  designs ont des valeurs atypiques — ce que le contrôle de distribution mesure par ailleurs.
+
+### Attestation de levée
+
+Les points 1 et 2 sont levés **après** l'inventaire et **avant tout calcul**. Aucune AUC n'a
+été calculée sur ce jeu à la date de levée, et le statut est demeuré `redaction` pendant toute
+l'opération : la clause `ordre_impose` est satisfaite, et les deux points portent
+`post_hoc: false`. Les trois points restants étant bloquants, le passage à `gele` reste fermé.
+
+### Vérifications rendues
+
+- `gel07[bloc] == gel08[bloc]` **vrai pour les trois blocs importés**, par comparaison simple.
+- Empreinte du gel 07 épinglée : inchangée à
+  `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2`, et égale à l'empreinte
+  réelle du fichier.
+- Empreinte du gel 08 inscrite à l'en-tête du `.md` égale à l'empreinte réelle du gel écrit :
+  `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079`.
+- `sha256sum -c protocoles/08_validation_externe.sha256` passe ; versions concordantes à 0.3.0
+  entre le gel et l'en-tête du document.
+- `git diff` **vide** sur `protocoles/07_validation.md`, `protocoles/07_validation.gel.json`,
+  `protocoles/07_validation.sha256` et `src/criblage/`.
+- `statut = "redaction"` ; `en_attente` réduit à **trois** points — 3, 4 et 5 — tous
+  bloquants ; `points_leves` porte les points 1 et 2 avec leur date, leur version de levée,
+  leur bloc, leur source d'inventaire et le renvoi à la présente entrée.
+- `scripts/08_valider_externe.py` n'est toujours pas créé.
+
+Document, gel et `.sha256` sont mis à jour **dans un seul commit**, selon la règle du §0.

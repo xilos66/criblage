@@ -2,14 +2,15 @@
 
 | | |
 |---|---|
-| Version | 0.2.0 |
-| Statut | **rédaction** — aucun calcul autorisé |
+| Version | 0.3.0 |
+| Statut | **rédaction** — aucun calcul autorisé. Trois points de `en_attente` restent bloquants |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-29 — deux corrections de fond, voir §8.1 et §9.3 |
+| Dernière modification | 2026-11-29 — **points 1 et 2 de `en_attente` levés**, et cas b ajouté au §8.1 |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.2.0 |
-| Gel — SHA-256 | `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` |
-| Gel 0.1.0 — SHA-256, remplacée | `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.3.0 |
+| Gel — SHA-256 | `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` |
+| Gel — empreintes remplacées | 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
 
 ---
@@ -121,6 +122,44 @@ Pas d'amarrage Vina de petite molécule ; pas de ligand co-cristallisé contre l
 
 ## 7. Décisions de traitement figées
 
+### 7.0 Définition de la classe positive — point 1 levé en version 0.3.0
+
+> **Point 1 de `en_attente` levé le 2026-11-29**, par inventaire et avant tout calcul. Source : `journal/inventaire_adaptyv_egfr.md`, §3 et §7. Aucun effectif, aucun nom de colonne et aucune équivalence de cette section n'est redérivé des données : tout renvoie à une section de l'inventaire.
+
+**Règle principale : le drapeau `binding` d'Adaptyv.** C'est leur propre détermination, établie par des gens qui ont vu les courbes cinétiques, et le seul codage disponible pour les designs sans KD ajusté. Elle évite surtout la collision avec la borne de censure (ci-dessous).
+
+| | R2 | R1 |
+|---|---|---|
+| colonne | `binding`, dans `r2/results/result_summary.csv`, **au niveau du design** (inv. §1.4) | `binding`, dans `r1/results/replicate_summary.csv`, **au niveau du réplicat** (inv. §1.2) |
+| classe positive | `true` — **55 designs** (inv. §7) | liaison attestée sur les réplicats mesurés — **6** designs `True` + **2** designs `weak` = **8** (inv. §7) |
+| classe négative | `false` — **325 designs** | `False` sur tous les réplicats mesurés — **119 designs** |
+
+R1 **n'a aucune étiquette de liaison au niveau du design** : ni `binding` ni `binding_strength` ne figurent dans `r1/results/result_summary.csv` (inv. §3). L'étiquette du design s'obtient par la règle de concordance du §8.1.
+
+**La valeur `weak` de R1 va en classe positive.** La colonne `binding` de R1 prend **quatre** valeurs — `True`, `False`, `unknown`, `weak` — cette dernière sur 4 réplicats, soit 2 designs (inv. §1.2 et §3). `weak` n'existe pas en R2, où la force est portée par la colonne distincte `binding_strength` (inv. §1.4). Elle atteste une liaison détectée, faiblement, **et non son absence** : la ranger en négatif contredirait une liaison attestée ; la traiter en statut non établi serait faux, la mesure existant et s'étant reproduite sur les deux réplicats des deux designs ; l'écarter serait une exclusion sans motif expérimental. Ce placement est **une lecture du quatrième état du drapeau**, rendue nécessaire pour que la règle soit opérationnelle ; il est nommé ici plutôt que laissé implicite, et contestable par une entrée de journal.
+
+#### Sensibilité déclarée : seuil sur `kd`, strictement inférieur à 1,0·10⁻⁵ M
+
+`statut: "sensibilite_declaree"`, `jamais_promue: true`. **Rapportée en regard de la règle principale, jamais à sa place.**
+
+**L'unité molaire est une déduction, pas une lecture.** Elle n'est écrite dans aucune source : ni dans l'en-tête des fichiers, ni dans les README des deux dépôts. Elle se déduit de l'ordre de grandeur (10⁻⁹ à 3·10⁻⁵) et de ce que les README décrivent un ajustement BLI 1:1 produisant une constante d'affinité KD (inv. §3). Elle est inscrite **comme déduction**, et le manifeste la porte comme telle.
+
+**Pourquoi le seuil est strict.** Onze designs portent exactement **1,0·10⁻⁵ M** : 9 en R2 et 2 en R1 (inv. §3). Une valeur ronde répétée à l'identique en borne supérieure du domaine est la signature d'une **censure** — « KD non ajustable au-delà de 10⁻⁵ M », rapporté à la borne — et non d'une mesure de 10 µM. Le critère envisagé par la version 0.1.0 était `KD ≤ 1·10⁻⁵`, donc **un seuil coïncidant exactement avec la borne de censure et l'incluant** : il aurait compté ces onze designs comme liants alors que tout ce qui est su d'eux est que leur KD n'a pas pu être ajusté sous la borne.
+
+**Traitement des censurées.** Les onze valeurs sont déclarées censurées, comptées séparément au verdict, et **exclues de la classe positive** sous cette variante. Elles tombent en classe négative, le seuil n'étant pas atteint. Un troisième traitement serait concevable — les retirer entièrement de la population sous cette variante — il n'est pas retenu, et il est nommé ici pour que son absence soit un choix et non un oubli.
+
+Effectifs sous la variante : **R1 — 5** designs sous le seuil strict (inv. §7, ligne « A bis ») ; **R2 — 46** (inv. §7, ligne « E bis »).
+
+#### Le désaccord entre les deux codages est nommé, jamais arbitré en silence
+
+Un design de R1 porte `kd` = **2,29·10⁻⁵ M** au niveau du design, donc **au-dessus** de 10⁻⁵, alors que ses trois réplicats portent `binding = True`, avec des KD de 1,26·10⁻⁵ à 3,18·10⁻⁵ (inv. §3). **La règle principale le classe liant ; la sensibilité le classe non-liant.** C'est le seul design de R1 que les deux codages séparent — mais il en sépare 1 sur les 8 qui portent un KD, et la classe positive de R1 n'en compte que 8.
+
+En R2, **aucun désaccord** : `kd` renseigné ⟺ `binding = true` sur les 55 mêmes designs, et aucun KD ne dépasse 10⁻⁵ (inv. §3 et §7).
+
+Ce design est **nommé au verdict**, avec son `kd`, son drapeau et sa classe sous chacune des deux lectures.
+
+### 7.1 Décisions de traitement
+
 | Décision | Choix | Motif |
 |---|---|---|
 | Unité d'analyse | **le design** | un design = une séquence = une ligne de classement |
@@ -140,16 +179,67 @@ Pas d'amarrage Vina de petite molécule ; pas de ligand co-cristallisé contre l
 
 ## 8. Échecs d'expression, et sens des scores
 
-### 8.1 Designs non exprimés — exclusion déclarée et chiffrée
+### 8.1 Statut de liaison non établi — exclusion déclarée et chiffrée, deux cas
 
-> **Corrigé en version 0.2.0.** La version 0.1.0 appliquait le rang le plus mauvais et interdisait l'exclusion, par analogie avec `echec_amarrage` de l'étape 7. **Cette analogie est fausse**, et la règle est remplacée. L'entrée de journal est datée du 2026-11-29.
+> **Corrigé en version 0.2.0**, puis **élargi en version 0.3.0.** La version 0.1.0 appliquait le rang le plus mauvais et interdisait l'exclusion, par analogie avec `echec_amarrage` de l'étape 7 : **cette analogie est fausse**, et la règle a été remplacée. La version 0.3.0 étend la clause à un second cas, les réplicats discordants, et fixe le codage de l'expression qui la rend applicable (point 2 de `en_attente`, levé le 2026-11-29). Entrées de journal datées du 2026-11-29.
 
-`population_evaluation: "designs_dont_la_liaison_a_ete_mesuree"`,
-`traitement_des_non_exprimes: "exclusion_declaree_et_chiffree"`,
+`population_evaluation: "designs_dont_le_statut_de_liaison_est_etabli"`,
+`traitement: "exclusion_declaree_et_chiffree"`,
 `exclusion_silencieuse_interdite: true`, `rang_fictif_interdit: true`,
 seuil d'alerte sur l'écart entre classes : **5,0 points**.
 
-**La règle.** La population d'évaluation est l'ensemble des designs dont la liaison a été mesurée. Les designs non exprimés en sortent **par exclusion déclarée et chiffrée** — jamais en silence, jamais par rang fictif. Le verdict porte l'effectif exclu **par tour et par colonne évaluée**.
+**La règle.** La population d'évaluation est l'ensemble des designs dont le statut de liaison est **établi**. En sortent, par exclusion déclarée et chiffrée, **deux cas et deux seulement** :
+
+| cas | définition | R1 | R2 |
+|---|---|---|---|
+| **a** — non exprimés | aucune mesure de liaison n'a eu lieu | **55 designs** | **22 designs** |
+| **b** — réplicats mesurés discordants | la mesure ne s'est pas reproduite | **20 designs** | **aucun** |
+
+Jamais en silence, jamais par rang fictif. Le verdict porte **les deux effectifs séparément**, par tour et par colonne évaluée. Effectifs : inv. §4 et §7.
+
+**Motif commun.** Dans les deux cas, la question « ce design lie-t-il ? » **n'a pas de réponse expérimentale**. Un design non exprimé n'a pas de mesure ; un design à réplicats discordants en a deux qui se contredisent. Ni l'un ni l'autre n'appartient à une des deux classes dont l'AUC mesure la séparation.
+
+**R2 n'est pas concerné par le cas b** : son étiquette de liaison vit au niveau du design, et ses 22 non exprimés le sont sur tous leurs réplicats (inv. §4 et §9). La clause est écrite pour les deux tours parce qu'elle doit l'être avant de connaître le jeu ; son effectif y est nul, et le verdict l'écrit comme tel plutôt que de taire la ligne.
+
+#### Codage de l'expression — point 2 levé en version 0.3.0
+
+> Source : `journal/inventaire_adaptyv_egfr.md`, §4. Les deux équivalences ci-dessous sont des **constats de l'inventaire, exacts et non approchés**.
+
+**Mécanisme, documenté aux README des deux dépôts** : les séquences produisant moins de 0,02 µg/mL de protéine ont été exclues de la caractérisation expérimentale ultérieure. Un design non exprimé **n'a jamais atteint l'essai de liaison** (inv. §8).
+
+**R2 — colonne `expression`**, au niveau du design, valeur de non-expression `none` (chaîne littérale, non cellule vide). Équivalence constatée : `expression = none` ⟺ `binding = unknown` ⟺ `binding_strength = unknown`, sur **22 designs** ; et les **325** designs `binding = false` sont **tous exprimés**, en `high` ou `medium`. Trois colonnes indépendantes marquent la même partition : l'ambiguïté que redoutait le point 2 n'a pas lieu en R2.
+
+**R1 — colonne `nc_adjusted_expression`, et surtout pas `expression`.** C'est un piège, et il s'écrit en toutes lettres : **la colonne `expression` de R1 ne vaut jamais `none`.** Elle prend `low`, `medium` ou `high` pour les 461 réplicats, **y compris pour les non exprimés** — 146 des 162 réplicats non exprimés portent `low`, 10 portent `medium`, et **six portent `high`**. S'en servir pour repérer les non exprimés en manquerait seize, dont six que rien ne distinguerait d'un design parfaitement exprimé.
+
+Équivalence constatée sur la bonne colonne : `nc_adjusted_expression = none` ⟺ `binding = unknown`, sur **162 réplicats**.
+
+Le README de R1 dit pourquoi : `expression` est le chargement protéique **brut** sur le capteur, qu'une liaison non spécifique élevée peut gonfler artificiellement ; `nc_adjusted_expression` est le même chargement **après soustraction du contrôle négatif** et recoupement par un dosage protéique indépendant (inv. §4 et §8). La colonne corrigée porte l'information, la brute ne la porte pas.
+
+`nc_adjusted_expression` **n'existe pas en R2** (inv. §9). Le codage n'est donc pas porté par la même colonne d'un tour à l'autre, et le code ne peut pas appliquer une règle unique sans distinguer les deux tours.
+
+#### Règle de concordance de R1, et définition du cas b
+
+R1 n'ayant pas d'étiquette de liaison au niveau du design, celle du design s'obtient de ses réplicats :
+
+- tous les réplicats non exprimés → **cas a** ;
+- une partie seulement non exprimée, **ou** réplicats mesurés se contredisant sur la présence de liaison → **cas b** ;
+- tous les réplicats mesurés et concordants → le design prend cette étiquette, statut **établi**.
+
+La concordance porte sur la **présence** de liaison : `True` et `weak` attestent tous deux une liaison et sont concordants entre eux ; `False` opposé à `True` ou à `weak` est discordant.
+
+Les cinq configurations relevées à l'inventaire se répartissent **sans reste** (inv. §7) : `{False}` 119 designs établis négatifs, `{True}` 6 établis positifs, `{weak}` 2 établis positifs, `{False, unknown}` 20 en cas b, `{unknown}` 55 en cas a. Les configurations non observées sont couvertes par la règle, non par l'énumération.
+
+Le cas b ne se confond pas avec `doublons_liants_non_liants`, qui reste une **erreur fatale** et porte sur une même *séquence* déclarée dans les deux classes.
+
+#### Sensibilité déclarée pour le cas b : majorité sur les réplicats mesurés
+
+`statut: "sensibilite_declaree"`, `jamais_promue: true`.
+
+Les designs du cas b sont réintégrés à la population avec l'étiquette **majoritaire parmi leurs réplicats mesurés**, les réplicats non exprimés étant ignorés dans ce décompte. **En cas d'égalité stricte, le design reste exclu.**
+
+**Effet connu d'avance, et tiré de l'inventaire.** L'inventaire enregistre l'ensemble des valeurs de `binding` des 20 designs de R1 comme étant exactement `{False, unknown}` (inv. §4 et §7). Leurs réplicats mesurés ne portent donc que `False`, et la règle de majorité les réintègre **tous en classe négative, sans en faire passer aucun en positif**. Effectifs sous la variante : R1, classe négative portée de **119 à 139**, classe positive inchangée à **8**, population d'évaluation portée de **127 à 147** ; R2 inchangé.
+
+**Les deux lectures du cas b sont figées maintenant**, avant de savoir lesquels des liants de R1 seraient concernés. L'inventaire établit qu'aucun ne l'est, et c'est ce qui rend la variante peu risquée ; mais la règle n'a pas été choisie au vu de ce fait — elle a été écrite, puis confrontée à lui.
 
 #### Pourquoi l'analogie avec `echec_amarrage` ne tient pas
 
@@ -175,9 +265,9 @@ Correction consignée : la rédaction initiale de cette correction avançait « 
 
 `controle_distribution_exclus_inclus` — **obligatoire**, **descriptif**, et **ne conditionne aucun verdict**.
 
-Pour chaque colonne évaluée et chaque tour, la distribution de la colonne est comparée entre les designs **exclus** (non exprimés) et les designs **inclus** (liaison mesurée), et la comparaison est rapportée au verdict. Si les non exprimés présentent des valeurs systématiquement différentes, la population restante est **biaisée par sélection**, et le verdict doit l'écrire en toutes lettres.
+Pour chaque colonne évaluée et chaque tour, la distribution de la colonne est comparée entre les designs **exclus** et les designs **inclus**, et la comparaison est rapportée au verdict. Depuis la version 0.3.0 elle porte sur **les deux cas d'exclusion séparément** — les non exprimés du cas a d'une part, les réplicats discordants du cas b d'autre part, chacun contre la population incluse. Les deux cas n'ont pas la même cause et peuvent biaiser **dans des sens opposés** : les regrouper masquerait l'un par l'autre. Si un groupe exclu présente des valeurs systématiquement différentes, la population restante est **biaisée par sélection**, et le verdict doit l'écrire en toutes lettres.
 
-**Pourquoi il est obligatoire mais sans pouvoir décisionnel.** L'exclusion est le traitement juste, mais elle n'est pas neutre : elle retire du dénominateur des designs dont l'échec d'expression peut être corrélé aux propriétés que les colonnes évaluées mesurent. Ce contrôle est ce qui rend l'exclusion **déclarée** plutôt que seulement chiffrée. Il ne conditionne aucun verdict, parce qu'une règle de décision adossée à ce contrôle reviendrait à écarter les colonnes qui lui déplaisent **après les avoir vues** ; il est obligatoire, parce qu'une limite non mesurée n'est pas une limite déclarée.
+**Pourquoi il est obligatoire mais sans pouvoir décisionnel.** L'exclusion est le traitement juste, mais elle n'est pas neutre : elle retire du dénominateur des designs dont l'échec d'expression, ou la non-reproductibilité, peut être corrélé aux propriétés que les colonnes évaluées mesurent. Ce contrôle est ce qui rend l'exclusion **déclarée** plutôt que seulement chiffrée. Il ne conditionne aucun verdict, parce qu'une règle de décision adossée à ce contrôle reviendrait à écarter les colonnes qui lui déplaisent **après les avoir vues** ; il est obligatoire, parce qu'une limite non mesurée n'est pas une limite déclarée.
 
 #### L'alerte des 5 points est conservée, et elle est tautologique
 
@@ -185,7 +275,7 @@ Le seuil de 5,0 points est conservé, mais **son déclenchement n'est pas un con
 
 L'alerte se déclenchera donc **nécessairement sur les deux tours**. Elle est conservée parce que son chiffre renseigne sur l'ampleur de l'exclusion ; sa nature tautologique est inscrite au gel pour qu'elle ne soit **jamais lue comme un résultat**.
 
-Le **codage réel** de l'expression dans le jeu distribué conditionne l'application de cette règle (§9, point 2).
+Le codage réel de l'expression, qui conditionnait l'application de cette règle, est **fixé ci-dessus** depuis la version 0.3.0 : le point 2 de `en_attente` est levé.
 
 ### 8.2 Sens des scores — déclaré, et vérifié avant tout calcul
 
@@ -233,23 +323,32 @@ Le bloc est repris **verbatim** du gel 07 v0.9.0. Depuis la version 0.2.0, ses n
 
 ### 9.4 Points en attente avant passage au statut `gele`
 
-Les cinq points sont **bloquants**. `en_attente` n'est pas vide, et le gel est au statut `redaction`.
+**Deux points sur cinq sont levés depuis la version 0.3.0.** Les **trois restants sont bloquants**, `en_attente` n'est pas vide, et le gel demeure au statut `redaction`.
+
+#### Points levés
+
+| # | Objet | Levé le | Bloc qui le porte | Source |
+|---|---|---|---|---|
+| 1 | **Définition opérationnelle du liant** | 2026-11-29, v0.3.0 | `definition_liant` — voir §7.0 | inv. §3 et §7 |
+| 2 | **Codage réel de l'expression** | 2026-11-29, v0.3.0 | `codage_expression` — voir §8.1 | inv. §4 |
+
+**Attestation.** Les deux points sont levés **après** l'inventaire du jeu distribué et **avant tout calcul** de métrique. Aucune AUC n'a été calculée sur ce jeu à la date de levée, et le statut est demeuré `redaction` pendant toute l'opération : la condition de la règle de levée est satisfaite, et les deux points **ne sont pas levés post hoc** (`post_hoc: false`).
+
+#### Points restants
 
 | # | Objet | Ce qui doit être établi |
 |---|---|---|
-| 1 | **Définition opérationnelle du liant** | la colonne réelle portant l'étiquette ou la mesure de liaison, et le seuil appliqué. Deux cas à trancher sur le jeu : si un **KD ajusté** est présent, le seuil porte sur cette colonne ; sinon le critère envisagé est **KD ≤ 1·10⁻⁵ M**. Nom exact de la colonne, unité, traitement des valeurs censurées ou non ajustées |
-| 2 | **Codage réel de l'expression** | colonne et valeurs distinguant un design exprimé d'un design non exprimé, et distinguant les deux d'une donnée simplement manquante — un non-exprimé et un exprimé sans liaison détectable peuvent tous deux se présenter comme une absence de mesure, et ne reçoivent pas le même traitement |
 | 3 | **Noms exacts des colonnes de métriques à évaluer** | la liste des colonnes évaluées comme classeurs, par leur nom exact dans les fichiers, avec pour chacune la direction déclarée et le programme qui l'a produite. Arrêtée avant tout calcul, et **non allongée ensuite** |
 | 4 | **Analogue de similarité de séquence** | l'équivalent, fondé sur l'identité de séquence, des quatre métriques chimiques retirées (§4) : mesure retenue, seuil de regroupement, traitement des longueurs différentes et des designs tronqués |
 | 5 | **Champs exacts du manifeste** | identifiants et URL des deux dépôts, empreintes de commit épinglées, dates d'acquisition, SHA-256 des fichiers retenus, effectifs par tour et par classe, doublons internes, définition du liant appliquée, source exacte des deux taux de touche cités en repère historique |
 
-**Pourquoi ces points ne peuvent pas être levés maintenant.** Aucun nom de colonne n'est inventé ici. Les cinq points dépendent du jeu distribué et ne peuvent être établis que **par inventaire effectif**, depuis les dépôts épinglés.
+**Pourquoi ils ne peuvent pas être levés par le seul inventaire.** Le point 5 en dépend et peut l'être ; les points 3 et 4 exigent en plus des décisions que l'inventaire documente sans trancher — quelles colonnes, sur quel socle commun aux deux tours, et selon quelle mesure de redondance, l'inventaire ayant établi qu'aucune matrice design × design n'existe dans les dépôts.
 
-**Pourquoi ils doivent être levés avant les calculs.** Les points 1, 3 et 4 portent chacun sur une décision qui **change le chiffre rapporté** : la définition du liant détermine la classe positive donc l'AUC elle-même ; la liste des colonnes détermine ce qui peut être rapporté ; le seuil de regroupement détermine la part de redondance mesurée. Les fixer après avoir vu une AUC équivaudrait à choisir celle qui donne le meilleur résultat. Les points 2 et 5 rendent applicables des règles déjà figées — le traitement des échecs d'expression, et les clauses d'introuvabilité et de non-substitution — qui restent inopérantes sans eux.
+**Pourquoi ils doivent être levés avant les calculs.** Les points 3 et 4 portent chacun sur une décision qui **change le chiffre rapporté** : la liste des colonnes détermine ce qui peut être rapporté ; le seuil de regroupement détermine la part de redondance mesurée. Les fixer après avoir vu une AUC équivaudrait à choisir celle qui donne le meilleur résultat. Le point 5 rend applicables des règles déjà figées — les clauses d'introuvabilité et de non-substitution — qui restent inopérantes sans lui.
 
 **Règle de levée.** Un point levé après qu'une AUC a été calculée **ne compte pas comme levé** : il est consigné comme levé post hoc, et le passage correspondant est étiqueté `post_hoc=true` au verdict.
 
-**Le passage de `redaction` à `gele` est une décision distincte**, datée dans `journal/decisions.md`, et non une conséquence automatique de la levée des points. Il intervient **après** la levée des cinq points et **avant** tout calcul. Tant que `statut != "gele"`, `scripts/08_valider_externe.py` refuse de s'exécuter et sort en code `GEL_PROVISOIRE`.
+**Le passage de `redaction` à `gele` est une décision distincte**, datée dans `journal/decisions.md`, et non une conséquence automatique de la levée des points. Il intervient **après** la levée des cinq points — deux l'étant, trois restant — et **avant** tout calcul. Tant que `statut != "gele"`, `scripts/08_valider_externe.py` refuse de s'exécuter et sort en code `GEL_PROVISOIRE`.
 
 ---
 
@@ -257,7 +356,8 @@ Les cinq points sont **bloquants**. `en_attente` n'est pas vide, et le gel est a
 
 1. **Aucune référence opposable.** La barre est le hasard. La franchir est un résultat faible, et le verdict doit l'écrire.
 2. **Aucun contrôle de trivialité.** Les trois lignes de base chimiques de l'étape 7 ne sont pas transposables (§4) et ne sont pas remplacées. Rien, dans ce protocole, ne distingue une performance d'un tri trivial sur une propriété grossière de la séquence — longueur, composition. C'est la limite la plus sérieuse du présent protocole.
-3. **Effectifs faibles et IC larges.** Voir §9.3. Une NON_ETABLIE pourra signifier « pas de séparation » autant que « trop peu de liants pour le dire ». Les deux lectures sont distinguées par le nombre de liants rapporté à côté de l'IC, pas par le verdict.
-4. **Redondance du jeu non mesurée à ce jour.** Tant que le point 4 du §9.4 n'est pas levé, aucune métrique ne mesure la part du classement attribuable à des designs quasi identiques.
-5. **Jeu non construit pour cet usage.** Les designs testés ont été sélectionnés par le règlement de la compétition, non échantillonnés pour mesurer un pouvoir de classement. Les deux populations ne sont pas tirées de la même manière d'un tour à l'autre, et aucune n'est représentative de l'espace des designs.
-6. **Portée de l'héritage.** Les trois blocs importés du gel 07 portent sur la métrique et sur la quantification de l'incertitude. Ils ne transportent ni ses références opposables, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base, ni ses contrôles de biais chimiques. Ce qui est hérité est la **manière de calculer une AUC et son intervalle** — rien de plus.
+3. **Effectifs faibles et IC larges.** Voir §9.3. Une NON_ETABLIE pourra signifier « pas de séparation » autant que « trop peu de liants pour le dire ». Les deux lectures sont distinguées par le nombre de liants rapporté à côté de l'IC, pas par le verdict. Depuis la version 0.3.0 les effectifs sont connus et figés : **R1 compte 8 liants** sous la règle principale, **5** sous la sensibilité, pour une population d'évaluation de **127 designs** sur 202 — les 75 autres sortant au titre des deux cas du §8.1. **R2 compte 55 liants** sous la règle principale, **46** sous la sensibilité, pour **380 designs** sur 402. La limite n'est donc plus une prévision : sur R1, l'IC sera large parce que la classe positive compte moins d'une dizaine de designs, et aucun choix de méthode ne peut y remédier.
+4. **La population d'évaluation est réduite, et la réduction n'est pas aléatoire.** 37 % des designs de R1 et 5,5 % de ceux de R2 sortent de l'évaluation au titre du §8.1. C'est le traitement juste — leur statut de liaison n'est pas établi — mais la sortie est corrélée aux propriétés des designs, et c'est précisément ce que le contrôle de distribution exclus/inclus mesure sans pouvoir le corriger. Sur R1, une colonne évaluée l'est sur un tiers de designs en moins que le jeu distribué n'en contient.
+5. **Redondance du jeu non mesurée à ce jour.** Tant que le point 4 du §9.4 n'est pas levé, aucune métrique ne mesure la part du classement attribuable à des designs quasi identiques. L'inventaire a par ailleurs établi qu'aucun des deux dépôts ne contient de matrice de similarité design × design : la mesure devra être produite depuis les colonnes `sequence`, qui sont complètes aux deux tours.
+6. **Jeu non construit pour cet usage.** Les designs testés ont été sélectionnés par le règlement de la compétition, non échantillonnés pour mesurer un pouvoir de classement. Les deux populations ne sont pas tirées de la même manière d'un tour à l'autre, et aucune n'est représentative de l'espace des designs.
+7. **Portée de l'héritage.** Les trois blocs importés du gel 07 portent sur la métrique et sur la quantification de l'incertitude. Ils ne transportent ni ses références opposables, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base, ni ses contrôles de biais chimiques. Ce qui est hérité est la **manière de calculer une AUC et son intervalle** — rien de plus.
