@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.6.0 |
+| Version | 0.7.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide** ; le passage à `gele` est une décision distincte, non encore prise |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-29 — **R1 ne reçoit aucun verdict** (§9.6) ; `scripts/08_valider_externe.py` écrit, jamais exécuté au-delà du contrôle de statut |
+| Dernière modification | 2026-11-30 — **les neuf ambiguïtés remontées à l'étape C1 sont amendées** ; script mis en conformité, zéro `TODO` restant |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.6.0 |
-| Gel — SHA-256 | `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` |
-| Gel — empreintes remplacées | 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.7.0 |
+| Gel — SHA-256 | `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` |
+| Gel — empreintes remplacées | 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -24,14 +24,42 @@ Ce document fixe un protocole d'évaluation **distinct** de celui de l'étape 7,
 
 **Ce qu'il ne touche pas.** Ni `07_validation.md`, ni `07_validation.gel.json`, ni `protocoles/07_validation.sha256`, ni aucun module de `src/criblage/`. L'étape 7 est gelée depuis le 2026-09-25 ; le présent protocole s'y appuie sans y toucher.
 
-**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` est **écrit depuis la version 0.6.0**, et **n'a jamais été exécuté au-delà du contrôle de statut** : le gel étant en `redaction`, il sort en `GEL_PROVISOIRE` avant tout calcul, ce qui est le seul comportement vérifié. Il porte **neuf clauses `TODO(AMBIGUITE-nn)`** — des points du gel sous-spécifiés qu'il **ne tranche pas** : il refuse en `CONFIGURATION` plutôt que de choisir à la place du protocole. Tant qu'elles ne sont pas amendées, le script ne calcule rien même gel gelé. À l'exécution, il :
+**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` est **écrit depuis la version 0.6.0** et **mis en conformité avec les neuf amendements en version 0.7.0** : il ne porte plus aucune clause `TODO(AMBIGUITE-nn)`. Il **n'a jamais été exécuté au-delà du contrôle de statut** — le gel étant en `redaction`, il sort en `GEL_PROVISOIRE`, ce qui est le seul comportement vérifié.
 
-1. recalcule le SHA-256 du fichier de gel et le compare à celui inscrit ci-dessus ; en cas d'écart, il sort en code retour non nul ;
+#### Les quatre contrôles, ordonnés — amendés en version 0.7.0
+
+> **L'ordre est normatif, non indicatif.**
+
+1. recalcule le SHA-256 du **fichier de gel** et le compare à celui inscrit à l'en-tête ci-dessus ; en cas d'écart, sortie en `INTEGRITE` ;
 2. **refuse de s'exécuter tant que `statut != "gele"`**, et sort en code `GEL_PROVISOIRE` ;
-3. n'écrit jamais de résultat partiel silencieux : s'il ne peut pas conclure, il sort en code non nul et n'écrit pas de `verdict.json` tronqué qui pourrait se lire comme un résultat ;
-4. recalcule le SHA-256 du **présent document** et le compare à celui inscrit dans `protocoles/08_validation_externe.sha256` ; en cas d'écart, il sort en code retour non nul.
+3. recalcule le SHA-256 du **présent document** et le compare à `protocoles/08_validation_externe.sha256` ; en cas d'écart, sortie en `INTEGRITE` ;
+4. recalcule le SHA-256 de **chaque fichier de données déclaré au manifeste** et le compare à la valeur qui y figure ; un fichier absent sort en `DONNEE_INTROUVABLE`, un fichier d'empreinte différente en `INTEGRITE`.
+
+**Pourquoi cet ordre.** Le contrôle de statut est au rang 2 et non au rang 1 : l'empreinte du gel est vérifiée **avant**, de sorte qu'un gel altéré soit détecté même s'il se déclare `redaction`. Et les empreintes de données viennent **après** le statut, pour qu'un passage interdit n'ait pas à lire les données pour être refusé.
+
+**Ce qui a été corrigé.** La version 0.6.0 énumérait quatre points dont le troisième — « n'écrit jamais de résultat partiel silencieux » — **n'est pas un contrôle ordonné**, et dont la liste **omettait le contrôle d'intégrité des données**, alors que `echec_si_source_introuvable` et `substitution_silencieuse_interdite` l'exigent. La liste et les contrôles effectifs ne concordaient pas.
+
+#### Jamais de résultat partiel silencieux — propriété générale, non contrôle ordonné
+
+S'il ne peut pas conclure, le script sort en code retour **non nul** et n'écrit **aucun** `verdict.json`, même tronqué. Cette propriété **ne s'exerce pas à un rang de la liste** : elle vaut à tout instant de l'exécution, et elle est assurée par l'enveloppe `executer` de `src/criblage/erreurs.py`, qui refuse toute sortie en 0 sans `Conclusion` explicite. La compter parmi les contrôles ordonnés laissait croire qu'elle était vérifiée une fois, à un moment donné ; elle est **structurelle**, et c'est plus fort.
 
 Les codes retour sont ceux du gel 07, repris sans modification, y compris la convention `0 = CONCLU` et l'ordre de gravité. Aucun code nouveau n'est créé.
+
+#### Déclaration préalable au registre — obligation adoptée en version 0.7.0
+
+L'obligation du §10.6 de l'étape 7 est **adoptée**, et l'adoption est **explicite malgré le statut hors étalonnage**. Chaque passage de l'étape 8 est déclaré **préalablement** à `journal/evaluations.md`, avec la version du gel, les empreintes du gel et du protocole, la graine et le tour visé.
+
+**Motif.** Déclarer un passage avant de le lancer **ne dépend pas de l'étalonnage**. Ce que la déclaration préalable empêche, c'est de lancer plusieurs passages et de ne consigner que celui qui arrange — et ce risque existe à l'identique sur un jeu hors étalonnage. La clause protège contre une **pratique**, non contre une catégorie de cible.
+
+La séparation des rôles de l'étape 7 est conservée : **le script de validation ne doit pas écrire sa propre autorisation.** `08_valider_externe.py` **lit** le registre et refuse en `DISCIPLINE` si le passage n'y est pas déclaré ; il n'y écrit jamais. L'adoption ne fait pas entrer ce jeu dans le bloc `cibles` du gel 07 et ne touche pas à la clause hors étalonnage : ce qui est adopté est une **discipline de consignation**, rien de plus.
+
+#### Lecture du classeur `.xlsx` — contrainte inscrite au gel en version 0.7.0
+
+`predicted_binding_metrics.xlsx` se lit par **`zipfile` et `xml.etree` de la bibliothèque standard**. **Aucun lecteur xlsx n'est disponible** dans l'environnement du projet — ni `openpyxl`, ni `xlrd`, vérifié à l'inventaire — et l'installation d'un paquet est **interdite**.
+
+La contrainte est inscrite **au gel et non dans un commentaire de code** : laissée dans un docstring, elle n'empêcherait pas une réimplémentation d'installer un lecteur, c'est-à-dire de **violer le gel en croyant seulement choisir une bibliothèque**.
+
+Les cellules de formule sont rendues par leur **valeur en cache**, non recalculée — et c'est déclaré parce que c'est une limite : si la valeur en cache était périmée, le script la lirait sans le savoir. Les quatre colonnes concernées (`experiment_id`, `complete`, `best_model_path`, `candidate_fasta_line`) **ne sont aucune d'elles une colonne évaluée**, de sorte qu'aucune valeur en cache n'entre dans une AUC. Le classeur n'emploie que `numFmtId` 0 et 2 : **aucun format de date**, donc aucune date sérielle à interpréter.
 
 Toute modification du présent document ou du gel 08 est datée dans `journal/decisions.md`, avec incrément de version, et s'accompagne de la mise à jour de `protocoles/08_validation_externe.sha256`. Les versions antérieures ne sont pas réécrites.
 
@@ -76,7 +104,21 @@ Les deux valeurs sont consignées **avec leur source exacte** au manifeste avant
 ## 4. Métriques
 
 - **Primaire : AUC ROC.** Importée verbatim du gel 07. Une seule métrique décide.
-- **Secondaires, sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), logAUC ajusté (borne 0,001). `promotion_metrique_secondaire_interdite: true`.
+- **Secondaires, sans pouvoir décisionnel :** EF 0,5 % / 1 % / 5 %, BEDROC (α = 20 et α = 80,5), `logauc_0.1pct`. `promotion_metrique_secondaire_interdite: true`.
+
+#### `logauc_0.1pct` — borne établie, et une erreur de lecture consignée
+
+**La borne réelle est 0,001, soit 0,1 %**, établie par lecture directe du code : `LOGAUC_BORNE = 0.001` dans `src/criblage/validation/metriques.py`, avec `LOGAUC_DECADES = 3.0` et `LOGAUC_HASARD_PCT = 14.462`.
+
+> **Le nom était déjà juste, et mon signalement de l'étape C1 était une erreur.** `logauc_0.1pct` désigne la **borne inférieure d'intégration**, 0,001 = 0,1 %, et non un logAUC « à 0,1 % ». Il porte donc **déjà** la borne que la fonction emploie. Le glossaire du gel 07 documentait la convention exacte dans ces termes : « logAUC ajusté sur trois décades, borne 0,001 ». **Aucun renommage n'a lieu**, et le retrait de la métrique — que l'amendement prévoyait si la borne n'était pas établissable — n'a pas lieu non plus : elle l'est, par lecture d'une constante nommée. L'erreur est consignée plutôt que corrigée en silence.
+
+**La grandeur rendue n'est pas une AUC.** C'est un **pourcentage ajusté** : la fonction retranche le logAUC de la courbe aléatoire (14,462 %), de sorte que **le hasard y vaut 0 et non 0,5**.
+
+> **Conséquence : la règle de décision du §6 ne s'applique JAMAIS à cette métrique.** Son hasard n'est pas à 0,5 et sa valeur n'est pas une AUC ; lui appliquer le seuil de 0,5 serait une **faute d'unité**. Elle est rapportée de façon **descriptive**, sans pouvoir décisionnel.
+
+#### L'EF à 0,5 % est dégénéré sur R1, et c'est inscrit d'avance
+
+Sur R1, la population d'évaluation compte 127 designs. L'EF à 0,5 % y retient `ceil(0,005 × 127) = 1` design : la métrique est **définie mais porte sur une seule observation**, et sa valeur ne distingue rien. Le fait est inscrit ici plutôt que découvert au verdict. La métrique est conservée, étant sans pouvoir décisionnel, et sa dégénérescence est rapportée à côté d'elle.
 
 ### Quatre métriques secondaires de l'étape 7 sont retirées
 
@@ -247,6 +289,21 @@ Ces deux nombres sont inscrits **ici, avant tout calcul**, et le verdict les rap
 
 **Ce qui est rapporté**, par tour : le nombre de designs ayant **au moins un voisin** à similarité ≥ 0,50, en valeur et en proportion de la population d'évaluation ; le même décompte **par classe** ; et, **indépendamment de tout seuil**, la distribution par quantiles de la similarité maximale au plus proche voisin de chaque design. La distribution est rapportée pour que le seuil unique ne soit pas le seul résultat : **s'il se révélait mal placé, les quantiles le montreraient sans qu'il faille le déplacer.**
 
+#### Périmètre du voisinage — les deux mesures, déclarées en version 0.7.0
+
+> Jusqu'en version 0.6.0 le gel comptait les designs ayant « au moins un voisin » **sans dire si ce voisin devait lui-même appartenir à la population d'évaluation**. Les deux lectures donnent des chiffres différents, et les deux sont utiles : elles sont donc **toutes deux déclarées et toutes deux rapportées**.
+
+| | périmètre des paires | ce qu'elle décrit |
+|---|---|---|
+| **mesure principale** | **uniquement** entre designs de la population d'évaluation ; le voisin doit lui aussi en faire partie | l'**optimisme de l'intervalle** |
+| **mesure secondaire** | entre **tous** les designs distribués du tour — 202 en R1, 402 en R2 — exclus compris | **le jeu** |
+
+**Motif de la principale.** C'est l'indépendance **de cette population** qui affecte l'intervalle. Le bootstrap rééchantillonne les designs évalués et eux seuls : la redondance qui rend son intervalle optimiste est celle qui existe **entre eux**. Un design exclu ne participe à aucun rééchantillonnage et ne peut donc pas rendre l'intervalle optimiste.
+
+**Motif de la secondaire.** Elle ne décrit pas l'optimisme de l'intervalle mais **le jeu** : combien de familles de designs proches la compétition a produites, indépendamment de ce que l'expérience a pu mesurer. C'est la grandeur qu'un lecteur voulant juger la diversité du jeu attend, et **elle ne se déduit pas de la précédente**.
+
+Les deux figurent au verdict, nommées distinctement, **jamais l'une à la place de l'autre**.
+
 **Ce que la mesure est.** Un **indicateur de proximité de composition locale**, non une identité d'alignement. Deux séquences de même composition en trimères mais d'ordre différent auraient une similarité élevée sans être homologues ; inversement, une insertion laisse la plupart des 3-mers intacts, de sorte que la mesure est plutôt **tolérante aux indels**. Elle ne remplace ni une identité MMseqs2, ni un TM-score. Ce qu'elle vaut est déclaré ici, et le verdict ne lui prête pas une précision qu'elle n'a pas.
 
 **Ce que la mesure chiffre.** L'**optimisme de l'intervalle de confiance**. Le bootstrap du §9.3 rééchantillonne les designs comme s'ils étaient indépendants ; des designs quasi identiques n'en sont pas, et l'IC qui en résulte est plus étroit que la quantité d'information ne le justifie. Le verdict peut donc dire **sur quelle proportion de designs non indépendants l'IC repose**.
@@ -272,7 +329,18 @@ Ces deux nombres sont inscrits **ici, avant tout calcul**, et le verdict les rap
 
 **Pourquoi.** Le motif vient de l'étape 7 : sur `esr1`, les deux lignes de base triviales — similarité 2D et propriétés seules — ont **battu le pipeline d'environ 0,095 d'AUC**, et le verdict a dû écrire qu'une réussite éventuelle ne pouvait pas être attribuée à l'amarrage (`REPRISE.md` §9 ter). Un protocole qui ne compare ses colonnes qu'au hasard **ne peut pas faire ce constat** : comparer au seul hasard aurait rendu cet exercice incapable de reproduire le résultat le plus instructif de l'étape 7.
 
-**Traitement.** Chacune des cinq est traitée exactement comme une colonne évaluée : AUC, intervalle de confiance par la méthode du bloc `incertitude`, métriques secondaires, et figure au verdict au même titre. Elles **ne reçoivent pas** de verdict SEPARATION_ETABLIE ou NON_ETABLIE : ce ne sont pas des hypothèses à tester mais des témoins à dépasser.
+**Traitement.** Chacune des cinq est traitée exactement comme une colonne évaluée : AUC, intervalle de confiance par la méthode du §9.3, métriques secondaires, et figure au verdict au même titre. Elles **ne reçoivent pas** de verdict SEPARATION_ETABLIE ou NON_ETABLIE : ce ne sont pas des hypothèses à tester mais des témoins à dépasser.
+
+**Deux objets, deux traitements — précisé en version 0.7.0.** Le gel voulait « AUC et intervalle au même titre » et une comparaison sur `max(AUC, 1−AUC)`, **sans dire laquelle des deux grandeurs recevait l'intervalle**.
+
+| grandeur | intervalle |
+|---|---|
+| **AUC du témoin** | reçoit l'**intervalle bootstrap**, comme toute colonne : mêmes 10 000 réplicats, même niveau, même dérivation de graine |
+| **`max(AUC, 1−AUC)`** | **valeur ponctuelle seule, sans intervalle** |
+
+**Pourquoi la statistique sans orientation n'a pas d'intervalle.** Le bootstrap de l'AUC **n'est pas la loi de cette sélection**. `max(AUC, 1−AUC)` résulte d'un choix entre deux orientations fait sur les mêmes données ; transporter l'intervalle de l'AUC sur elle lui prêterait une loi qui n'est pas la sienne, et **sous-estimerait sa dispersion exactement là où elle est la plus grande, près de 0,5**.
+
+La comparaison du §5.2 emploie la **valeur ponctuelle** — ce qui est déjà ce que le gel disait en déclarant la comparaison sans intervalle. L'amendement ne change pas la comparaison ; il nomme l'objet sur lequel elle porte.
 
 ### 5.1 La statistique de comparaison est sans orientation
 
@@ -395,11 +463,48 @@ Ce design est **nommé au verdict**, avec son `kd`, son drapeau et sa classe sou
 | Décision | Choix | Motif |
 |---|---|---|
 | Unité d'analyse | **le design** | un design = une séquence = une ligne de classement |
-| Clé d'identité | **`sha256_sequence_aa_majuscules`** | empreinte de la séquence en lettres majuscules, sans espace, sans retour à la ligne, sans en-tête FASTA. La mise en majuscules est explicite : une casse hétérogène produirait deux empreintes pour une même séquence |
+| Clé de **jointure** | **`name`** | apparie un design à ses métriques — voir §7.2 |
+| Clé d'**identité** | **`sha256_sequence_aa_majuscules`** | détecte les doublons de séquence sous des noms différents — voir §7.2. Empreinte de la séquence en majuscules, sans espace, sans retour à la ligne, sans en-tête FASTA : une casse hétérogène produirait deux empreintes pour une même séquence |
 | Agrégation | **aucune** | voir ci-dessous |
 | Doublon liant / non-liant | **erreur fatale** | contamination du jeu, pas un avertissement |
 | Ex aequo | **rang moyen** | l'estimateur U les traite correctement, un tri naïf non |
 | Estimateur de l'AUC | **U de Mann-Whitney** | repris de l'étape 7 |
+
+### 7.2 Deux clés distinctes — amendé en version 0.7.0
+
+> **Le gel les confondait.** Jusqu'en version 0.6.0 il ne déclarait qu'une clé, `cle_identite`, en laissant entendre qu'elle servait à apparier un design à ses métriques. Or **toutes les jointures entre fichiers distribués passent par `name`**. Les deux clés existent et servent à **deux choses différentes**.
+
+**Clé de jointure : `name`.** C'est elle, et elle seule, qui apparie un design à ses métriques — parce que c'est ce que les fichiers portent.
+
+| fichier | colonne de jointure |
+|---|---|
+| `r1`/`r2` `result_summary.csv`, `replicate_summary.csv` | `name` |
+| `r1`/`r2` `sequence_similarity.csv` | `id` |
+| xlsx, feuille `Experiments` | `candidate_id` |
+| `r2/destress_binder_with_egfr.csv` | `design_name` |
+| `r2/destress_binder_only.csv` | `design_name`, **après dé-suffixage** |
+| `r2/foldseek_results.tsv` | `common_id` |
+
+**Règle de dé-suffixage, écrite en entier.** Un **seul** dé-suffixage est autorisé : dans `destress_binder_only.csv`, le suffixe littéral **`_chainA`** est retiré de la **fin** de `design_name` s'il y figure, et **rien d'autre** n'est retiré. Les 8 identifiants de la forme `<nom>___A_chainA` deviennent donc `<nom>___A`, ce qui est exactement ce que portent les autres fichiers ; après ce retrait les deux ensembles de 400 identifiants sont **identiques** (inv. §2). Aucun autre fichier ne subit de transformation d'identifiant.
+
+**Aucune correspondance approchée**, aucune normalisation de casse, aucun rapprochement par préfixe. Un identifiant qui ne s'apparie pas **exactement** après cette seule règle est traité comme **absent**, et son design sort de la population réelle de la colonne concernée. Un identifiant présent dans un fichier de métrique et **absent** du `result_summary` du tour fait sortir en `CONFORMITE` : il signalerait que le fichier ne décrit pas le même jeu.
+
+**Clé d'identité : `sha256_sequence_aa_majuscules`.** Elle **ne joint rien** ; elle **détecte** les doublons de séquence sous des noms différents.
+
+> **Deux noms portant la même séquence ne sont jamais fusionnés en silence.** Le cas est compté, rapporté au verdict, et il **alimente la mesure de redondance** du §4 ter : une paire de séquence identique est le cas limite d'une similarité de Jaccard de 1,0, et la mesure doit la voir.
+
+**Pourquoi pas de fusion.** Fusionner reviendrait à dédupliquer le contenu du fichier distribué, c'est-à-dire à défaire ce que les organisateurs ont soumis à l'expérience. Deux noms de même séquence ont été exprimés et mesurés **séparément** : ce sont deux observations expérimentales, et les réduire à une seule retirerait une mesure réelle. C'est l'analogue direct du refus, à l'étape 7, de dédupliquer par squelette InChIKey ce que DUD-E distribue (`REPRISE.md` §7).
+
+À ne pas confondre avec `doublons_liants_non_liants`, qui reste une **erreur fatale** : celui-là porte sur une même séquence déclarée dans les **deux classes**, où l'étiquette n'est plus une fonction de la séquence. Deux noms de même séquence et de **même** classe sont comptés et conservés.
+
+**Deux comptes rapportés, y compris et surtout quand ils valent zéro** — un compte absent se lirait comme un compte non fait :
+
+| compte | attendu | si non nul |
+|---|---|---|
+| **collisions de nom** — valeurs de `name` apparaissant plus d'une fois | **0** (202/202 et 402/402, inv. §1.1 et §1.4) | sortie en `CONFORMITE` : la clé de jointure cesse d'être une clé |
+| **collisions de séquence** — groupes de noms différents partageant une clé d'identité | **0** (202 et 402 séquences distinctes) | **non fatal** si dans une seule classe : rapporté et versé à la redondance |
+
+### 7.3 Pourquoi aucune agrégation
 
 **Pourquoi aucune agrégation.** `agreger_par_parente` et `normaliser_etats` de `src/criblage/validation/` **ne sont pas appelées**. Elles agrègent les états ionisés et stéréoisomères d'une même molécule parente, produits par l'étape 2 du pipeline chimique. Un design protéique n'a, dans ce sens, ni état de protonation ni stéréoisomère à énumérer : il n'y a rien à agréger, et un `max` sur un groupe de taille un serait une opération sans contenu.
 
@@ -499,6 +604,23 @@ Correction consignée : la rédaction initiale de cette correction avançait « 
 
 Pour chaque colonne évaluée et chaque tour, la distribution de la colonne est comparée entre les designs **exclus** et les designs **inclus**, et la comparaison est rapportée au verdict. Depuis la version 0.3.0 elle porte sur **les deux cas d'exclusion séparément** — les non exprimés du cas a d'une part, les réplicats discordants du cas b d'autre part, chacun contre la population incluse. Les deux cas n'ont pas la même cause et peuvent biaiser **dans des sens opposés** : les regrouper masquerait l'un par l'autre. Si un groupe exclu présente des valeurs systématiquement différentes, la population restante est **biaisée par sélection**, et le verdict doit l'écrire en toutes lettres.
 
+**Statistique déclarée en version 0.7.0.** Jusque-là le gel rendait ce contrôle obligatoire en disant « comparer la distribution », **sans nommer aucune statistique** — et une clause obligatoire et non implémentable n'oblige à rien.
+
+Pour **chaque** colonne évaluée, et pour **le cas a et le cas b séparément**, sur la colonne orientée selon sa direction déclarée : `n`, `mediane`, `q1`, `q3`, `min`, `max` — **sur les exclus et sur les inclus** — plus un **décalage normalisé** :
+
+```
+decalage = (mediane_exclus − mediane_inclus) / iqr_inclus
+avec iqr_inclus = q3_inclus − q1_inclus
+```
+
+Si `iqr_inclus` vaut zéro — colonne quasi constante sur les inclus — le décalage est rendu à **`null`**, avec le motif inscrit à côté ; il n'est **pas** remplacé par une autre normalisation, et aucune valeur n'est fabriquée.
+
+Un décalage de grande valeur absolue signale que les designs exclus ont des valeurs **systématiquement différentes** de ceux qui restent : la population d'évaluation est alors biaisée par sélection **dans le sens exact de la grandeur mesurée**, et le verdict doit l'écrire en toutes lettres.
+
+**Statistiques robustes, et non moyenne et écart type.** Deux raisons. Les effectifs sont faibles — 22 exclus au cas a en R2, 55 et 20 en R1 — de sorte qu'une moyenne y est dominée par une ou deux valeurs extrêmes. Et les distributions sont possiblement dissymétriques : plusieurs colonnes évaluées sont des énergies bornées d'un côté, et `esm_pll` s'étend de −603 à −7,6, ce qui est l'allure d'une queue lourde. Une statistique robuste décrit ces distributions ; une moyenne les résume mal et un écart type suppose une symétrie qui n'est pas acquise.
+
+**Aucune valeur-p, aucun test, aucun pouvoir décisionnel** — ce qui était déjà la règle, rappelée ici. En R2 le cas b est vide : ses statistiques y sont rendues avec `n = 0` et les autres champs à `null`, **plutôt que la ligne omise**, une ligne absente se lisant comme un contrôle non fait.
+
 **Pourquoi il est obligatoire mais sans pouvoir décisionnel.** L'exclusion est le traitement juste, mais elle n'est pas neutre : elle retire du dénominateur des designs dont l'échec d'expression, ou la non-reproductibilité, peut être corrélé aux propriétés que les colonnes évaluées mesurent. Ce contrôle est ce qui rend l'exclusion **déclarée** plutôt que seulement chiffrée. Il ne conditionne aucun verdict, parce qu'une règle de décision adossée à ce contrôle reviendrait à écarter les colonnes qui lui déplaisent **après les avoir vues** ; il est obligatoire, parce qu'une limite non mesurée n'est pas une limite déclarée.
 
 #### L'alerte des 5 points est conservée, et elle est tautologique
@@ -513,7 +635,20 @@ Le codage réel de l'expression, qui conditionnait l'application de cette règle
 
 Chaque colonne évaluée **déclare sa direction** dans la configuration : `plus_grand_est_mieux` ou `plus_petit_est_mieux`. La déclaration est obligatoire ; une colonne sans direction déclarée fait sortir le script en code `CONFIGURATION`.
 
-`verifier_coherence_de_signe` (`src/criblage/validation/noyau.py`) est appelée sur chaque colonne **avant tout calcul de métrique**, et son échec est bloquant.
+`verifier_coherence_de_signe` (`src/criblage/validation/noyau.py`) est appelée sur chaque colonne, et son échec est **bloquant**.
+
+> **Clause amendée en version 0.7.0.** La version 0.6.0 exigeait cet appel « **avant tout calcul de métrique** ». La clause était **irréalisable telle qu'écrite** : la fonction de l'étape 7 **prend l'AUC en argument**, et ne peut donc pas précéder son calcul. **C'est la clause qui est corrigée, non la fonction** — l'étape 7 est gelée depuis le 2026-09-25 et le présent protocole s'y appuie sans y toucher.
+
+**Nouvelle règle.** La vérification porte sur l'**AUC brute** et précède tout **intervalle**, tout **verdict** et tout **report** au verdict. Elle ne précède pas le calcul de l'AUC elle-même, qui en est l'argument. L'ordre imposé est :
+
+1. orientation de la colonne selon sa direction déclarée ;
+2. AUC de Mann-Whitney ;
+3. `verifier_coherence_de_signe` sur cette AUC ;
+4. **si et seulement si** elle passe : bootstrap, intervalles, métriques secondaires, verdict.
+
+**Un échec bloque la colonne** : aucun intervalle, aucune métrique secondaire, aucun verdict, et la colonne est **nommée au verdict comme bloquée** avec le détail rendu par la fonction. L'exécution sort en **code retour non nul**.
+
+**Pourquoi bloquant.** Une incohérence de signe signifie que l'orientation déclarée contredit ce que les données montrent. Poursuivre produirait un intervalle et un verdict sur une grandeur dont on ne sait plus dans quel sens la lire — et une AUC lue à l'envers est parfaitement crédible, comme le dit le motif ci-dessous.
 
 **Pourquoi c'est bloquant.** Une inversion de signe non détectée ne produit pas d'erreur visible : elle produit une **AUC symétrique, parfaitement crédible**. Une AUC de 0,28 lue à l'endroit est un mauvais classeur ; la même colonne prise dans le bon sens vaut 0,72 et serait un bon classeur. Rien dans le chiffre ne signale laquelle des deux lectures est la bonne.
 
@@ -558,6 +693,33 @@ Le jeu est acquis depuis les dépôts déclarés, et depuis eux seuls : **aucune
 ### 9.3 Incertitude — bloc hérité verbatim
 
 Bootstrap stratifié, effectifs conservés, **10 000 réplicats**, IC 95 %, méthode **percentile** en primaire, **BCa** en contrôle. Si les bornes basses diffèrent de plus de **0,01**, l'écart est signalé et c'est **la borne basse la plus basse** qui sert au verdict.
+
+#### Graine — déclarée en version 0.7.0, et dérivée par colonne
+
+| | |
+|---|---|
+| valeur | **20261129** |
+| valeurs admises | **20261129, et elle seule** |
+| toute autre valeur | exige une **entrée de journal préalable**, datée avant le passage qui l'emploie |
+
+**Défaut corrigé.** Jusqu'en version 0.6.0 le bloc `sorties.champs` exigeait une graine au verdict **sans que le gel en déclare aucune**, ni aucune liste de valeurs admises. Un passage n'aurait donc pas été reproductible, **ce qui contredit la première règle de travail du projet avant même le premier calcul.**
+
+**Dérivation par colonne — c'est le point qui compte.** La graine employée par le bootstrap d'une colonne est **dérivée de façon déterministe** du triplet `(graine, tour, nom_de_colonne)`. Elle **n'est jamais tirée d'un flux unique** parcouru dans l'ordre des colonnes.
+
+```
+graine_colonne = int.from_bytes(
+    sha256(f"{graine}|{tour}|{nom_de_colonne}".encode("utf-8")).digest()[:8],
+    "big"
+) % 2147483647
+```
+
+Séparateur `|`, dans cet ordre exact : la graine en base dix, le tour (`R1` ou `R2`), puis le nom de colonne **tel qu'il est rapporté au verdict** — donc `pae_interaction@R1`, `packing_density@binder_only`, `esm_pll_par_residu`, ou le nom du témoin pour une ligne de base. Encodage UTF-8, huit premiers octets lus en gros-boutien, modulo 2147483647.
+
+**Pourquoi.** Sans cette dérivation, le résultat d'une colonne dépendrait de l'**ordre d'évaluation** : ajouter une colonne, en retirer une, ou simplement changer l'ordre de parcours modifierait les intervalles de **toutes les suivantes**. Les intervalles cesseraient d'être reproductibles indépendamment, et **une liste de colonnes figée ne suffirait pas à les figer**. La dérivation rend chaque colonne reproductible seule et rend l'ordre de parcours sans effet.
+
+**Conséquence sur les sensibilités, inscrite pour ne pas être prise plus tard pour un défaut.** Une même colonne évaluée sous deux lectures de la classe positive reçoit la **même** graine de colonne, le triplet ne portant pas la lecture. C'est voulu : les deux lectures partagent ainsi le même tirage sur les designs communs, et la comparaison entre elles n'est pas brouillée par un changement de graine.
+
+La mesure de redondance, le contrôle de distribution et le calcul des témoins **ne consomment aucune graine** : ils sont entièrement déterministes.
 
 Le bloc est repris **verbatim** du gel 07 v0.9.0. Depuis la version 0.2.0, ses notes de lecture sont tenues **hors du bloc**, dans la clé sœur `incertitude_notes` : l'égalité `gel07["incertitude"] == gel08["incertitude"]` est ainsi vraie par **comparaison simple d'objets JSON**, sans retrait de clé, sans exception et sans dépilement. Une vérification à exceptions ne vérifierait plus l'héritage. Aucune valeur héritée n'a changé à ce déplacement.
 

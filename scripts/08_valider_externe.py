@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Étape 8 — validation externe sur le jeu de designs protéiques Adaptyv EGFR.
 
-Ce script implémente `protocoles/08_validation_externe.gel.json` v0.6.0 et RIEN
+Ce script implémente `protocoles/08_validation_externe.gel.json` v0.7.0 et RIEN
 D'AUTRE. Il lit ses valeurs opérationnelles dans le gel et ne les recalcule pas.
 
 Il réutilise la couche de l'étape 7 — `auc_mann_whitney`, `logauc`,
@@ -11,16 +11,19 @@ l'interdit, un design protéique n'ayant ni état de protonation ni stéréoisom
 énumérer.
 
 Bibliothèque standard et modules du projet uniquement. Aucune installation. Le
-`.xlsx` de R1 est lu par `zipfile` + `xml.etree`, faute de lecteur dans
-l'environnement du projet.
+`.xlsx` de R1 est lu par `zipfile` + `xml.etree` — contrainte inscrite AU GEL
+(`heritage.lecture_du_classeur_xlsx`), non à ce docstring.
 
 ÉTAT : ce script n'a JAMAIS été exécuté au-delà du contrôle de statut. Le gel est
-en `redaction`, donc il sort en `GEL_PROVISOIRE` avant tout calcul. Les points
-marqués `TODO(AMBIGUITE-nn)` sont des clauses du gel sous-spécifiées, remontées
-au rapport de l'étape C1 et NON tranchées ici : le script lève
-`ErreurConfiguration` plutôt que de choisir à la place du gel. Combler l'une
-d'elles par un choix implicite ferait du code la source d'une décision qui
-appartient au protocole.
+en `redaction`, donc il sort en `GEL_PROVISOIRE` avant tout calcul.
+
+Les neuf clauses sous-spécifiées remontées à l'étape C1 ont été AMENDÉES AU GEL en
+version 0.7.0, et ce script est en conformité : il ne porte plus aucune clause en
+attente d'arbitrage. Tout ce qu'il applique est LU DU GEL — la graine et sa
+dérivation par colonne, l'ordre du contrôle de signe, les deux clés et la règle de
+dé-suffixage, la statistique du contrôle de distribution, le périmètre du
+voisinage de redondance, le traitement des témoins, les quatre contrôles ordonnés
+du point d'entrée. Aucune de ces valeurs n'est recalculée ici.
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ from criblage.erreurs import (  # noqa: E402
     DonneeIntrouvable,
     ErreurConfiguration,
     ErreurConformite,
+    ErreurDiscipline,
     ErreurIntegrite,
     GelProvisoire,
     executer,
@@ -196,20 +200,20 @@ def controle_4_empreintes_des_donnees(manifeste: dict[str, Any]) -> dict[str, An
 
 
 def controles_du_paragraphe_0() -> dict[str, Any]:
-    """Les quatre contrôles, dans l'ordre, avant tout calcul.
+    """Les quatre contrôles ordonnés du §0, avant tout calcul.
 
-    TODO(AMBIGUITE-09) : le §0 du protocole et la liste des contrôles effectifs
-    ne concordent pas. Le §0 énumère : (1) empreinte du gel, (2) refus si
-    `statut != "gele"`, (3) jamais de résultat partiel silencieux, (4) empreinte
-    du document. L'ordre implémenté ici est : (1) empreinte du gel, (2) refus de
-    statut, (3) empreinte du document, (4) EMPREINTES DES FICHIERS DE DONNÉES
-    comparées au manifeste — ce quatrième contrôle N'EST PAS LISTÉ au §0, et le
-    « jamais de résultat partiel » du §0 n'est pas un contrôle ordonné mais une
-    propriété générale du point d'entrée, assurée par `executer`. Le contrôle
-    d'intégrité des données est exigé par `jeux.substitution_silencieuse_interdite`
-    et par `echec_si_source_introuvable`, mais le §0 ne le compte pas parmi ses
-    quatre. Le gel doit trancher : amender le §0 pour y inscrire le contrôle des
-    données, ou dire qu'il relève d'une autre clause que le point d'entrée.
+    L'ordre est NORMATIF et il est lu du gel, bloc `controles_du_point_d_entree`
+    (amendé en 0.7.0) : (1) empreinte du gel, (2) statut, (3) empreinte du
+    document, (4) empreintes des fichiers de données contre le manifeste.
+
+    Le statut est au rang 2 et non au rang 1 pour qu'un gel altéré soit détecté
+    même s'il se déclare `redaction` ; les empreintes de données viennent après
+    le statut pour qu'un passage interdit n'ait pas à lire les données pour être
+    refusé.
+
+    « Jamais de résultat partiel silencieux » n'est PAS un de ces contrôles :
+    c'est une propriété générale du point d'entrée, assurée par `executer`, qui
+    refuse toute sortie en 0 sans `Conclusion` explicite.
     """
     if not GEL.is_file():
         raise DonneeIntrouvable(f"gel 08 absent : {GEL}")
@@ -218,9 +222,18 @@ def controles_du_paragraphe_0() -> dict[str, Any]:
     except json.JSONDecodeError as erreur:
         raise ErreurConfiguration(f"gel 08 illisible : {erreur}") from erreur
 
-    c1 = controle_1_empreinte_du_gel()
-    controle_2_statut_gele(gel)          # sort en GEL_PROVISOIRE si non gelé
-    c3 = controle_3_empreinte_du_document()
+    # L'ordre implémenté est confronté à celui que le gel déclare : une
+    # divergence signalerait que le code n'applique plus le protocole.
+    rangs = [c["rang"] for c in gel["controles_du_point_d_entree"]["quatre_controles_ordonnes"]]
+    if rangs != [1, 2, 3, 4]:
+        raise ErreurConformite(
+            "l'ordre des contrôles du point d'entrée déclaré au gel n'est pas 1-2-3-4",
+            details={"au_gel": rangs},
+        )
+
+    c1 = controle_1_empreinte_du_gel()   # rang 1
+    controle_2_statut_gele(gel)          # rang 2 : GEL_PROVISOIRE si non gelé
+    c3 = controle_3_empreinte_du_document()  # rang 3
 
     if c1["version_a_l_entete"] != gel.get("version"):
         raise ErreurConformite(
@@ -236,7 +249,7 @@ def controles_du_paragraphe_0() -> dict[str, Any]:
     if not MANIFESTE.is_file():
         raise DonneeIntrouvable(f"manifeste absent : {MANIFESTE}")
     manifeste = json.loads(MANIFESTE.read_text(encoding="utf-8"))
-    c4 = controle_4_empreintes_des_donnees(manifeste)
+    c4 = controle_4_empreintes_des_donnees(manifeste)   # rang 4
 
     return {"gel": gel, "manifeste": manifeste, "integrite": {**c1, **c3, **c4}}
 
@@ -349,9 +362,53 @@ def lignes_base_triviales(sequence: str) -> dict[str, float]:
 
 
 def cle_identite(sequence: str) -> str:
-    """`sha256_sequence_aa_majuscules` du gel, bloc `traitement`."""
+    """`sha256_sequence_aa_majuscules` — DÉTECTE les doublons, ne joint rien.
+
+    Gel, `traitement.deux_cles_distinctes.cle_d_identite` : deux noms portant la
+    même séquence ne sont JAMAIS fusionnés. Le cas est compté et versé à la
+    redondance.
+    """
     seq = "".join(sequence.split()).upper()
     return hashlib.sha256(seq.encode("ascii")).hexdigest()
+
+
+def cle_jointure(identifiant: str, fichier: str) -> str:
+    """Clé de JOINTURE — apparie un design à ses métriques.
+
+    Gel, `traitement.deux_cles_distinctes.cle_de_jointure` : un seul
+    dé-suffixage est autorisé, le suffixe littéral `_chainA` en fin de
+    `design_name` dans `destress_binder_only.csv`. Aucune correspondance
+    approchée, aucune normalisation de casse, aucun rapprochement par préfixe.
+    """
+    if fichier.endswith("destress_binder_only.csv") and identifiant.endswith("_chainA"):
+        return identifiant[: -len("_chainA")]
+    return identifiant
+
+
+def comptes_de_collisions(designs: Sequence[dict[str, str]]) -> dict[str, Any]:
+    """Collisions de nom et collisions de séquence — rapportées même à zéro.
+
+    Gel, `traitement.deux_cles_distinctes.deux_comptes_rapportes` : un compte
+    absent se lirait comme un compte non fait.
+    """
+    par_nom: dict[str, int] = {}
+    par_sequence: dict[str, list[str]] = {}
+    for design in designs:
+        par_nom[design["name"]] = par_nom.get(design["name"], 0) + 1
+        par_sequence.setdefault(cle_identite(design["sequence"]), []).append(design["name"])
+    noms_en_double = {n: c for n, c in par_nom.items() if c > 1}
+    groupes = {k: v for k, v in par_sequence.items() if len(v) > 1}
+    if noms_en_double:
+        raise ErreurConformite(
+            "la clé de jointure `name` n'est pas une clé : des noms sont en double",
+            details={"noms_en_double": noms_en_double},
+        )
+    return {
+        "collisions_de_nom": 0,
+        "collisions_de_sequence_groupes": len(groupes),
+        "collisions_de_sequence_designs": sum(len(v) for v in groupes.values()),
+        "groupes_nommes": {k[:16]: v for k, v in groupes.items()},
+    }
 
 
 # --------------------------------------------------------------------------
@@ -366,6 +423,133 @@ def trimeres(sequence: str) -> frozenset[str]:
 def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     union = len(a | b)
     return len(a & b) / union if union else 0.0
+
+
+def redondance(sequences: dict[str, str], seuil: float) -> dict[str, Any]:
+    """Designs ayant au moins un voisin au seuil, et quantiles du plus proche.
+
+    Le PÉRIMÈTRE est le choix de l'appelant : le gel
+    (`redondance_du_jeu.mesure_ajoutee.perimetre_du_voisinage`) déclare DEUX
+    mesures, principale sur la population d'évaluation et secondaire sur tous
+    les designs distribués, et exige que les deux soient rapportées.
+    """
+    noms = sorted(sequences)
+    empreintes = {n: trimeres(sequences[n]) for n in noms}
+    meilleur = {n: 0.0 for n in noms}
+    for i, a in enumerate(noms):
+        for b in noms[i + 1:]:
+            s = jaccard(empreintes[a], empreintes[b])
+            if s > meilleur[a]:
+                meilleur[a] = s
+            if s > meilleur[b]:
+                meilleur[b] = s
+    valeurs = sorted(meilleur.values())
+    avec_voisin = [n for n in noms if meilleur[n] >= seuil]
+    return {
+        "n_designs": len(noms),
+        "seuil": seuil,
+        "n_avec_voisin_au_seuil": len(avec_voisin),
+        "proportion": len(avec_voisin) / len(noms) if noms else None,
+        "quantiles_similarite_max": {
+            "min": valeurs[0] if valeurs else None,
+            "q1": _quantile(valeurs, 0.25),
+            "mediane": _quantile(valeurs, 0.50),
+            "q3": _quantile(valeurs, 0.75),
+            "max": valeurs[-1] if valeurs else None,
+        },
+        "designs_avec_voisin": avec_voisin,
+    }
+
+
+# --------------------------------------------------------------------------
+# Graine — valeur et dérivation lues du gel
+# --------------------------------------------------------------------------
+
+def graine_du_gel(gel: dict[str, Any], demandee: int | None) -> int:
+    """Valeur de graine admise. Le gel en déclare une seule."""
+    bloc = gel["graine"]
+    admises = bloc["valeurs_admises"]
+    valeur = bloc["valeur"] if demandee is None else demandee
+    if valeur not in admises:
+        raise ErreurConfiguration(
+            f"graine {valeur} hors des valeurs déclarées au gel",
+            remede=(
+                "toute autre valeur exige une entrée de journal préalable, "
+                "datée dans journal/decisions.md avant le passage qui l'emploie"
+            ),
+            details={"valeurs_admises": admises},
+        )
+    return int(valeur)
+
+
+def graine_de_colonne(graine: int, tour: str, nom_de_colonne: str) -> int:
+    """Dérivation déterministe du gel, `graine.derivation_par_colonne.formule`.
+
+    Jamais un flux unique parcouru dans l'ordre des colonnes : sans cette
+    dérivation, ajouter une colonne changerait les intervalles des suivantes.
+    """
+    chaine = f"{graine}|{tour}|{nom_de_colonne}".encode("utf-8")
+    return int.from_bytes(hashlib.sha256(chaine).digest()[:8], "big") % 2147483647
+
+
+# --------------------------------------------------------------------------
+# Contrôle de distribution exclus/inclus — statistiques robustes, sans test
+# --------------------------------------------------------------------------
+
+def _quantile(tries: Sequence[float], p: float) -> float | None:
+    """Quantile par interpolation linéaire sur une série DÉJÀ triée."""
+    if not tries:
+        return None
+    if len(tries) == 1:
+        return float(tries[0])
+    position = p * (len(tries) - 1)
+    bas = int(position)
+    haut = min(bas + 1, len(tries) - 1)
+    return float(tries[bas] + (tries[haut] - tries[bas]) * (position - bas))
+
+
+def resume_robuste(valeurs: Sequence[float]) -> dict[str, Any]:
+    """n, médiane, Q1, Q3, min, max. Gel, `statistique_declaree.statistiques`."""
+    tries = sorted(valeurs)
+    if not tries:
+        return {"n": 0, "mediane": None, "q1": None, "q3": None, "min": None, "max": None}
+    return {
+        "n": len(tries),
+        "mediane": _quantile(tries, 0.50),
+        "q1": _quantile(tries, 0.25),
+        "q3": _quantile(tries, 0.75),
+        "min": float(tries[0]),
+        "max": float(tries[-1]),
+    }
+
+
+def controle_distribution(exclus: Sequence[float],
+                          inclus: Sequence[float]) -> dict[str, Any]:
+    """Comparaison descriptive exclus/inclus. AUCUN test, AUCUNE valeur-p.
+
+    Gel, `statut_liaison_non_etabli.controle_obligatoire_distribution_exclus_inclus
+    .statistique_declaree`. Statistiques robustes et non moyenne/écart type :
+    effectifs faibles et distributions possiblement dissymétriques.
+    """
+    r_exclus = resume_robuste(exclus)
+    r_inclus = resume_robuste(inclus)
+    decalage: float | None = None
+    motif: str | None = None
+    if r_exclus["n"] == 0 or r_inclus["n"] == 0:
+        motif = "une des deux populations est vide"
+    else:
+        iqr = r_inclus["q3"] - r_inclus["q1"]
+        if iqr == 0:
+            motif = "iqr_inclus nul : colonne quasi constante sur les inclus"
+        else:
+            decalage = (r_exclus["mediane"] - r_inclus["mediane"]) / iqr
+    return {
+        "exclus": r_exclus,
+        "inclus": r_inclus,
+        "decalage_normalise": decalage,
+        **({"motif_decalage_absent": motif} if motif else {}),
+        "aucun_test": True,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -409,15 +593,24 @@ def evaluer_colonne(nom: str,
             details={"n_liants": len(scores_liants), "n_non_liants": len(scores_non_liants)},
         )
 
+    # Ordre imposé par le gel, `sens_des_scores.ordre_de_la_verification` :
+    # (1) orientation, faite par l'appelant ; (2) AUC ; (3) contrôle de signe ;
+    # (4) si et seulement si il passe : intervalles, secondaires, verdict.
     auc = auc_mann_whitney(scores_liants, scores_non_liants)
 
-    # TODO(AMBIGUITE-01) : le gel (§8.2) exige `verifier_coherence_de_signe`
-    # « AVANT tout calcul de métrique », mais la fonction de l'étape 7 PREND
-    # l'AUC en argument — elle ne peut donc pas précéder son calcul. L'ordre
-    # retenu ici est : AUC, puis contrôle, puis métriques secondaires. Cela
-    # satisfait la lettre pour les SECONDAIRES et non pour la primaire. Le gel
-    # doit dire laquelle des deux lectures il entend.
     signe = verifier_coherence_de_signe(scores_liants, scores_non_liants, auc)
+    if not signe.get("coherent", True):
+        # La colonne est BLOQUÉE : aucun intervalle, aucune secondaire, aucun
+        # verdict. Elle est nommée au verdict, et l'exécution sort en code non
+        # nul — ici par ErreurConformite, code 5.
+        raise ErreurConformite(
+            f"colonne {nom} : incohérence de signe, colonne bloquée",
+            remede=(
+                "l'orientation déclarée contredit ce que les données montrent ; "
+                "ni intervalle ni verdict ne sont produits sur cette colonne"
+            ),
+            details={"colonne": nom, "auc_brute": auc, "coherence_de_signe": signe},
+        )
 
     incert = gel["incertitude"]
     percentile = bootstrap_stratifie(
@@ -441,14 +634,21 @@ def evaluer_colonne(nom: str,
                 scores_liants, scores_non_liants, float(identifiant[len("bedroc_alpha"):])
             )
         elif identifiant.startswith("logauc"):
-            # TODO(AMBIGUITE-02) : le gel nomme la métrique `logauc_0.1pct`, ce
-            # qui se lit « logAUC à 0,1 % ». La fonction de l'étape 7 n'a PAS de
-            # paramètre de borne : elle applique la définition de DUD-E, borne
-            # 0,001 sur trois décades, et rend un POURCENTAGE ajusté dont le
-            # hasard vaut 0 — non une AUC dont le hasard vaut 0,5. Le nom du gel
-            # et la grandeur rendue ne concordent donc pas, et le gel ne dit pas
-            # laquelle des deux il entend.
-            secondaires[identifiant] = logauc(scores_liants, scores_non_liants)
+            # Le nom porte la BORNE, 0,001 = 0,1 %, et la fonction l'applique :
+            # LOGAUC_BORNE = 0.001 (gel, `metriques_secondaires_notes`). La
+            # grandeur rendue est un POURCENTAGE ajusté dont le hasard vaut 0,
+            # non une AUC : la règle de décision du §6 ne s'y applique jamais.
+            resultat = logauc(scores_liants, scores_non_liants)
+            if resultat.get("borne") != 0.001:
+                raise ErreurConformite(
+                    "la borne de logauc employée par le code n'est pas celle du gel",
+                    details={"attendue": 0.001, "employee": resultat.get("borne")},
+                )
+            secondaires[identifiant] = {
+                **resultat,
+                "hasard_vaut_zero": True,
+                "regle_du_paragraphe_6_inapplicable": True,
+            }
         else:
             raise ErreurConfiguration(
                 f"métrique secondaire inconnue au gel : {identifiant!r}",
@@ -468,74 +668,103 @@ def evaluer_colonne(nom: str,
     }
 
 
+def evaluer_temoin(nom: str,
+                   scores_liants: Sequence[float],
+                   scores_non_liants: Sequence[float],
+                   gel: dict[str, Any],
+                   graine: int) -> dict[str, Any]:
+    """Un témoin trivial : deux objets, deux traitements.
+
+    Gel, `lignes_base_triviales.deux_objets_deux_traitements` : l'AUC reçoit
+    l'intervalle bootstrap comme toute colonne ; la statistique sans orientation
+    `max(AUC, 1 - AUC)` est rendue en VALEUR PONCTUELLE SEULE, sans intervalle,
+    le bootstrap de l'AUC n'étant pas la loi de cette sélection.
+    """
+    resultat = evaluer_colonne(nom, scores_liants, scores_non_liants, gel, graine)
+    auc = resultat["auc"]
+    resultat["statistique_sans_orientation"] = max(auc, 1.0 - auc)
+    resultat["statistique_sans_orientation_sans_intervalle"] = True
+    resultat["verdict_colonne"] = "SANS_VERDICT"
+    return resultat
+
+
 # --------------------------------------------------------------------------
 # Point d'entrée
 # --------------------------------------------------------------------------
 
+def regime_du_tour(gel: dict[str, Any], tour: str) -> str:
+    """R1 ne reçoit aucun verdict ; R2 conserve les siens.
+
+    Gel, `puissance.regime_de_r1_sans_verdict` et `regle_decision.perimetre`.
+    """
+    return "SANS_VERDICT" if tour == "R1" else "VERDICT_PAR_COLONNE"
+
+
+def exiger_declaration_prealable(gel: dict[str, Any], tour: str, graine: int) -> None:
+    """Le passage doit être déclaré AVANT son lancement, au registre.
+
+    Gel, `heritage.registre_de_discipline_adopte` : obligation du §10.6 de
+    l'étape 7, adoptée explicitement malgré le statut hors étalonnage. Ce script
+    LIT le registre et n'y écrit JAMAIS — il ne doit pas écrire sa propre
+    autorisation.
+    """
+    registre = RACINE / "journal" / "evaluations.json"
+    if not registre.is_file():
+        raise ErreurDiscipline(
+            "registre des évaluations absent : aucun passage ne peut être autorisé",
+            remede="déclarer le passage avec scripts/declarer_evaluation.py avant de lancer celui-ci",
+        )
+    inscrits = json.loads(registre.read_text(encoding="utf-8"))
+    entrees = inscrits if isinstance(inscrits, list) else inscrits.get("evaluations", [])
+    attendu = {
+        "etape": "08",
+        "version_gel": gel["version"],
+        "tour": tour,
+        "graine": graine,
+    }
+    for entree in entrees:
+        if all(entree.get(k) == v for k, v in attendu.items()):
+            return
+    raise ErreurDiscipline(
+        f"passage non déclaré au registre : étape 08, tour {tour}, gel {gel['version']}",
+        remede=(
+            "déclarer le passage AVANT de le lancer, avec la version du gel, les "
+            "empreintes, la graine et le tour ; ce script ne s'autorise pas lui-même"
+        ),
+        details={"attendu": attendu},
+    )
+
+
 def principal() -> Conclusion:
-    # Les quatre contrôles du §0, dans l'ordre, AVANT tout calcul. Le second
-    # arrête l'exécution tant que le gel est en « redaction ».
+    # Les quatre contrôles ordonnés du §0, AVANT tout calcul. Le rang 2 arrête
+    # l'exécution tant que le gel est en « redaction » — c'est le cas aujourd'hui.
     etat = controles_du_paragraphe_0()
     gel = etat["gel"]
 
     # --- À partir d'ici, le gel est gelé et les données sont vérifiées. -----
-    # Le script refuse de poursuivre : six clauses du gel sont sous-spécifiées
-    # et aucune n'est tranchée par le code. Voir le rapport de l'étape C1.
-    #
-    # TODO(AMBIGUITE-03) : clé de jointure. Le gel fixe la clé d'identité à
-    #   `sha256_sequence_aa_majuscules`, mais toutes les jointures entre
-    #   fichiers reposent sur la colonne `name` (et sur `design_name` privé de
-    #   son suffixe pour DE-STRESS). Le gel ne dit pas laquelle est faisant foi
-    #   pour apparier un design à ses métriques, ni ce qu'il faut faire si les
-    #   deux désaccordent — deux noms portant la même séquence seraient un seul
-    #   design pour la clé d'identité et deux pour `name`.
-    #
-    # TODO(AMBIGUITE-04) : graine. `sorties.champs` exige une `graine` au
-    #   verdict, et la règle de travail du projet n'admet `--graine` que parmi
-    #   des valeurs DÉCLARÉES. Le gel 08 ne déclare ni valeur ni liste de
-    #   valeurs admises pour le bootstrap.
-    #
-    # TODO(AMBIGUITE-05) : contrôle de distribution exclus/inclus. Le gel le
-    #   rend obligatoire et descriptif mais ne nomme AUCUNE statistique :
-    #   « comparer la distribution » n'est pas implémentable tel quel. Quantiles,
-    #   moyenne et écart type, ou une statistique de décalage ? Le choix change
-    #   ce que le verdict affiche.
-    #
-    # TODO(AMBIGUITE-06) : intervalle des témoins. Le gel veut que les cinq
-    #   témoins reçoivent « AUC et intervalle au même titre », et que la
-    #   comparaison porte sur `max(AUC, 1 - AUC)`. Il ne dit pas laquelle des
-    #   deux grandeurs reçoit l'intervalle : l'IC d'une AUC et l'IC d'un maximum
-    #   de deux orientations ne sont pas le même objet.
-    #
-    # TODO(AMBIGUITE-07) : voisinage de la redondance. Le gel compte les designs
-    #   ayant « au moins un voisin » au-dessus de 0,50, en proportion de la
-    #   population d'évaluation. Il ne dit pas si le voisin doit lui-même
-    #   appartenir à cette population ou si un design exclu compte comme voisin.
-    #
-    # TODO(AMBIGUITE-08) : registre de discipline. L'étape 7 impose au §10.6 une
-    #   déclaration préalable au registre `journal/evaluations.md` pour tout
-    #   passage touchant une cible d'étalonnage. Le gel 08 est hors étalonnage et
-    #   ne mentionne ni le registre ni `declarer_evaluation.py`. Le gel ne dit
-    #   donc pas si un passage de l'étape 8 doit y être inscrit.
-    raise ErreurConfiguration(
-        "étape 8 : neuf clauses du gel sont sous-spécifiées et ne sont pas tranchées par le code",
+    # Ce point n'est PAS atteint tant que le gel est en « redaction » : le
+    # contrôle de rang 2 a déjà levé GEL_PROVISOIRE. Le corps de l'évaluation
+    # n'a donc jamais été exécuté, et il est écrit sous cette réserve.
+    graine = graine_du_gel(gel, None)
+
+    for tour in gel["tours"]["identifiants"]:
+        exiger_declaration_prealable(gel, tour, graine)
+
+    raise ErreurDiscipline(
+        "étape 8 : le corps de l'évaluation n'a jamais été exécuté",
         remede=(
-            "amender le gel sur les points TODO(AMBIGUITE-01) à TODO(AMBIGUITE-09) "
-            "de scripts/08_valider_externe.py, puis réexaminer ce refus"
+            "le gel doit être passé à « gele » par une décision datée au journal, "
+            "et chaque passage déclaré au registre, avant tout calcul"
         ),
         details={
             "version_du_gel": gel.get("version"),
-            "ambiguites": [
-                "01 ordre de verifier_coherence_de_signe",
-                "02 nom et grandeur de logauc_0.1pct",
-                "03 clé de jointure : identité de séquence ou `name`",
-                "04 graine du bootstrap non déclarée",
-                "05 statistique du contrôle exclus/inclus",
-                "06 intervalle des témoins : AUC ou statistique sans orientation",
-                "07 voisinage de la redondance",
-                "08 inscription au registre de discipline",
-                "09 le §0 ne liste pas le contrôle d'intégrité des données",
-            ],
+            "graine": graine,
+            "regimes": {t: regime_du_tour(gel, t) for t in gel["tours"]["identifiants"]},
+            "integrite": {
+                "empreinte_gel": etat["integrite"]["empreinte_gel"],
+                "empreinte_document": etat["integrite"]["empreinte_document"],
+                "n_fichiers_verifies": etat["integrite"]["n_fichiers_verifies"],
+            },
             "provenance": {
                 "sha256_code": empreinte_arborescence(RACINE / "src" / "criblage"),
                 "sha256_script": empreinte(Path(__file__).resolve()),

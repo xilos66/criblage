@@ -1,6 +1,42 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.6.0",
+  "version": "0.7.0",
+  "controles_du_point_d_entree": {
+    "amende_en_version": "0.7.0",
+    "defaut_corrige": "Jusqu'en version 0.6.0 le paragraphe 0 du protocole enumerait quatre points dont le troisieme — 'n'ecrit jamais de resultat partiel silencieux' — N'EST PAS UN CONTROLE ORDONNE mais une propriete generale du point d'entree, et dont la liste OMETTAIT le controle d'integrite des fichiers de donnees contre le manifeste, alors que 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' l'exigent. La liste du paragraphe 0 et les controles effectifs ne concordaient pas.",
+    "quatre_controles_ordonnes": [
+      {
+        "rang": 1,
+        "objet": "empreinte du gel",
+        "regle": "Recalculer le SHA-256 de 08_validation_externe.gel.json et le comparer a celui inscrit a l'en-tete de 08_validation_externe.md. En cas d'ecart, sortie en INTEGRITE.",
+        "motif": "L'empreinte inscrite au document est ce qui epingle le gel. Un ecart signifie que le gel a change sans que le document le declare, et impose un reexamen plutot qu'un ajustement silencieux."
+      },
+      {
+        "rang": 2,
+        "objet": "statut",
+        "regle": "Refuser de s'executer tant que statut != 'gele', et sortir en GEL_PROVISOIRE.",
+        "motif": "Le passage de 'redaction' a 'gele' est une decision distincte, datee au journal. Tant qu'elle n'est pas prise, aucun calcul n'est autorise."
+      },
+      {
+        "rang": 3,
+        "objet": "empreinte du protocole",
+        "regle": "Recalculer le SHA-256 de 08_validation_externe.md et le comparer a protocoles/08_validation_externe.sha256. En cas d'ecart, sortie en INTEGRITE.",
+        "motif": "Toute modification du document met a jour son empreinte DANS LE MEME COMMIT. Un ecart signale un document modifie sans declaration."
+      },
+      {
+        "rang": 4,
+        "objet": "empreintes des fichiers de donnees",
+        "regle": "Recalculer le SHA-256 de chaque fichier declare au manifeste et le comparer a la valeur qui y figure. Un fichier absent sort en DONNEE_INTROUVABLE ; un fichier present mais d'empreinte differente sort en INTEGRITE.",
+        "motif": "C'est le controle qu'exigent 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' : aucun fichier d'une autre provenance ne remplace une source declaree, et le script sort plutot que de poursuivre sur un fichier approchant. Il etait absent de la liste du paragraphe 0 jusqu'en version 0.7.0."
+      }
+    ],
+    "ordre_est_normatif": "L'ordre des quatre est NORMATIF et non indicatif. Le controle de statut est au rang 2 et non au rang 1 : l'empreinte du gel est verifiee AVANT, de sorte qu'un gel altere soit detecte meme s'il se declare 'redaction'. Et les empreintes de donnees sont verifiees APRES le statut, pour qu'un passage interdit n'ait pas a lire les donnees pour etre refuse.",
+    "jamais_de_resultat_partiel_silencieux": {
+      "nature": "propriete generale du point d'entree, NON un controle ordonne",
+      "regle": "S'il ne peut pas conclure, le script sort en code retour NON NUL et n'ecrit AUCUN verdict.json, meme tronque. Cette propriete ne s'exerce pas a un rang de la liste : elle vaut a tout instant de l'execution, et elle est assuree par l'enveloppe 'executer' de src/criblage/erreurs.py, qui refuse toute sortie en 0 sans Conclusion explicite.",
+      "motif_du_deplacement": "La compter parmi les controles ordonnes laissait croire qu'elle etait verifiee une fois, a un moment donne. Elle est structurelle, et c'est plus fort."
+    }
+  },
   "statut": "redaction",
   "date_redaction": "2026-11-29",
   "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
@@ -18,6 +54,24 @@
     "verification_de_l_heritage": "Pour chaque bloc de 'blocs_importes_verbatim', l'egalite gel07[bloc] == gel08[bloc] doit etre vraie par comparaison simple d'objets JSON, sans retrait de cle, sans exception et sans depilement. Depuis la version 0.2.0, les notes de lecture propres au present protocole sont tenues hors des blocs importes, dans des cles soeurs suffixees '_notes' : c'est ce qui rend la verification ecrivable en une ligne. Une verification a exceptions ne verifierait plus l'heritage.",
     "couche_de_code_reutilisee": "src/criblage/validation/ (noyau, metriques, incertitude), sans modification. La couche de metriques et d'incertitude de l'etape 7 est appelee telle quelle ; ce qui change est le jeu, l'unite d'analyse et la regle de decision, pas la maniere de calculer une AUC ni son intervalle.",
     "codes_retour": "Herites de 07_validation.gel.json sans modification, y compris la convention 0 = CONCLU et l'ordre de gravite. Aucun code nouveau n'est cree par le present gel.",
+    "registre_de_discipline_adopte": {
+      "amende_en_version": "0.7.0",
+      "adoption": "L'obligation du paragraphe 10.6 de l'etape 7 est ADOPTEE, et l'adoption est EXPLICITE MALGRE LE STATUT HORS ETALONNAGE.",
+      "defaut_corrige": "Jusqu'en version 0.6.0 le gel 08 ne mentionnait ni le registre journal/evaluations.md ni scripts/declarer_evaluation.py. Le protocole etant hors etalonnage, on pouvait soutenir que l'obligation ne s'appliquait pas ; on pouvait aussi soutenir le contraire. Le gel ne tranchait pas, et une obligation de consignation ni reprise ni ecartee n'oblige a rien.",
+      "motif_de_l_adoption": "Declarer un passage AVANT de le lancer ne depend pas de l'etalonnage. Ce que la declaration prealable empeche, c'est de lancer plusieurs passages et de ne consigner que celui qui arrange — et ce risque existe a l'identique sur un jeu hors etalonnage. La clause du paragraphe 10.6 protege contre une pratique, non contre une categorie de cible.",
+      "regle": "CHAQUE passage de l'etape 8 est declare prealablement a journal/evaluations.md, avant son lancement. La declaration porte : la version du gel 08, l'empreinte SHA-256 du gel et celle du protocole, la graine employee, le tour vise, et le motif ecrit du passage. Le registre lisible par machine journal/evaluations.json est tenu dans le meme mouvement, comme pour l'etape 7.",
+      "separation_des_roles_conservee": "La declaration est ecrite par un outil distinct du script de validation, comme a l'etape 7 ou declarer_evaluation.py est separe expres de 07_valider.py : le script de validation NE DOIT PAS ecrire sa propre autorisation. scripts/08_valider_externe.py LIT le registre et refuse en DISCIPLINE si le passage n'y est pas declare ; il n'y ecrit jamais.",
+      "ce_que_l_adoption_ne_transporte_pas": "Elle ne fait pas entrer ce jeu dans le bloc 'cibles' du gel 07, ne lui donne aucune reference opposable, et ne touche pas a la clause 'hors_etalonnage'. Ce qui est adopte est une DISCIPLINE DE CONSIGNATION, rien de plus."
+    },
+    "lecture_du_classeur_xlsx": {
+      "inscrit_en_version": "0.7.0",
+      "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+      "regle": "Ce classeur se lit par 'zipfile' et 'xml.etree' de la BIBLIOTHEQUE STANDARD, en extrayant xl/workbook.xml, xl/_rels/workbook.xml.rels, xl/sharedStrings.xml et la feuille visee sous xl/worksheets/.",
+      "motif": "AUCUN lecteur xlsx n'est disponible dans l'environnement du projet — ni openpyxl, ni xlrd, verifie a l'inventaire du 2026-11-29 — et l'installation d'un paquet est INTERDITE. La contrainte est inscrite AU GEL et non dans un commentaire de code : laissee dans un docstring, elle n'empecherait pas une reimplementation d'installer un lecteur, c'est-a-dire de violer le gel en croyant seulement choisir une bibliotheque.",
+      "cellules_de_formule": "Les cellules de formule sont rendues par leur VALEUR EN CACHE, celle que le tableur a enregistree. Elle n'est PAS recalculee, et le fait est declare parce qu'il est une limite : si la valeur en cache etait perimee, le script la lirait sans le savoir. Les colonnes concernees sont 'experiment_id', 'complete', 'best_model_path' et 'candidate_fasta_line' (inventaire section 1.10) ; AUCUNE n'est une colonne evaluee, de sorte qu'aucune valeur en cache n'entre dans une AUC.",
+      "absence_de_format_de_date": "Le classeur n'emploie que numFmtId 0 et 2 : aucun format de date, donc AUCUNE date serielle a interpreter (inventaire section 1.10). Le point est inscrit pour qu'une reimplementation n'ait pas a le redecouvrir.",
+      "feuille_et_cle": "La feuille lue est 'Experiments', et la cle de jointure y est 'candidate_id'. Les 12 lignes de type 'reference' en sont ecartees, n'ayant aucune mesure experimentale dans ce jeu."
+    },
     "ce_que_l_heritage_n_entraine_pas": "L'heritage porte sur la metrique et sur la quantification de l'incertitude. Il ne transporte ni les references opposables de 07, ni ses cibles, ni sa regle de decision intersection-union, ni ses lignes de base chimiques, ni ses controles de biais fondes sur la similarite moleculaire."
   },
   "metrique_primaire": "auc_roc",
@@ -30,6 +84,18 @@
     "bedroc_alpha80.5",
     "logauc_0.1pct"
   ],
+  "metriques_secondaires_notes": {
+    "amende_en_version": "0.7.0",
+    "logauc_0.1pct": {
+      "borne_etablie_par_lecture_du_code": "0.001, soit 0,1 %",
+      "ou": "src/criblage/validation/metriques.py, constante nommee LOGAUC_BORNE = 0.001, avec LOGAUC_DECADES = 3.0 et LOGAUC_HASARD_PCT = 14.462",
+      "aucun_renommage": "Le nom 'logauc_0.1pct' designe la BORNE INFERIEURE d'integration, 0,001 = 0,1 %, et non un logAUC 'a 0,1 %'. Il porte donc DEJA la borne que la fonction emploie reellement, et AUCUN RENOMMAGE N'A LIEU. Le glossaire du gel 07 documentait deja la convention exacte, dans ces termes : 'logAUC ajuste sur trois decades, borne 0,001'.",
+      "erreur_de_lecture_consignee": "Le rapport de l'etape C1 avait signale un desaccord entre le nom de la metrique et la borne employee. CE SIGNALEMENT ETAIT UNE ERREUR DE LECTURE, non un defaut du gel : '0.1pct' avait ete lu comme 'a 0,1 %' au lieu de 'borne 0,1 %'. L'erreur est consignee ici plutot que corrigee en silence, et le retrait de la metrique que l'amendement prevoyait si la borne n'etait pas etablissable N'A PAS LIEU : elle l'est, par lecture directe d'une constante nommee.",
+      "grandeur_rendue": "Un POURCENTAGE ajuste, non une AUC. La fonction retranche le logAUC de la courbe aleatoire, 14,462 %, de sorte que LE HASARD Y VAUT 0 et non 0,5.",
+      "consequence_sur_la_regle_de_decision": "La regle du bloc 'regle_decision' — borne inferieure de l'IC 95 % superieure a 0,5 — NE S'APPLIQUE JAMAIS a cette metrique : son hasard n'est pas a 0,5 et sa valeur n'est pas une AUC. Lui appliquer le seuil de 0,5 serait une FAUTE D'UNITE. Elle est rapportee de facon DESCRIPTIVE, sans pouvoir decisionnel, comme toutes les secondaires sous 'promotion_metrique_secondaire_interdite'."
+    },
+    "ef_sur_effectifs_faibles": "Sur R1, la population d'evaluation compte 127 designs sous la regle principale. L'EF a 0,5 % y retient ceil(0,005 x 127) = 1 design : la metrique est definie mais porte sur UNE SEULE observation, et sa valeur ne distingue rien. Le fait est inscrit ici plutot que decouvert au verdict ; la metrique est conservee, etant sans pouvoir decisionnel, et sa degenerescence est rapportee a cote d'elle."
+  },
   "metriques_secondaires_de_07_retirees": {
     "retirees": [
       "ecart_deduplication_auc",
@@ -134,6 +200,14 @@
     "motif": "La version 0.3.0 declarait en limite 2 que rien, dans ce protocole, ne distinguait une performance d'un tri trivial sur une propriete grossiere de la sequence. Cette limite cesse d'etre une limite et devient une mesure. Le motif est tire de l'etape 7 : sur 'esr1', les deux lignes de base triviales — similarite 2D et proprietes seules — ont BATTU le pipeline d'environ 0,095 d'AUC, et le verdict a du ecrire qu'une reussite eventuelle ne pouvait pas etre attribuee a l'amarrage (REPRISE.md section 9 ter). Un protocole qui ne compare ses colonnes qu'au hasard ne peut pas faire ce constat, et comparer au seul hasard aurait donc rendu l'exercice incapable de reproduire le resultat le plus instructif de l'etape 7.",
     "traitement": "Chacune des cinq lignes est traitee exactement comme une colonne evaluee : elle recoit une AUC, un intervalle de confiance par la methode du bloc 'incertitude', et ses metriques secondaires, et elle figure au verdict au meme titre. Elles ne recoivent PAS de verdict SEPARATION_ETABLIE ou NON_ETABLIE : ce ne sont pas des hypotheses a tester mais des temoins a depasser.",
     "statistique_de_comparaison": "max(AUC, 1 - AUC)",
+    "deux_objets_deux_traitements": {
+      "amende_en_version": "0.7.0",
+      "defaut_corrige": "Jusqu'en version 0.6.0 le gel voulait que les temoins recoivent 'AUC et intervalle au meme titre' qu'une colonne, et que la comparaison porte sur max(AUC, 1 - AUC), SANS DIRE laquelle des deux grandeurs recevait l'intervalle. Ce sont DEUX OBJETS, et chacun recoit desormais son traitement.",
+      "auc_du_temoin": "Recoit l'INTERVALLE BOOTSTRAP, comme toute colonne : meme methode, memes 10 000 replicats, meme niveau, meme derivation de graine.",
+      "statistique_sans_orientation": "Rapportee en VALEUR PONCTUELLE SEULE, SANS INTERVALLE.",
+      "motif_de_l_absence_d_intervalle": "Le bootstrap de l'AUC N'EST PAS LA LOI de cette selection. max(AUC, 1 - AUC) resulte d'un choix entre deux orientations fait sur les memes donnees ; transporter l'intervalle de l'AUC sur cette statistique lui preterait une loi qui n'est pas la sienne, et SOUS-ESTIMERAIT SA DISPERSION exactement la ou elle est la plus grande, pres de 0,5.",
+      "ce_qu_emploie_la_comparaison": "La comparaison du bloc 'regle_de_lecture' emploie la VALEUR PONCTUELLE de la statistique sans orientation. C'est deja ce que le gel disait en declarant la comparaison sans intervalle ; l'amendement ne change donc pas la comparaison, il nomme l'objet sur lequel elle porte."
+    },
     "motif_statistique_sans_orientation": "Les cinq lignes declarent une 'direction_nominale', mais toutes portent 'direction_non_predite: true' : aucune direction ne se defend a priori, et pretendre le contraire serait inventer une hypothese biophysique pour les besoins du rapport. La comparaison porte donc sur la statistique SANS ORIENTATION max(AUC, 1 - AUC), et le motif est que la question posee a une ligne de base n'est pas 'predit-elle la liaison ?' mais 'l'information est-elle deja dans cette propriete grossiere ?'. Un confondant qui classe parfaitement a l'envers est exactement autant un confondant. C'est une regle DIFFERENTE de celle du bloc 'sens_des_scores', qui s'applique aux colonnes evaluees et exige une direction declaree avant tout calcul ; la difference est declaree ici et non implicite.",
     "biais_de_la_statistique_sans_orientation": "Prendre le maximum sur deux orientations de la meme statistique calculee sur les memes donnees est une SELECTION. Sous l'hypothese nulle, une ligne de base sans aucune information lira donc au-dessus de 0,5, et d'autant plus que l'effectif est faible : sur R1, ou l'ecart type d'une AUC vaut environ 0,106 aux effectifs de la regle principale (voir 'puissance'), une ligne de base purement bruitee lira en moyenne autour de 0,58. Ce biais est declare, il est borne, et il va dans le sens qui rend la comparaison PLUS difficile a passer pour les colonnes in silico : c'est le sens dans lequel on accepte de se tromper, puisque le risque dont on se garde est de crediter le pipeline. En contrepartie, une ligne de base triviale ne peut JAMAIS etre presentee comme 'etablissant une separation' : sa valeur n'est pas un verdict, et le gel le lui interdit.",
     "regle_de_lecture": "Une colonne in silico est comparee a la MEILLEURE des cinq lignes de base triviales du meme tour, sur la statistique sans orientation. Si elle la depasse, c'est un RESULTAT FORT, la barre etant conservatrice. Si elle ne la depasse pas, le verdict ecrit qu'elle N'A PAS DEPASSE UNE BARRE CONSERVATRICE — et non qu'elle ne demontre aucun apport : voir 'asymetrie_de_lecture'. La formulation de la version 0.4.0, qui parlait de 'ne demontrant aucun apport sur sa propre information', est corrigee en 0.5.0 : elle presentait un echec a franchir une barre gonflee comme une demonstration d'absence.",
@@ -190,6 +264,42 @@
     "unite_analyse": "design",
     "cle_identite": "sha256_sequence_aa_majuscules",
     "commentaire_cle_identite": "Empreinte SHA-256 de la sequence d'acides amines en lettres majuscules, sans espaces ni retours a la ligne, sans en-tete FASTA. La mise en majuscules est explicite parce qu'une casse heterogene produirait deux empreintes pour une meme sequence.",
+    "cle_jointure": "name",
+    "deux_cles_distinctes": {
+      "amende_en_version": "0.7.0",
+      "defaut_corrige": "Jusqu'en version 0.6.0 le gel ne declarait qu'une cle, 'cle_identite', et laissait entendre qu'elle servait a apparier un design a ses metriques. Or TOUTES les jointures entre fichiers distribues passent par la colonne 'name'. Les deux cles EXISTENT et servent a DEUX CHOSES DIFFERENTES, et le gel les confondait.",
+      "cle_de_jointure": {
+        "valeur": "name",
+        "role": "Apparier un design a ses metriques. C'est elle, et elle seule, qui joint les fichiers — parce que c'est ce que les fichiers portent.",
+        "colonne_par_fichier": {
+          "r1/results/result_summary.csv": "name",
+          "r1/results/replicate_summary.csv": "name",
+          "r1/results/sequence_similarity.csv": "id",
+          "r1/results/docking_predictions/predicted_binding_metrics.xlsx, feuille Experiments": "candidate_id",
+          "r2/results/result_summary.csv": "name",
+          "r2/results/replicate_summary.csv": "name",
+          "r2/results/sequence_similarity.csv": "id",
+          "r2/results/destress_binder_with_egfr.csv": "design_name",
+          "r2/results/destress_binder_only.csv": "design_name, apres de-suffixage",
+          "r2/results/foldseek_results.tsv": "common_id"
+        },
+        "regle_de_de_suffixage": "UN SEUL de-suffixage est autorise, et il est ecrit ici en entier : dans 'destress_binder_only.csv', le suffixe litteral '_chainA' est retire de la FIN de 'design_name' s'il y figure, et RIEN D'AUTRE n'est retire. Les 8 identifiants de la forme '<nom>___A_chainA' deviennent donc '<nom>___A', ce qui est exactement ce que portent 'destress_binder_with_egfr.csv' et 'result_summary.csv'. Apres ce retrait les deux ensembles de 400 identifiants sont IDENTIQUES (inventaire section 2). Aucun autre fichier ne subit de transformation d'identifiant.",
+        "aucune_correspondance_approchee": "Aucune correspondance approchee, aucune normalisation de casse, aucun rapprochement par prefixe. Un identifiant qui ne s'apparie pas EXACTEMENT apres cette seule regle est traite comme ABSENT, et son design sort de la population reelle de la colonne concernee.",
+        "echec_de_jointure": "Un identifiant present dans un fichier de metrique et ABSENT du result_summary du tour fait sortir en CONFORMITE : il signalerait que le fichier ne decrit pas le meme jeu. L'inverse — un design du result_summary absent d'un fichier de metrique — est normal et deja traite par 'colonnes_evaluees.population_reelle_par_colonne'."
+      },
+      "cle_d_identite": {
+        "valeur": "sha256_sequence_aa_majuscules",
+        "role": "NE JOINT RIEN. Elle sert a DETECTER les doublons de sequence sous des noms differents.",
+        "regle": "Deux noms portant la MEME sequence ne sont JAMAIS fusionnes en silence. Le cas est compte, rapporte au verdict, et il ALIMENTE la mesure de redondance du bloc 'redondance_du_jeu' : une paire de designs de sequence identique est le cas limite d'une similarite de Jaccard de 1,0, et la mesure de redondance doit la voir.",
+        "pourquoi_pas_de_fusion": "Fusionner reviendrait a deduplifier le contenu du fichier distribue, c'est-a-dire a defaire ce que les organisateurs ont soumis a l'experience. Deux noms de meme sequence ont ete exprimes et mesures SEPAREMENT : ce sont deux observations experimentales, et les reduire a une seule retirerait une mesure reelle. La clause est l'analogue direct du refus, a l'etape 7, de deduplifier par squelette InChIKey ce que DUD-E distribue (REPRISE.md paragraphe 7).",
+        "articulation_avec_le_doublon_fatal": "A ne pas confondre avec 'doublons_liants_non_liants', qui reste une ERREUR FATALE. Celui-la porte sur une meme sequence declaree dans les DEUX CLASSES : l'etiquette n'y est plus une fonction de la sequence, et aucune AUC calculee dessus n'a de sens. Deux noms de meme sequence et de MEME classe sont en revanche comptes et conserves."
+      },
+      "deux_comptes_rapportes": {
+        "collisions_de_nom": "Nombre de valeurs de 'name' apparaissant plus d'une fois dans le result_summary d'un tour. Attendu a ZERO : l'inventaire releve 202 noms distincts sur 202 lignes en R1 et 402 sur 402 en R2 (inventaire sections 1.1 et 1.4). Un compte non nul fait sortir en CONFORMITE, la cle de jointure cessant d'etre une cle.",
+        "collisions_de_sequence": "Nombre de groupes de designs de noms differents partageant une meme cle d'identite, et nombre de designs concernes. Attendu a ZERO egalement, l'inventaire relevant 202 et 402 sequences distinctes. Un compte non nul N'EST PAS FATAL s'il reste dans une seule classe : il est rapporte et verse a la redondance.",
+        "obligation": "Les DEUX comptes sont rapportes au verdict, y compris et surtout quand ils valent zero. Un compte absent se lirait comme un compte non fait."
+      }
+    },
     "agregation": "aucune",
     "note_agregation": "Les fonctions agreger_par_parente et normaliser_etats de src/criblage/validation/ ne sont pas appelees. Elles agregent les etats ionises et stereoisomeres d'une meme molecule parente, produits par l'etape 2 du pipeline chimique. Un design proteique n'a ni etat de protonation ni stereoisomere a enumerer dans ce sens : il n'y a rien a agreger, et un 'max' sur un groupe de taille un serait une operation sans contenu. Un design = une sequence = une ligne de classement.",
     "doublons_liants_non_liants": "erreur_fatale",
@@ -563,6 +673,21 @@
       "seuil_fige": true,
       "motif_du_seuil": "Un alphabet de 20 acides amines offre 8000 trimeres possibles, quand une sequence de 100 residus n'en porte qu'une centaine : le recouvrement attendu entre deux sequences non apparentees est faible, et une similarite de Jaccard de 0,5 sur les 3-mers designe des sequences effectivement proches, du type variante a quelques positions pres. Le seuil est fixe a 0,5 a la version 0.4.0 et NE BOUGERA PLUS. Il est choisi avant tout calcul de redondance et avant toute AUC.",
       "ce_qui_est_rapporte": "Par tour : le nombre de designs ayant AU MOINS UN voisin de similarite superieure ou egale a 0,50, en valeur absolue et en proportion de la population d'evaluation ; le meme decompte par classe ; et, independamment de tout seuil, la DISTRIBUTION de la similarite maximale au plus proche voisin de chaque design, par quantiles. La distribution est rapportee pour que le seuil unique ne soit pas le seul resultat : si le seuil se revelait mal place, les quantiles le montreraient sans qu'il faille le deplacer.",
+      "perimetre_du_voisinage": {
+        "amende_en_version": "0.7.0",
+        "defaut_corrige": "Jusqu'en version 0.6.0 le gel comptait les designs ayant 'au moins un voisin' sans dire si ce VOISIN devait lui-meme appartenir a la population d'evaluation, ou si un design exclu pouvait compter comme voisin. Les deux lectures donnent des chiffres differents, et les deux sont utiles : elles sont donc TOUTES DEUX declarees et TOUTES DEUX rapportees.",
+        "mesure_principale": {
+          "id": "redondance_dans_la_population_d_evaluation",
+          "regle": "Les paires sont formees UNIQUEMENT entre designs de la population d'evaluation du tour, et le voisin doit donc lui aussi en faire partie.",
+          "motif": "C'est l'independance DE CETTE POPULATION qui affecte l'intervalle de confiance. Le bootstrap reechantillonne les designs evalues et eux seuls : la redondance qui rend son intervalle optimiste est celle qui existe ENTRE EUX. Un design exclu ne participe a aucun reechantillonnage et ne peut donc pas rendre l'intervalle optimiste."
+        },
+        "mesure_secondaire": {
+          "id": "redondance_sur_l_ensemble_des_designs_distribues",
+          "regle": "Les paires sont formees entre TOUS les designs distribues du tour — 202 en R1, 402 en R2 — qu'ils soient dans la population d'evaluation ou exclus au titre du cas a ou du cas b.",
+          "motif": "Elle ne decrit pas l'optimisme de l'intervalle mais LE JEU : combien de familles de designs proches la competition a produites, independamment de ce que l'experience a pu mesurer. C'est la grandeur qu'un lecteur voulant juger la diversite du jeu attend, et ELLE NE SE DEDUIT PAS de la precedente."
+        },
+        "les_deux_au_verdict": "Les DEUX mesures sont rapportees au verdict, nommees distinctement, et JAMAIS l'une a la place de l'autre. La principale est celle que la lecture de l'intervalle invoque ; la secondaire est descriptive du jeu."
+      },
       "ce_que_la_mesure_est": "Un INDICATEUR DE PROXIMITE de composition locale, et non une identite d'alignement. Deux sequences de meme composition en trimeres mais d'ordre different auraient une similarite de Jaccard elevee sans etre homologues ; inversement, une insertion decalant le cadre laisse la plupart des 3-mers intacts, de sorte que la mesure est plutot tolerante aux indels. Elle ne remplace ni une identite d'alignement MMseqs2, ni un TM-score. Ce que la mesure vaut est declare ici, et le verdict ne lui prete pas une precision qu'elle n'a pas.",
       "ce_que_la_mesure_chiffre": "L'optimisme de l'intervalle de confiance. Le bootstrap du bloc 'incertitude' reechantillonne les designs comme s'ils etaient independants ; des designs quasi identiques ne sont pas des observations independantes, et l'IC qui en resulte est plus etroit que la quantite d'information ne le justifie. La redondance CESSE donc d'etre une limite seulement mentionnee : elle est chiffree, et le verdict peut dire sur quelle proportion de designs non independants l'IC repose.",
       "pourquoi_rapportee_et_non_corrigee": "Corriger exigerait de choisir une ponderation ou un bootstrap par grappe, donc de fixer un regroupement dont le seuil changerait le chiffre rapporte — exactement ce que le point 4 interdisait de faire apres avoir vu une AUC. Rapporter sans corriger laisse la decision au lecteur et ne deplace aucune barre. La limite 5 du protocole est reecrite en consequence : la redondance n'est plus 'non mesuree', elle est 'mesuree et non corrigee'."
@@ -705,7 +830,22 @@
       "conditionne_un_verdict": false,
       "nature": "descriptif",
       "regle": "Pour chaque colonne evaluee et chaque tour, comparer la distribution de la colonne entre les designs exclus et les designs inclus, et rapporter la comparaison au verdict. Depuis la version 0.3.0 la comparaison porte sur LES DEUX CAS D'EXCLUSION SEPAREMENT : les non exprimes du cas a d'une part, les replicats discordants du cas b d'autre part, chacun contre la population incluse. Les deux cas n'ont pas la meme cause et peuvent biaiser dans des sens opposes : les regrouper masquerait l'un par l'autre. Si un groupe exclu presente des valeurs systematiquement differentes, la population restante est biaisee par selection et le verdict doit l'ecrire en toutes lettres.",
-      "motif": "L'exclusion est le traitement juste, mais elle n'est pas neutre pour autant : elle retire du denominateur des designs dont l'echec d'expression peut etre correle aux proprietes que les colonnes evaluees mesurent. Ce controle est ce qui rend l'exclusion declaree plutot que seulement chiffree. Il ne conditionne aucun verdict, parce qu'une regle de decision adossee a ce controle reviendrait a ecarter les colonnes qui lui deplaisent apres les avoir vues ; il est obligatoire, parce qu'une limite non mesuree n'est pas une limite declaree."
+      "motif": "L'exclusion est le traitement juste, mais elle n'est pas neutre pour autant : elle retire du denominateur des designs dont l'echec d'expression peut etre correle aux proprietes que les colonnes evaluees mesurent. Ce controle est ce qui rend l'exclusion declaree plutot que seulement chiffree. Il ne conditionne aucun verdict, parce qu'une regle de decision adossee a ce controle reviendrait a ecarter les colonnes qui lui deplaisent apres les avoir vues ; il est obligatoire, parce qu'une limite non mesuree n'est pas une limite declaree.",
+      "statistique_declaree": {
+        "amende_en_version": "0.7.0",
+        "defaut_corrige": "Jusqu'en version 0.6.0 le gel rendait ce controle obligatoire en disant 'comparer la distribution', SANS NOMMER AUCUNE STATISTIQUE. Une clause obligatoire et non implementable n'oblige a rien.",
+        "portee": "Pour CHAQUE colonne evaluee, et pour LE CAS A ET LE CAS B SEPAREMENT, sur la colonne orientee selon sa direction declaree.",
+        "statistiques": ["n", "mediane", "q1", "q3", "min", "max"],
+        "sur": ["designs exclus du cas considere", "designs inclus, soit la population reelle de la colonne"],
+        "decalage_normalise": {
+          "formule": "(mediane_exclus - mediane_inclus) / iqr_inclus, avec iqr_inclus = q3_inclus - q1_inclus",
+          "si_iqr_nul": "Si iqr_inclus vaut zero — colonne quasi constante sur les inclus — le decalage normalise est rendu a null, avec le motif inscrit a cote. Il n'est PAS remplace par une autre normalisation, et aucune valeur n'est fabriquee.",
+          "lecture": "Un decalage de grande valeur absolue signale que les designs exclus ont des valeurs de colonne systematiquement differentes de ceux qui restent : la population d'evaluation est alors biaisee par selection DANS LE SENS EXACT de la grandeur mesuree, et le verdict doit l'ecrire en toutes lettres."
+        },
+        "motif_du_choix_robuste": "Mediane, quartiles et etendue, et NON moyenne et ecart type. Deux raisons. Les effectifs sont faibles — 22 exclus au cas a en R2, 55 et 20 en R1 — de sorte qu'une moyenne y est dominee par une ou deux valeurs extremes. Et les distributions sont possiblement dissymetriques : plusieurs colonnes evaluees sont des energies bornees d'un cote, et 'esm_pll' s'etend de -603 a -7,6, ce qui est l'allure d'une queue lourde. Une statistique robuste decrit ces distributions ; une moyenne les resume mal et un ecart type suppose une symetrie qui n'est pas acquise.",
+        "aucun_test": "AUCUNE valeur-p, AUCUN test d'hypothese, AUCUN pouvoir decisionnel. C'etait deja la regle du present bloc et elle est rappelee ici : adosser un test a ce controle creerait une seconde regle de decision que le protocole s'interdit, et permettrait d'ecarter apres coup les colonnes qui lui deplaisent.",
+        "cas_b_vide_en_r2": "En R2 le cas b est vide. Les statistiques du cas b y sont rendues avec n = 0 et les autres champs a null, PLUTOT QUE LA LIGNE OMISE : une ligne absente se lirait comme un controle non fait."
+      }
     },
     "obligation_de_declaration": "Le taux de non-expression est consigne au verdict, globalement et par classe, de meme que les effectifs exclus au titre du cas a et du cas b, separement, par tour et par colonne. Si l'ecart entre les deux classes depasse 5,0 points, il est signale en toutes lettres.",
     "nature_tautologique_de_l_alerte": "Le seuil de 5,0 points est conserve, mais son declenchement n'est PAS un constat sur ce jeu : il est tautologique. Un design non exprime n'a jamais atteint l'essai de liaison, il ne peut donc pas etre declare liant, et le taux de non-expression dans la classe des liants est nul par construction. L'inventaire du 2026-11-29 le confirme : 0 % chez les liants contre environ 28 % chez les non-liants en R1, et 0 % contre environ 6 % en R2. L'alerte se declenchera donc necessairement sur les deux tours. Elle est conservee parce que son chiffre renseigne sur l'ampleur de l'exclusion, et sa nature tautologique est inscrite ici pour qu'elle ne soit jamais lue comme un resultat.",
@@ -718,8 +858,20 @@
       "plus_petit_est_mieux"
     ],
     "verification": "verifier_coherence_de_signe",
-    "verification_obligatoire_avant_tout_calcul": true,
-    "commentaire_verification": "La fonction verifier_coherence_de_signe de src/criblage/validation/noyau.py est appelee sur chaque colonne avant tout calcul de metrique, et son echec est bloquant.",
+    "verification_obligatoire_avant_tout_calcul": false,
+    "ordre_de_la_verification": {
+      "amende_en_version": "0.7.0",
+      "clause_remplacee": "La version 0.6.0 exigeait que verifier_coherence_de_signe soit appelee 'AVANT TOUT CALCUL DE METRIQUE'. Cette clause etait IRREALISABLE telle qu'ecrite : la fonction de src/criblage/validation/noyau.py prend l'AUC EN ARGUMENT, et ne peut donc pas preceder son calcul. C'EST LA CLAUSE QUI EST CORRIGEE, NON LA FONCTION : l'etape 7 est gelee depuis le 2026-09-25 et le present protocole s'y appuie sans y toucher.",
+      "regle": "La verification porte sur l'AUC BRUTE et precede tout INTERVALLE de confiance, tout VERDICT et tout REPORT au verdict. Elle ne precede pas le calcul de l'AUC elle-meme, qui en est l'argument.",
+      "ordre_impose": [
+        "1. orientation de la colonne selon sa direction declaree",
+        "2. AUC de Mann-Whitney",
+        "3. verifier_coherence_de_signe sur cette AUC",
+        "4. si et seulement si elle passe : bootstrap, intervalles, metriques secondaires, verdict"
+      ],
+      "echec_bloque_la_colonne": "Un echec de verification BLOQUE LA COLONNE : aucun intervalle n'est calcule, aucune metrique secondaire n'est produite, aucun verdict n'est rendu, et la colonne est NOMMEE AU VERDICT comme bloquee avec le detail rendu par la fonction. L'execution sort en CODE RETOUR NON NUL.",
+      "pourquoi_bloquant": "Une incoherence de signe signifie que l'orientation declaree de la colonne contredit ce que les donnees montrent. Poursuivre produirait un intervalle et un verdict sur une grandeur dont on ne sait plus dans quel sens la lire — et une AUC lue a l'envers est parfaitement credible, comme le dit le motif de ce bloc. Mieux vaut ne rien rendre sur cette colonne."
+    },
     "motif": "Une inversion de signe non detectee ne produit pas une erreur visible : elle produit une AUC symetrique, parfaitement credible. Une AUC de 0.28 lue a l'endroit est un mauvais classeur ; la meme colonne prise dans le bon sens vaut 0.72 et serait un bon classeur. Rien dans le chiffre ne signale laquelle des deux lectures est la bonne. Le risque est aggrave ici par l'heterogeneite des conventions : certaines metriques in silico sont des energies, ou un minimum est recherche, d'autres des scores de confiance, ou un maximum l'est, et certaines changent de convention d'une version a l'autre du programme qui les produit.",
     "consequence_sur_le_verdict": "La direction declaree de chaque colonne est ecrite au verdict a cote de son AUC, de sorte qu'un lecteur puisse verifier la lecture sans remonter a la configuration."
   },
@@ -818,6 +970,21 @@
     "seuil_desaccord_bornes_basses": 0.01,
     "regle_desaccord": "retenir_la_borne_basse_la_plus_basse_et_signaler",
     "portee": "variabilite d'echantillonnage du jeu uniquement ; la variabilite stochastique de l'amarrage est mesuree separement et ne s'y confond pas"
+  },
+  "graine": {
+    "amende_en_version": "0.7.0",
+    "valeur": 20261129,
+    "valeurs_admises": [20261129],
+    "regle": "20261129 est la SEULE valeur admise. Toute autre valeur exige une ENTREE DE JOURNAL PREALABLE, datee dans journal/decisions.md avant le passage qui l'emploie. L'option --graine selectionne parmi les valeurs declarees et refuse toute valeur hors declaration, conformement a la regle de travail du projet : les options portent sur CE QUI est traite, jamais sur LA MANIERE.",
+    "defaut_corrige": "Jusqu'en version 0.6.0 le bloc 'sorties.champs' exigeait une graine au verdict SANS QUE LE GEL EN DECLARE AUCUNE, ni aucune liste de valeurs admises. Un passage n'aurait donc pas ete reproductible, ce qui contredit la premiere regle de travail du projet AVANT MEME le premier calcul.",
+    "derivation_par_colonne": {
+      "regle": "La graine employee par le bootstrap d'une colonne est DERIVEE DE FACON DETERMINISTE du triplet (graine, tour, nom_de_colonne). Elle n'est JAMAIS tiree d'un flux unique parcouru dans l'ordre des colonnes.",
+      "formule": "graine_colonne = int.from_bytes(sha256(f'{graine}|{tour}|{nom_de_colonne}'.encode('utf-8')).digest()[:8], 'big') % 2147483647",
+      "precisions_sur_la_formule": "La chaine est construite avec le separateur '|' et dans cet ordre exact : la graine en base dix, le tour ('R1' ou 'R2'), puis le nom de colonne TEL QU'IL EST RAPPORTE AU VERDICT — donc 'pae_interaction@R1', 'packing_density@binder_only', 'esm_pll_par_residu', et le nom du temoin pour une ligne de base. L'encodage est UTF-8, les huit premiers octets de l'empreinte sont lus en gros-boutien, et le modulo est 2147483647.",
+      "pourquoi": "Sans cette derivation, le resultat d'une colonne dependrait de l'ORDRE D'EVALUATION : ajouter une colonne, en retirer une, ou simplement changer l'ordre de parcours modifierait les intervalles de TOUTES LES SUIVANTES. Les intervalles cesseraient d'etre reproductibles independamment, et une liste de colonnes figee ne suffirait pas a les figer. La derivation rend chaque colonne reproductible SEULE, et rend l'ordre de parcours sans effet.",
+      "consequence_sur_les_sensibilites": "Une meme colonne evaluee sous deux lectures de la classe positive — regle principale et sensibilite — recoit la MEME graine de colonne, le triplet ne portant pas la lecture. C'est voulu : les deux lectures partagent ainsi le meme tirage bootstrap sur les designs communs, et la comparaison entre elles n'est pas brouillee par un changement de graine. Le fait est inscrit pour qu'il ne soit pas pris plus tard pour un defaut.",
+      "sans_graine": "La mesure de redondance, le controle de distribution exclus/inclus et le calcul des lignes de base ne tirent AUCUN nombre au hasard : ils sont entierement deterministes et ne consomment aucune graine."
+    }
   },
   "incertitude_notes": {
     "regle_de_separation": "Ce bloc porte les notes de lecture du bloc 'incertitude', et il en est tenu separe a dessein. Le bloc 'incertitude' est importe verbatim du gel 07 v0.9.0 : l'egalite gel07['incertitude'] == gel08['incertitude'] doit etre vraie par comparaison simple d'objets JSON, sans retrait ni depilement d'aucune cle. Y laisser une note propre au present protocole aurait rendu cette verification impossible a ecrire sans exception, et une verification a exceptions ne verifie plus l'heritage. Aucune valeur heritee n'est modifiee par ce deplacement.",

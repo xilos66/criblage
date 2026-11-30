@@ -3637,3 +3637,190 @@ contrôles, **08** sur une obligation de consignation que le gel n'a ni reprise 
   comportement vérifié.
 
 Document, gel, `.sha256`, script et journal sont mis à jour **dans un seul commit**.
+
+---
+
+## 2026-11-30 — Protocole 08 en 0.7.0 : les neuf ambiguïtés amendées, dont une qui était mon erreur
+
+Gel 08 de **0.6.0 à 0.7.0**. Les neuf clauses sous-spécifiées remontées à l'étape C1 sont
+amendées, le script est mis en conformité et **ne porte plus aucun `TODO(AMBIGUITE-nn)`**.
+Statut toujours **`redaction`**, `en_attente` vide, six points levés. **Aucun calcul, aucune
+exécution au-delà du contrôle de statut.** Ni `protocoles/07_validation.*` ni aucun module de
+`src/criblage/` n'est touché.
+
+### 01 — cohérence de signe : la clause était irréalisable, c'est elle qui est corrigée
+
+La version 0.6.0 exigeait `verifier_coherence_de_signe` « avant tout calcul de métrique ». La
+fonction de l'étape 7 **prend l'AUC en argument** : elle ne peut pas précéder son calcul.
+**C'est la clause qui est corrigée, non la fonction** — l'étape 7 est gelée depuis le
+2026-09-25.
+
+Nouvelle règle : la vérification porte sur l'**AUC brute** et précède tout **intervalle**, tout
+**verdict** et tout **report**. Ordre imposé : orientation, AUC, contrôle de signe, puis — *si
+et seulement si* il passe — bootstrap, intervalles, secondaires, verdict. Un échec **bloque la
+colonne** : aucun intervalle, aucune secondaire, aucun verdict, colonne **nommée au verdict**,
+sortie en code non nul.
+
+### 02 — logauc : la borne était juste, et mon signalement était une erreur de lecture
+
+Lecture du code demandée, faite : **`LOGAUC_BORNE = 0.001`** dans
+`src/criblage/validation/metriques.py`, avec `LOGAUC_DECADES = 3.0` et
+`LOGAUC_HASARD_PCT = 14.462`. Soit **0,1 %**.
+
+**`logauc_0.1pct` porte donc déjà la borne réelle** : « 0.1pct » désigne la **borne inférieure
+d'intégration**, non un logAUC « à 0,1 % ». **Aucun renommage n'a lieu**, et le retrait de la
+métrique — que l'amendement prévoyait si la borne n'était pas établissable — n'a pas lieu non
+plus. Le glossaire du gel 07 documentait déjà la convention, dans ces termes : « logAUC ajusté
+sur trois décades, borne 0,001 ».
+
+**Mon signalement de l'étape C1 était donc une erreur de lecture de ma part, et non un défaut du
+gel.** Je l'avais présenté comme une discordance entre le nom et la grandeur ; il n'y en avait
+pas. L'erreur est consignée au gel plutôt que corrigée en silence, parce qu'un signalement
+infondé use la crédibilité des huit autres — c'est exactement le §12 de `REPRISE.md` sur les
+limites excessives.
+
+La seconde moitié du point tenait, et elle est inscrite : la grandeur rendue est un
+**pourcentage ajusté dont le hasard vaut 0**, non une AUC. **La règle de décision du §6 ne s'y
+applique donc jamais** ; lui appliquer le seuil de 0,5 serait une faute d'unité. Rapportée de
+façon descriptive. Inscrit au passage : sur R1, l'**EF à 0,5 % retient un seul design**
+(`ceil(0,005 × 127) = 1`) et sa valeur ne distingue rien — dit d'avance plutôt que découvert au
+verdict.
+
+### 03 — deux clés, et le gel les confondait
+
+**Jointure : `name`.** C'est elle, et elle seule, qui apparie un design à ses métriques. La
+colonne de jointure de chacun des dix fichiers est inscrite au gel, et la **règle de
+dé-suffixage est écrite en entier** : un seul dé-suffixage autorisé, le suffixe littéral
+`_chainA` en fin de `design_name` dans `destress_binder_only.csv`, rien d'autre. Aucune
+correspondance approchée, aucune normalisation de casse, aucun rapprochement par préfixe ; un
+identifiant qui ne s'apparie pas exactement est traité comme **absent**.
+
+**Identité : `sha256_sequence_aa_majuscules`.** Elle **ne joint rien** ; elle **détecte** les
+doublons de séquence sous des noms différents. **Deux noms de même séquence ne sont jamais
+fusionnés en silence** : le cas est compté, rapporté, et **versé à la mesure de redondance** —
+une paire de séquence identique est le cas limite d'un Jaccard de 1,0. Motif du refus de
+fusion : ce sont deux observations expérimentales, exprimées et mesurées séparément, et les
+réduire à une retirerait une mesure réelle. Analogue direct du refus, à l'étape 7, de
+dédupliquer par squelette InChIKey ce que DUD-E distribue.
+
+Les **deux comptes** sont rapportés **y compris et surtout quand ils valent zéro** : collisions
+de nom (attendu 0 ; non nul ⇒ `CONFORMITE`, la clé cessant d'être une clé) et collisions de
+séquence (attendu 0 ; non nul **non fatal** dans une seule classe).
+
+### 04 — graine : le plus urgent
+
+**`graine = 20261129`, seule valeur admise**, toute autre exigeant une entrée de journal
+préalable. Jusqu'ici `sorties.champs` exigeait une graine au verdict **sans que le gel en
+déclare aucune** : aucun passage n'aurait été reproductible, ce qui contredit la première règle
+de travail du projet avant même le premier calcul.
+
+**Dérivation par colonne**, inscrite en formule :
+
+```
+graine_colonne = int.from_bytes(
+    sha256(f"{graine}|{tour}|{nom_de_colonne}".encode("utf-8")).digest()[:8], "big"
+) % 2147483647
+```
+
+Le nom employé est celui **rapporté au verdict** — `pae_interaction@R1`,
+`packing_density@binder_only`, `esm_pll_par_residu`. Motif : sans cette dérivation, ajouter ou
+retirer une colonne, ou changer l'ordre de parcours, **modifierait les intervalles de toutes les
+suivantes**, et une liste de colonnes figée ne suffirait pas à les figer.
+
+Conséquence inscrite pour ne pas être prise plus tard pour un défaut : une même colonne sous
+deux lectures de la classe positive reçoit la **même** graine, le triplet ne portant pas la
+lecture — les deux lectures partagent ainsi le même tirage sur les designs communs.
+
+### 05 — contrôle de distribution : la statistique est nommée
+
+`n`, médiane, Q1, Q3, min, max **sur les exclus et sur les inclus**, pour chaque colonne et pour
+**le cas a et le cas b séparément**, plus un décalage normalisé
+`(mediane_exclus − mediane_inclus) / iqr_inclus`. Si `iqr_inclus` vaut zéro, le décalage est
+rendu à `null` avec son motif — **pas** remplacé par une autre normalisation.
+
+**Robuste et non moyenne/écart type** : effectifs faibles (22 exclus au cas a en R2, 55 et 20 en
+R1) et distributions possiblement dissymétriques — `esm_pll` s'étend de −603 à −7,6, allure
+d'une queue lourde. **Aucune valeur-p, aucun test, aucun pouvoir décisionnel.** En R2 le cas b
+est vide : rendu avec `n = 0` et le reste à `null`, **plutôt que la ligne omise**.
+
+### 06 — témoins : deux objets, deux traitements
+
+L'**AUC** du témoin reçoit l'intervalle bootstrap, comme toute colonne. La statistique
+**`max(AUC, 1−AUC)`** est rendue en **valeur ponctuelle seule, sans intervalle** : le bootstrap
+de l'AUC **n'est pas la loi de cette sélection**, et le lui prêter sous-estimerait sa dispersion
+exactement là où elle est la plus grande, près de 0,5. La comparaison du §5.2 emploie la valeur
+ponctuelle — ce que le gel disait déjà en déclarant la comparaison sans intervalle.
+
+### 07 — voisinage : les deux mesures
+
+**Principale** : paires **uniquement** entre designs de la population d'évaluation, le voisin
+devant lui aussi en faire partie. Motif : c'est l'indépendance **de cette population** qui
+affecte l'intervalle, le bootstrap ne rééchantillonnant que les designs évalués.
+**Secondaire** : paires sur **tous** les designs distribués du tour, exclus compris, qui décrit
+**le jeu** et ne se déduit pas de la précédente. Les deux au verdict, jamais l'une à la place de
+l'autre.
+
+### 08 — registre de discipline : obligation adoptée
+
+L'obligation du §10.6 de l'étape 7 est **adoptée**, explicitement **malgré le statut hors
+étalonnage**. Chaque passage est déclaré **préalablement** à `journal/evaluations.md` avec la
+version du gel, les empreintes, la graine et le tour. Motif : **déclarer un passage avant de le
+lancer ne dépend pas de l'étalonnage** — ce que la déclaration empêche, c'est de lancer
+plusieurs passages et de ne consigner que celui qui arrange, et ce risque existe à l'identique
+ici. La clause protège contre une pratique, non contre une catégorie de cible.
+
+La séparation des rôles est conservée : **le script ne doit pas écrire sa propre autorisation.**
+Il **lit** le registre et refuse en `DISCIPLINE` si le passage n'y est pas déclaré. L'adoption
+ne fait pas entrer ce jeu dans le bloc `cibles` du gel 07 et ne touche pas à `hors_etalonnage` :
+c'est une **discipline de consignation**, rien de plus.
+
+### 09 — les quatre contrôles du §0, ordonnés
+
+Liste amendée en quatre contrôles **ordonnés** : empreinte du gel contre celle inscrite au
+`.md` ; refus si `statut != "gele"` en `GEL_PROVISOIRE` ; empreinte du `.md` contre le
+`.sha256` ; **empreintes des fichiers de données contre le manifeste**. Ce quatrième était
+absent de la liste alors que `echec_si_source_introuvable` et
+`substitution_silencieuse_interdite` l'exigent.
+
+« Jamais de résultat partiel silencieux » **sort de la liste numérotée** : c'est une **propriété
+générale du point d'entrée**, assurée par `executer`, qui refuse toute sortie en 0 sans
+`Conclusion`. La compter comme contrôle ordonné laissait croire qu'elle était vérifiée une fois,
+à un moment donné ; elle est structurelle, et c'est plus fort.
+
+L'ordre est **normatif** : le statut est au rang 2 pour qu'un gel altéré soit détecté même s'il
+se déclare `redaction`, et les données au rang 4 pour qu'un passage interdit n'ait pas à les
+lire pour être refusé. **Vérifié en passant** : avant mise à jour de l'en-tête, le script est
+bien sorti en `INTEGRITE` (code 4) au rang 1 — le contrôle fonctionne.
+
+### Addition — lecture du `.xlsx` inscrite au gel
+
+`predicted_binding_metrics.xlsx` se lit par `zipfile` et `xml.etree` de la bibliothèque
+standard, aucun lecteur n'étant disponible et l'installation étant interdite. **Au gel, pas dans
+un docstring** : laissée dans un commentaire, la contrainte n'empêcherait pas une
+réimplémentation d'installer un lecteur, c'est-à-dire de **violer le gel en croyant seulement
+choisir une bibliothèque**. Sont aussi inscrits : les valeurs de formule sont lues **en cache**
+et non recalculées — limite déclarée, et aucune des quatre colonnes concernées n'est une colonne
+évaluée — et l'absence de tout format de date.
+
+### Script mis en conformité
+
+`scripts/08_valider_externe.py` : **zéro `TODO(AMBIGUITE)`**. Ajoutés, tous lisant le gel :
+`graine_du_gel` et `graine_de_colonne`, `cle_jointure` et `comptes_de_collisions`,
+`resume_robuste` et `controle_distribution`, `redondance`, `evaluer_temoin`, `regime_du_tour`,
+`exiger_declaration_prealable`. Le contrôle de signe bloque la colonne ; la borne de `logauc`
+est **vérifiée à l'exécution** contre 0,001 et sort en `CONFORMITE` si elle diverge ; l'ordre des
+quatre contrôles est confronté à celui que le gel déclare.
+
+**Il ne sort plus en `CONFIGURATION` pour clauses sous-spécifiées.** Il sort en
+**`GEL_PROVISOIRE`, code 6**, au rang 2 — seul comportement exécuté. Le corps de l'évaluation
+n'est pas atteint et reste écrit sous cette réserve, le refus terminal étant désormais un
+`DISCIPLINE` qui rappelle que le gel doit passer à `gele` et le passage être déclaré.
+
+### Vérifications rendues
+
+Dix-neuf contrôles, tous OK : les seize précédentes, plus **zéro `TODO AMBIGUITE`**, plus la
+présence des neuf amendements au gel, plus l'implémentation effective de chacun dans le script.
+`sha256sum -c` passe ; versions concordantes à 0.7.0 ; `git diff` **vide** sur l'étape 7 et
+`src/criblage/` ; clones `r1` et `r2` intacts ; limites du §10 numérotées 1 à 11 sans doublon ni
+saut. **`python -I scripts/08_valider_externe.py` sort en code 6, `GEL_PROVISOIRE`**, et non en
+`CONFIGURATION`.
