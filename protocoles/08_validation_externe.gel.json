@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "amendements_du_point_4": {
     "amende_en_version": "0.9.0",
     "date": "2026-11-30",
@@ -54,6 +54,40 @@
     ],
     "correction_d_une_affirmation_fausse": "Jusqu'au commit bf5dc68, le docstring du script et le commentaire de principal() affirmaient que le corps 'est ecrit sous cette reserve', et l'entree de journal de la version 0.7.0 le repetait. C'ETAIT FAUX, et l'affirmation n'avait pas ete verifiee avant d'etre inscrite au depot — premier defaut du paragraphe 12 de REPRISE.md. La correction est consignee au journal a la date du 2026-11-30 ; l'entree de 0.7.0 n'est PAS reecrite, le passe se corrigeant par une entree nouvelle qui le dit.",
     "ce_que_ce_constat_n_autorise_pas": "Il n'autorise pas a ecrire l'assemblage dans la precipitation pour debloquer le gel. Les dix points ci-dessus engagent chacun des decisions deja figees au gel, et les ecrire vite reviendrait a les reinterpreter en code. L'ordre d'ecriture propose est celui de la liste, chaque point etant verifiable separement."
+  },
+  "regle_de_forme_des_champs": {
+    "inscrite_en_version": "0.11.0",
+    "date": "2026-11-30",
+    "regle": "UN CHAMP LU PAR LE CODE EST UNE VALEUR MACHINE ET NE PORTE AUCUN COMMENTAIRE. La prose vit uniquement dans des champs nommes 'annotation', 'motif*' ou 'commentaire_*', qu'aucun code ne lit jamais.",
+    "motif": "Quatre instances du meme defaut ont ete trouvees UNE PAR UNE, chacune a l'occasion d'un autre travail : une annotation en cle de table, une direction enoncee en prose pour une famille entiere, un 'idem' renvoyant a la ligne precedente, un commentaire mele aux donnees d'un dictionnaire. Trois corrections de plus ne garantissent rien. APRES LE GEL, TOUTE INSTANCE RESTANTE EST PERMANENTE : la regle est donc posee en general, et un validateur mecanique la fait respecter.",
+    "ou_la_prose_est_permise": ["annotation", "motif", "motif_*", "commentaire_*", "note*", "regle*", "detail*", "pourquoi_*", "ce_que_*", "consequence*", "limite*", "portee*", "defaut_corrige", "fait_mesure*", "question", "tranchee", "clause*"],
+    "ce_que_la_regle_interdit": "Un chemin ou un nom de colonne portant une virgule, un point-virgule ou un espace. Une direction enoncee pour une famille au lieu d'une colonne. Une valeur renvoyant a une autre ligne, 'idem' et analogues. Une cle de commentaire melee a une table dont les cles sont des donnees. Un parametre numerique enferme dans une phrase ou dans un identifiant, que le code devrait extraire par chirurgie de chaine.",
+    "validateur": "scripts/verifier_gel_08.py",
+    "validateur_separe_du_point_d_entree": "Il ne lit que le fichier de gel, ne touche a aucune donnee et ne calcule aucune metrique : il tourne donc gel en 'redaction', ce que le point d'entree ne peut pas faire.",
+    "condition_du_passage_a_gele": "LE PASSAGE DE 'redaction' A 'gele' EXIGE QUE scripts/verifier_gel_08.py PASSE, code retour 0. C'est une condition au meme titre que la levee des points en attente, et elle s'ajoute a la decision datee au journal.",
+    "cinq_refus_du_validateur": [
+      "un chemin ou un nom de colonne contenant une virgule, un point-virgule ou un espace suspect",
+      "une direction qui ne vaut pas exactement 'plus_grand_est_mieux' ou 'plus_petit_est_mieux', declaree par colonne et jamais pour une famille",
+      "une valeur de reference a une autre ligne, 'idem' et analogues",
+      "une cle de commentaire melee a une table de donnees",
+      "un champ attendu enumere qui contient une phrase"
+    ],
+    "treize_instances_corrigees_en_0_11_0": [
+      "liste_r1.colonnes[].fichier : chemin exact, et les onze valeurs 'idem' remplacees",
+      "colonnes_derivees_r1 : liste de noms remplacee par des entrees a direction et fichier par colonne",
+      "liste_r2.colonnes_foldseek : liste de noms remplacee par des entrees a direction et fichier par colonne",
+      "liste_r2.destress_directions : la cle de commentaire sort de la table, en cle soeur",
+      "definition_liant.sensibilite_declaree.seuil : valeur et comparaison en champs machine",
+      "regle_decision : seuil, comparaison et les deux verdicts en champs machine",
+      "metriques_secondaires : famille et parametre en champs, au lieu d'etre extraits du nom",
+      "cle_de_jointure.suffixe_a_retirer : le suffixe en champ machine, non dans la prose de la regle",
+      "liste_r2.destress_colonnes_exclues_par_fichier : la colonne exclue en champ machine",
+      "puissance.seuils[].lecture_id : identifiant machine a cote du libelle",
+      "multiplicite_declaree : niveau et esperances par tour en champs machine",
+      "lignes_base_triviales.statistique_de_comparaison : identifiant au lieu d'une formule",
+      "graine.derivation_par_colonne : separateur, octets, boutisme et modulo en champs machine"
+    ],
+    "trois_instances_trouvees_par_le_validateur_lui_meme": "Les champs 'colonne' de definition_liant.sensibilite_declaree, codage_expression.r1 et codage_expression.r2 portaient la colonne, le fichier et le niveau dans une seule phrase. Aucun oeil ne les avait vus en quatre relectures ; le validateur les a trouves au premier passage."
   },
   "controles_du_point_d_entree": {
     "amende_en_version": "0.7.0",
@@ -131,13 +165,14 @@
   "metrique_primaire": "auc_roc",
   "promotion_metrique_secondaire_interdite": true,
   "metriques_secondaires": [
-    "ef_0.5pct",
-    "ef_1pct",
-    "ef_5pct",
-    "bedroc_alpha20",
-    "bedroc_alpha80.5",
-    "logauc_0.1pct"
+    {"id": "ef_0.5pct", "famille": "enrichissement", "parametre": "fraction", "valeur": 0.005},
+    {"id": "ef_1pct", "famille": "enrichissement", "parametre": "fraction", "valeur": 0.01},
+    {"id": "ef_5pct", "famille": "enrichissement", "parametre": "fraction", "valeur": 0.05},
+    {"id": "bedroc_alpha20", "famille": "bedroc", "parametre": "alpha", "valeur": 20.0},
+    {"id": "bedroc_alpha80.5", "famille": "bedroc", "parametre": "alpha", "valeur": 80.5},
+    {"id": "logauc_0.1pct", "famille": "logauc", "parametre": "borne", "valeur": 0.001}
   ],
+  "commentaire_metriques_secondaires": "Chaque entree porte sa famille et son parametre en CHAMPS MACHINE. Jusqu'en version 0.10.0 la liste ne portait que des identifiants, et le code extrayait le parametre par chirurgie de chaine — fraction lue dans 'ef_0.5pct', alpha dans 'bedroc_alpha20'. L'identifiant reste la cle rapportee au verdict.",
   "metriques_secondaires_notes": {
     "amende_en_version": "0.7.0",
     "logauc_0.1pct": {
@@ -253,7 +288,8 @@
     "dependances": "Bibliotheque standard uniquement. Aucune installation. Les cinq lignes se calculent par comptage de caracteres sur une chaine en majuscules ; aucune ne requiert d'alignement, de structure, ni de modele appris.",
     "motif": "La version 0.3.0 declarait en limite 2 que rien, dans ce protocole, ne distinguait une performance d'un tri trivial sur une propriete grossiere de la sequence. Cette limite cesse d'etre une limite et devient une mesure. Le motif est tire de l'etape 7 : sur 'esr1', les deux lignes de base triviales — similarite 2D et proprietes seules — ont BATTU le pipeline d'environ 0,095 d'AUC, et le verdict a du ecrire qu'une reussite eventuelle ne pouvait pas etre attribuee a l'amarrage (REPRISE.md section 9 ter). Un protocole qui ne compare ses colonnes qu'au hasard ne peut pas faire ce constat, et comparer au seul hasard aurait donc rendu l'exercice incapable de reproduire le resultat le plus instructif de l'etape 7.",
     "traitement": "Chacune des cinq lignes est traitee exactement comme une colonne evaluee : elle recoit une AUC, un intervalle de confiance par la methode du bloc 'incertitude', et ses metriques secondaires, et elle figure au verdict au meme titre. Elles ne recoivent PAS de verdict SEPARATION_ETABLIE ou NON_ETABLIE : ce ne sont pas des hypotheses a tester mais des temoins a depasser.",
-    "statistique_de_comparaison": "max(AUC, 1 - AUC)",
+    "statistique_de_comparaison": "max_auc_un_moins_auc",
+    "commentaire_statistique_de_comparaison": "max(AUC, 1 - AUC), statistique sans orientation. L'identifiant est une valeur machine depuis la version 0.11.0 ; la formule reste ici en commentaire.",
     "deux_objets_deux_traitements": {
       "amende_en_version": "0.7.0",
       "defaut_corrige": "Jusqu'en version 0.6.0 le gel voulait que les temoins recoivent 'AUC et intervalle au meme titre' qu'une colonne, et que la comparaison porte sur max(AUC, 1 - AUC), SANS DIRE laquelle des deux grandeurs recevait l'intervalle. Ce sont DEUX OBJETS, et chacun recoit desormais son traitement.",
@@ -304,7 +340,11 @@
   "regle_decision": {
     "portee": "par_colonne_de_metrique, sur le seul tour R2 depuis la version 0.6.0",
     "perimetre": "R2 uniquement. Aucune colonne de R1 ne recoit de verdict : voir 'puissance.regime_de_r1_sans_verdict'. La regle ci-dessous est inchangee dans son contenu ; seul son perimetre d'application est restreint.",
-    "par_colonne": "SEPARATION_ETABLIE si borne_inferieure_ic95(auc) > 0.5 ; NON_ETABLIE sinon.",
+    "seuil_borne_inferieure": 0.5,
+    "comparaison": "strictement_superieur",
+    "verdict_si_franchi": "SEPARATION_ETABLIE",
+    "verdict_sinon": "NON_ETABLIE",
+    "commentaire_par_colonne": "SEPARATION_ETABLIE si la borne inferieure de l'IC 95 % depasse strictement 0,5 ; NON_ETABLIE sinon. Le seuil, la comparaison et les deux verdicts sont des champs machine depuis la version 0.11.0.",
     "auc_ponctuelle_insuffisante": true,
     "commentaire_auc_ponctuelle": "Une AUC ponctuelle superieure a 0.5 sans que la borne basse de l'IC 95 % depasse 0.5 donne NON_ETABLIE. Sur un jeu de quelques dizaines a quelques centaines de designs dont une faible fraction sont liants, l'IC est large : une AUC ponctuelle de 0.65 peut etre compatible avec le hasard.",
     "unilateral": true,
@@ -344,6 +384,8 @@
           "motif": "Le gel sera bientot gele, et UN DEFAUT CONNU LAISSE DANS LE GEL DEVIENT PERMANENT. Celui-ci etait dans la clause qui decide sur quelle colonne chaque fichier est joint : un accident d'analyse de chaine — une annotation future contenant une virgule ailleurs, un espace en trop — y aurait fait joindre un fichier sur une colonne DEVINEE, EN SILENCE, et une jointure fausse ne produit pas d'erreur visible mais une population fausse. Le gel exige par ailleurs que le code lise ses valeurs operationnelles sans les recalculer ; les obtenir par decoupage de chaine est une forme de recalcul.",
           "consequence_sur_le_code": "La normalisation par decoupage sur la virgule est SUPPRIMEE de 'colonnes_de_jointure'. Le code indexe desormais la liste par 'chemin' et lit 'colonne' telle quelle. Il n'a plus a interpreter de prose pour trouver un nom de colonne."
         },
+        "suffixe_a_retirer": "_chainA",
+        "suffixe_a_retirer_fichier": "r2/results/destress_binder_only.csv",
         "regle_de_de_suffixage": "UN SEUL de-suffixage est autorise, et il est ecrit ici en entier : dans 'destress_binder_only.csv', le suffixe litteral '_chainA' est retire de la FIN de 'design_name' s'il y figure, et RIEN D'AUTRE n'est retire. Les 8 identifiants de la forme '<nom>___A_chainA' deviennent donc '<nom>___A', ce qui est exactement ce que portent 'destress_binder_with_egfr.csv' et 'result_summary.csv'. Apres ce retrait les deux ensembles de 400 identifiants sont IDENTIQUES (inventaire section 2). Aucun autre fichier ne subit de transformation d'identifiant.",
         "aucune_correspondance_approchee": "Aucune correspondance approchee, aucune normalisation de casse, aucun rapprochement par prefixe. Un identifiant qui ne s'apparie pas EXACTEMENT apres cette seule regle est traite comme ABSENT, et son design sort de la population reelle de la colonne concernee.",
         "echec_de_jointure": "Un identifiant present dans un fichier de metrique et ABSENT du result_summary du tour fait sortir en CONFORMITE : il signalerait que le fichier ne decrit pas le meme jeu. L'inverse — un design du result_summary absent d'un fichier de metrique — est normal et deja traite par 'colonnes_evaluees.population_reelle_par_colonne'."
@@ -386,8 +428,11 @@
       "id": "seuil_kd_strict",
       "statut": "sensibilite_declaree",
       "jamais_promue": true,
-      "colonne": "kd, aux niveaux design et replicat des deux tours (inventaire sections 1.1, 1.2, 1.4, 1.5)",
-      "seuil": "kd STRICTEMENT inferieur a 1,0e-5 M",
+      "colonne": "kd",
+      "commentaire_colonne": "Presente aux niveaux design et replicat des deux tours (inventaire sections 1.1, 1.2, 1.4, 1.5). Le niveau d'application est fixe par l'amendement C : le niveau design.",
+      "seuil_valeur": 1e-05,
+      "seuil_comparaison": "strictement_inferieur",
+      "commentaire_seuil": "kd strictement inferieur a 1,0e-5 M. La valeur et la comparaison sont des champs machine depuis la version 0.11.0 ; elles etaient auparavant enfermees dans cette phrase, et le code les redeclarait en litteral.",
       "niveau_d_application": "LE NIVEAU DESIGN, et lui seul : la colonne 'kd' du result_summary du tour. Voir 'amendements_du_point_4.C_niveau_du_seuil_kd'.",
       "un_design_exclu_n_est_jamais_positif": "Un design exclu au cas a ou au cas b ne peut JAMAIS etre positif sous cette variante, quel que soit son kd : la sensibilite repartitionne a l'interieur de la population d'evaluation et n'y fait entrer personne. Voir 'amendements_du_point_4.D_design_exclu_portant_un_kd'.",
       "unite": "molaire (M)",
@@ -423,6 +468,7 @@
       "colonnes_derivees_r2": [
         {
           "nom": "esm_pll_par_residu",
+          "fichier": "r2/results/result_summary.csv",
           "derivee": true,
           "non_distribuee": true,
           "formule": "esm_pll / len(sequence)",
@@ -433,6 +479,7 @@
         },
         {
           "nom": "bits_swissprot_par_residu",
+          "fichier": "r2/results/foldseek_results.tsv",
           "derivee": true,
           "non_distribuee": true,
           "formule": "bits_swissprot / len(sequence)",
@@ -442,6 +489,7 @@
         },
         {
           "nom": "bits_pdb_par_residu",
+          "fichier": "r2/results/foldseek_results.tsv",
           "derivee": true,
           "non_distribuee": true,
           "formule": "bits_pdb / len(sequence)",
@@ -451,24 +499,24 @@
         }
       ],
       "colonnes_derivees_r1": {
-        "liste": [
-          "bsa_best_par_residu",
-          "bsa_mean_par_residu",
-          "desolv_best_par_residu",
-          "desolv_mean_par_residu",
-          "elec_best_par_residu",
-          "elec_mean_par_residu",
-          "vdw_best_par_residu",
-          "vdw_mean_par_residu",
-          "total_best_par_residu",
-          "total_mean_par_residu",
-          "composite_score_best_par_residu",
-          "composite_score_mean_par_residu"
+        "colonnes": [
+          {"nom": "bsa_best_par_residu", "direction": "plus_grand_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "bsa_mean_par_residu", "direction": "plus_grand_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "desolv_best_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "desolv_mean_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "elec_best_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "elec_mean_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "vdw_best_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "vdw_mean_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "total_best_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "total_mean_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "composite_score_best_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"},
+          {"nom": "composite_score_mean_par_residu", "direction": "plus_petit_est_mieux", "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "feuille": "Experiments"}
         ],
         "derivees": true,
         "non_distribuees": true,
         "formule": "colonne brute / len(sequence)",
-        "direction": "celle de la colonne brute dont elle derive : plus_grand_est_mieux pour les deux colonnes bsa, plus_petit_est_mieux pour les dix autres. La division par un entier positif preserve l'ordre a longueur egale, donc la direction.",
+        "commentaire_direction": "Chaque colonne porte sa direction, celle de la brute dont elle derive : la division par un entier positif preserve l'ordre a longueur egale. Depuis la version 0.11.0 les directions sont declarees PAR COLONNE et non plus en prose pour la famille.",
         "population_reelle": "celle de la colonne brute : au plus 192 designs, les 12 references hors competition etant ecartees et 8 candidats n'ayant produit aucune sortie HADDOCK (inventaire section 1.10)"
       },
       "resultat_de_la_recherche_des_sommes_non_normalisees": {
@@ -516,75 +564,87 @@
         },
         {
           "nom": "bsa_best",
-          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx, feuille Experiments",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, sur complexes candidat-EGFR predits par ColabFold 1.5.5-cuda12.2.2 ; structure representative choisie sur la plus basse energie de van der Waals du meilleur agregat",
           "direction": "plus_grand_est_mieux",
           "motif_direction": "surface enfouie : plus elle est grande, plus l'interface est etendue"
         },
         {
           "nom": "bsa_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_grand_est_mieux"
         },
         {
           "nom": "desolv_best",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3",
           "direction": "plus_petit_est_mieux",
           "motif_direction": "terme energetique : un minimum est recherche"
         },
         {
           "nom": "desolv_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "elec_best",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "elec_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "vdw_best",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "vdw_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "total_best",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "total_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "composite_score_best",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3",
           "direction": "plus_petit_est_mieux"
         },
         {
           "nom": "composite_score_mean",
-          "fichier": "idem",
+          "fichier": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+          "feuille": "Experiments",
           "producteur": "HADDOCK 3, agregat",
           "direction": "plus_petit_est_mieux"
         }
@@ -653,6 +713,7 @@
         "rosetta_total_per_aa"
       ],
       "destress_fichiers": "Les 15 colonnes ci-dessus sont evaluees DANS LES DEUX FICHIERS DE-STRESS, qui portent les memes 70 noms dans le meme ordre : 'destress_binder_only.csv' et 'destress_binder_with_egfr.csv'. Elles sont identifiees au verdict par leur fichier, par exemple 'packing_density@binder_only' et 'packing_density@with_egfr'. Les grandeurs ne sont PAS comparables terme a terme entre les deux fichiers : num_residues va de 13 a 250 dans l'un et de 634 a 871 dans l'autre, le complexe incluant EGFR (inventaire sections 1.7 et 1.8).",
+      "destress_colonnes_exclues_par_fichier": {"r2/results/destress_binder_only.csv": ["evoef2_interD_total_per_aa"], "r2/results/destress_binder_with_egfr.csv": []},
       "destress_exception": "'evoef2_interD_total_per_aa' est CONSTANTE a 0 dans 'destress_binder_only.csv' et n'y est donc pas evaluee : une colonne constante ne classe rien. Elle est evaluee dans 'destress_binder_with_egfr.csv', ou elle varie de -0,1615 a 3,537, le terme inter-chaines n'ayant de contenu qu'en presence du partenaire (inventaire sections 1.7 et 1.8). Soit 14 colonnes pour binder_only et 15 pour with_egfr.",
       "destress_producteur": "DE-STRESS, Wells Wood Research Group, sur les structures AlphaFold2 des 400 designs selectionnes",
       "destress_directions": {
@@ -670,29 +731,29 @@
         "evoef2_intraR_total_per_aa": "plus_petit_est_mieux",
         "evoef2_interS_total_per_aa": "plus_petit_est_mieux",
         "evoef2_interD_total_per_aa": "plus_petit_est_mieux",
-        "rosetta_total_per_aa": "plus_petit_est_mieux",
-        "motif": "Les termes 'aggrescan3d' mesurent une propension a l'agregation, les familles 'budeff', 'evoef2' et 'rosetta' sont des energies : un minimum est recherche dans tous les cas. 'packing_density' mesure une compacite geometrique : un maximum. 'hydrophobic_fitness' est une penalite d'inadequation hydrophobe dans la convention DE-STRESS, donc un minimum."
+        "rosetta_total_per_aa": "plus_petit_est_mieux"
       },
+      "commentaire_destress_directions": "Les termes 'aggrescan3d' mesurent une propension a l'agregation, les familles 'budeff', 'evoef2' et 'rosetta' sont des energies : un minimum est recherche dans tous les cas. 'packing_density' mesure une compacite geometrique : un maximum. 'hydrophobic_fitness' est une penalite d'inadequation hydrophobe dans la convention DE-STRESS, donc un minimum.",
       "destress_couverture": "400 designs sur 402 ; les 2 absences sont les temoins 'Cetuximab_scFv' et 'Human_EGF', tous deux de classe positive (inventaire section 2). La population reelle de chaque colonne DE-STRESS compte donc 53 positifs et 325 negatifs sous la regle principale. Une ligne supplementaire manque sur 'aggrescan3d_*', 'evoef2_total_per_aa' et les colonnes 'rosetta_*' du seul fichier binder_only : la population de ces colonnes y compte un design de moins, et le verdict le porte.",
       "destress_jointure": "Les identifiants de 'destress_binder_with_egfr.csv' s'apparient directement aux 400 noms de result_summary. Ceux de 'destress_binder_only.csv' portent le suffixe '_chainA' et s'apparient apres son RETRAIT, les deux ensembles etant alors identiques (inventaire section 2). Le retrait du suffixe est une operation declaree, non une correspondance approchee.",
       "colonnes_foldseek": [
-        "fident_swissprot",
-        "bits_swissprot",
-        "alntmscore_swissprot",
-        "qtmscore_swissprot",
-        "ttmscore_swissprot",
-        "lddt_swissprot",
-        "prob_swissprot",
-        "fident_pdb",
-        "bits_pdb",
-        "alntmscore_pdb",
-        "qtmscore_pdb",
-        "ttmscore_pdb",
-        "lddt_pdb",
-        "prob_pdb"
+        {"nom": "fident_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "bits_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "alntmscore_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "qtmscore_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "ttmscore_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "lddt_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "prob_swissprot", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "fident_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "bits_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "alntmscore_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "qtmscore_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "ttmscore_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "lddt_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"},
+        {"nom": "prob_pdb", "direction": "plus_grand_est_mieux", "fichier": "r2/results/foldseek_results.tsv"}
       ],
       "foldseek_producteur": "Foldseek, Steinegger Lab, TM-score des structures AlphaFold2 des designs contre SwissProt (modeles AlphaFold) et contre PDB (assemblages)",
-      "foldseek_direction": "plus_grand_est_mieux pour les quatorze, toutes etant des scores de similarite ou de confiance d'alignement sur echelle [0, 1], sauf 'bits_*' qui est un score de bits, egalement croissant",
+      "commentaire_foldseek_direction": "Les quatorze sont des scores de similarite ou de confiance d'alignement, croissants : TM-scores et LDDT sur echelle [0, 1], prob une probabilite, fident une identite, bits un score de bits egalement croissant. Depuis la version 0.11.0 chaque colonne porte sa direction et la prose ne la porte plus.",
       "foldseek_couverture": "393 designs sur 402. La population reelle de chaque colonne Foldseek compte 53 positifs et 318 negatifs sous la regle principale : 3,6 % des positifs et 2,2 % des negatifs sont perdus, et LA PERTE N'EST PAS SYMETRIQUE (inventaire section 7). Le verdict porte cette asymetrie par colonne.",
       "foldseek_exclusions_declarees": {
         "evalue_swissprot_et_evalue_pdb": "ECARTEES. L'inventaire releve que leurs etendues, [0,1943 ; 0,9468] et [0,2321 ; 0,9731], ne contiennent aucune valeur petite, alors qu'une E-value de recherche structurale descend normalement de plusieurs ordres de grandeur ; le README les decrit pourtant bien comme des E-values (inventaire section 1.9). Soit le fichier ne retient qu'un meilleur appariement par design quelle que soit sa significativite, soit la colonne ne porte pas ce que son nom annonce. L'ambiguite n'est pas levee, et une colonne dont on ne sait pas ce qu'elle mesure ne peut pas recevoir de direction declaree. Elle est ecartee plutot que devinee, et l'exclusion est inscrite ici.",
@@ -712,7 +773,9 @@
     "multiplicite_declaree": {
       "nombre_total_de_colonnes_jugees": "26 en R1 et 50 en R2 depuis la version 0.5.0, plus 5 lignes de base triviales par tour qui ne recoivent pas de verdict.",
       "correction": "aucune, conformement au bloc 'regle_decision'",
-      "franchissements_attendus_sous_h0": "Le test est unilateral au niveau 95 %. Si AUCUNE colonne ne separait, le nombre attendu de colonnes franchissant la barre par hasard est de 26 x 0,05 = 1,30 en R1 et de 50 x 0,05 = 2,50 en R2. Ces deux nombres sont inscrits ICI, avant tout calcul, et le verdict les rappelle a cote du nombre de franchissements observes.",
+      "niveau_unilateral": 0.05,
+      "franchissements_attendus_sous_h0_par_tour": {"R1": 1.3, "R2": 2.5},
+      "commentaire_franchissements_attendus": "Le test est unilateral au niveau 95 %. Si AUCUNE colonne ne separait, le nombre attendu de colonnes franchissant la barre par hasard est de 26 x 0,05 = 1,30 en R1 et de 50 x 0,05 = 2,50 en R2. Ces deux nombres sont inscrits ICI, avant tout calcul, et le verdict les rappelle a cote du nombre de franchissements observes.",
       "historique_du_chiffre": "En version 0.4.0 les esperances etaient de 0,70 en R1 et 2,35 en R2, pour 14 et 47 colonnes. L'ajout des colonnes derivees de la version 0.5.0 les porte a 1,30 et 2,50. La hausse est le prix de la de-confusion par la longueur, et elle est inscrite dans le meme mouvement que les colonnes qui la causent : on ne gagne pas un controle de confondant sans payer en multiplicite, et le gel ecrit les deux.",
       "dependance_entre_colonnes_declaree": "Les esperances ci-dessus comptent les colonnes comme si leurs franchissements etaient des evenements distincts. Ce sont des ESPERANCES, qui restent exactes sous dependance — l'esperance d'une somme est la somme des esperances quelle que soit la correlation. En revanche la VARIANCE du nombre de franchissements, elle, depend de la correlation entre colonnes, et cette correlation est forte : une colonne brute et sa derivee par residu sont calculees sur la meme grandeur, les variantes '_best' et '_mean' d'une meme famille HADDOCK le sont sur le meme agregat, et les deux fichiers DE-STRESS partagent 15 noms de colonnes. Le nombre observe de franchissements sera donc PLUS DISPERSE autour de son esperance que si les colonnes etaient independantes : voir plusieurs franchissements d'un coup est plus probable qu'un comptage naif ne le suggere, et moins informatif. La variance n'est pas chiffree, et son absence est declaree plutot que comblee par une hypothese d'independance qui serait fausse.",
       "motif_de_l_inscription": "Le gel s'interdit toute correction de multiplicite, et le motif en est coherent : aucun verdict global n'est forme. Mais l'absence de correction ne dispense pas de dire combien de franchissements le hasard produit. Sans ce chiffre, deux ou trois colonnes franchissant la barre en R2 se liraient comme un resultat alors que c'est l'esperance sous l'hypothese nulle. La contrepartie declaree du refus de corriger n'est donc plus seulement 'rapporter toutes les colonnes', mais 'rapporter toutes les colonnes ET l'esperance de franchissements fortuits'.",
@@ -769,42 +832,48 @@
     "seuils": [
       {
         "tour": "R1",
-        "lecture": "regle principale, drapeau binding",
+        "lecture_id": "regle_principale",
+        "commentaire_lecture": "regle principale, drapeau binding",
         "n_positifs": 8,
         "n_negatifs": 119,
         "auc_minimale_detectable": 0.6769
       },
       {
         "tour": "R1",
-        "lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
+        "lecture_id": "sensibilite_kd_strict",
+        "commentaire_lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
         "n_positifs": 5,
         "n_negatifs": 122,
         "auc_minimale_detectable": 0.7172
       },
       {
         "tour": "R1",
-        "lecture": "sensibilite majorite sur les replicats mesures du cas b",
+        "lecture_id": "sensibilite_majorite_cas_b",
+        "commentaire_lecture": "sensibilite majorite sur les replicats mesures du cas b",
         "n_positifs": 8,
         "n_negatifs": 139,
         "auc_minimale_detectable": 0.6764
       },
       {
         "tour": "R1",
-        "lecture": "les deux sensibilites appliquees ensemble",
+        "lecture_id": "les_deux_sensibilites",
+        "commentaire_lecture": "les deux sensibilites appliquees ensemble",
         "n_positifs": 5,
         "n_negatifs": 142,
         "auc_minimale_detectable": 0.7168
       },
       {
         "tour": "R2",
-        "lecture": "regle principale, drapeau binding",
+        "lecture_id": "regle_principale",
+        "commentaire_lecture": "regle principale, drapeau binding",
         "n_positifs": 55,
         "n_negatifs": 325,
         "auc_minimale_detectable": 0.5707
       },
       {
         "tour": "R2",
-        "lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
+        "lecture_id": "sensibilite_kd_strict",
+        "commentaire_lecture": "sensibilite seuil kd strictement inferieur a 1,0e-5 M",
         "n_positifs": 46,
         "n_negatifs": 334,
         "auc_minimale_detectable": 0.5765
@@ -839,13 +908,17 @@
     "date_levee": "2026-11-29",
     "source": "journal/inventaire_adaptyv_egfr.md, section 4. Les deux equivalences ci-dessous sont des constats de l'inventaire, exacts et non approches, et ne sont pas rederives ici.",
     "r2": {
-      "colonne": "expression, dans r2/results/result_summary.csv, au niveau du design",
+      "colonne": "expression",
+      "fichier": "r2/results/result_summary.csv",
+      "niveau": "design",
       "valeur_de_non_expression": "none, chaine litterale et non cellule vide",
       "equivalence_constatee": "expression = 'none' equivaut a binding = 'unknown' equivaut a binding_strength = 'unknown', sur 22 designs. Les 325 designs a binding = 'false' sont TOUS exprimes, en 'high' ou 'medium'. Trois colonnes independantes marquent donc la meme partition, et l'ambiguite redoutee par le point 2 n'a pas lieu en R2.",
       "forme_de_l_absence": "Attention a la lecture : dans 'expression' les 22 valeurs de non-expression sont la chaine 'none', tandis que dans 'binding_strength' les 325 manquants sont de vraies cellules vides. Les deux formes coexistent dans le meme fichier (inventaire section 1.4)."
     },
     "r1": {
-      "colonne": "nc_adjusted_expression, dans r1/results/replicate_summary.csv, au niveau du replicat",
+      "colonne": "nc_adjusted_expression",
+      "fichier": "r1/results/replicate_summary.csv",
+      "niveau": "replicat",
       "colonne_a_ne_pas_utiliser": "expression",
       "valeur_de_non_expression": "none, chaine litterale et non cellule vide",
       "equivalence_constatee": "nc_adjusted_expression = 'none' equivaut a binding = 'unknown', sur 162 replicats.",
@@ -1044,7 +1117,11 @@
     "defaut_corrige": "Jusqu'en version 0.6.0 le bloc 'sorties.champs' exigeait une graine au verdict SANS QUE LE GEL EN DECLARE AUCUNE, ni aucune liste de valeurs admises. Un passage n'aurait donc pas ete reproductible, ce qui contredit la premiere regle de travail du projet AVANT MEME le premier calcul.",
     "derivation_par_colonne": {
       "regle": "La graine employee par le bootstrap d'une colonne est DERIVEE DE FACON DETERMINISTE du triplet (graine, tour, nom_de_colonne). Elle n'est JAMAIS tiree d'un flux unique parcouru dans l'ordre des colonnes.",
-      "formule": "graine_colonne = int.from_bytes(sha256(f'{graine}|{tour}|{nom_de_colonne}'.encode('utf-8')).digest()[:8], 'big') % 2147483647",
+      "separateur": "|",
+      "octets_retenus": 8,
+      "boutisme": "big",
+      "modulo": 2147483647,
+      "commentaire_formule": "graine_colonne = int.from_bytes(sha256(f'{graine}|{tour}|{nom_de_colonne}'.encode('utf-8')).digest()[:8], 'big') % 2147483647. Les quatre parametres sont des champs machine depuis la version 0.11.0.",
       "precisions_sur_la_formule": "La chaine est construite avec le separateur '|' et dans cet ordre exact : la graine en base dix, le tour ('R1' ou 'R2'), puis le nom de colonne TEL QU'IL EST RAPPORTE AU VERDICT — donc 'pae_interaction@R1', 'packing_density@binder_only', 'esm_pll_par_residu', et le nom du temoin pour une ligne de base. L'encodage est UTF-8, les huit premiers octets de l'empreinte sont lus en gros-boutien, et le modulo est 2147483647.",
       "pourquoi": "Sans cette derivation, le resultat d'une colonne dependrait de l'ORDRE D'EVALUATION : ajouter une colonne, en retirer une, ou simplement changer l'ordre de parcours modifierait les intervalles de TOUTES LES SUIVANTES. Les intervalles cesseraient d'etre reproductibles independamment, et une liste de colonnes figee ne suffirait pas a les figer. La derivation rend chaque colonne reproductible SEULE, et rend l'ordre de parcours sans effet.",
       "consequence_sur_les_sensibilites": "Une meme colonne evaluee sous deux lectures de la classe positive — regle principale et sensibilite — recoit la MEME graine de colonne, le triplet ne portant pas la lecture. C'est voulu : les deux lectures partagent ainsi le meme tirage bootstrap sur les designs communs, et la comparaison entre elles n'est pas brouillee par un changement de graine. Le fait est inscrit pour qu'il ne soit pas pris plus tard pour un defaut.",
@@ -1203,6 +1280,7 @@
   "regle_de_levee_des_points_en_attente": {
     "condition": "Les cinq points ne peuvent etre leves qu'apres inventaire effectif du jeu distribue, depuis les depots epingles.",
     "ordre_impose": "La levee precede tout calcul de metrique. Un point leve apres qu'une AUC a ete calculee ne compte pas comme leve : il est consigne comme leve post hoc, et le passage correspondant est etiquete post_hoc=true au verdict.",
+    "passage_a_gele_exige_le_validateur_structurel": "Le passage exige en outre que scripts/verifier_gel_08.py passe, code retour 0. Voir 'regle_de_forme_des_champs'.",
     "passage_a_gele": "Le passage du statut 'redaction' a 'gele' est une decision distincte, datee au journal des decisions, qui n'est pas une consequence automatique de la levee des points. Il intervient apres la levee des cinq points et AVANT tout calcul.",
     "interdiction_pendant_redaction": "Tant que statut != 'gele', scripts/08_valider_externe.py refuse de s'executer et sort en code GEL_PROVISOIRE."
   },

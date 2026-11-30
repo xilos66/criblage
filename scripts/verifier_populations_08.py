@@ -73,7 +73,7 @@ def obtenus(module, tour: str) -> dict:
         classement = module.classer_designs_r1(charges["result"], charges["replicate"])
     else:
         classement = module.classer_designs_r2(charges["result"])
-    pop = module.populations(tour, charges["result"], classement)
+    pop = module.populations(tour, charges["result"], classement, gel)
     return {
         "n_evalues": pop["n_evalues"],
         "principale_positifs": pop["regle_principale"]["n_positifs"],
@@ -121,7 +121,7 @@ def main() -> int:
         print()
         print("  designs distribués : %d" % pop["n_designs_distribues"])
         print("  censurés à 1,0e-5 parmi les évalués : %d"
-              % pop["sensibilite_kd_strict"]["n_censures_a_1e-5"])
+              % pop["sensibilite_kd_strict"]["n_censures_au_seuil"])
         print("  designs sans aucun réplicat : %d" % pop["exclus"]["sans_replicat"])
         print("  somme évalués + cas a + cas b + sans réplicat = %d"
               % (pop["n_evalues"] + pop["exclus"]["cas_a"] + pop["exclus"]["cas_b"]

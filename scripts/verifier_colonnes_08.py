@@ -49,52 +49,51 @@ def module_fichiers(tour):
 def declarees(gel: dict, tour: str) -> list[dict]:
     """Toutes les colonnes déclarées au gel, avec leur direction TELLE QU'ELLE EST.
 
-    Reproduit l'assemblage de `colonnes_du_gel` mais sans exiger que la direction
-    soit lisible : la valeur brute est conservée pour être jugée ensuite.
+    Depuis la version 0.11.0 toutes les familles ont la MÊME forme : chaque
+    entrée porte `nom`, `fichier` et `direction`. Cette fonction n'exige pas que
+    la direction soit lisible — la valeur brute est conservée pour être jugée
+    ensuite, et c'est ce qui permet de compter les défauts au lieu de s'arrêter
+    au premier.
     """
     ce = gel["colonnes_evaluees"]
     nl = ce["normalisation_par_la_longueur"]
     sortie: list[dict] = []
-    if tour == "R1":
-        for e in ce["liste_r1"]["colonnes"]:
-            # Résolution stricte, comme le script : une valeur de `fichier` qui
-            # n'est pas exactement un chemin ne se résout pas.
-            role = None
+
+    def ajouter(entree, famille, derivee=False, role_force=None, cible=None):
+        role = role_force
+        if role is None:
             for r, chemin in module_fichiers(tour).items():
-                if e.get("fichier") == chemin:
+                if entree.get("fichier") == chemin:
                     role = r
                     break
-            sortie.append({"nom": e["nom"], "role": role, "famille": "r1_distribuee",
-                           "direction": e.get("direction"), "derivee": False,
-                           "cible": e["nom"],
-                           "fichier_au_gel": e.get("fichier")})
-        d = nl["colonnes_derivees_r1"]
-        for nom in d["liste"]:
-            sortie.append({"nom": nom, "role": "classeur", "famille": "r1_derivee",
-                           "direction": d.get("direction"), "derivee": True,
-                           "cible": nom[: -len("_par_residu")]})
+        sortie.append({
+            "nom": entree["nom"], "role": role, "famille": famille,
+            "direction": entree.get("direction"), "derivee": derivee,
+            "cible": cible if cible is not None else entree["nom"],
+            "fichier_au_gel": entree.get("fichier"),
+        })
+
+    if tour == "R1":
+        for e in ce["liste_r1"]["colonnes"]:
+            ajouter(e, "r1_distribuee")
+        for e in nl["colonnes_derivees_r1"]["colonnes"]:
+            ajouter(e, "r1_derivee", True, cible=e["nom"][: -len("_par_residu")])
     else:
         for e in ce["liste_r2"]["colonnes_alphafold_et_esm"]:
-            sortie.append({"nom": e["nom"], "role": "result", "famille": "r2_af_esm",
-                           "direction": e.get("direction"), "derivee": False,
-                           "cible": e["nom"]})
+            ajouter(e, "r2_af_esm")
         dirs = ce["liste_r2"]["destress_directions"]
+        exclues = ce["liste_r2"]["destress_colonnes_exclues_par_fichier"]
         for role in ("destress_binder_only", "destress_binder_with_egfr"):
+            chemin = module_fichiers(tour)[role]
             for nom in ce["liste_r2"]["colonnes_destress"]:
-                if role == "destress_binder_only" and nom == "evoef2_interD_total_per_aa":
+                if nom in exclues.get(chemin, []):
                     continue
-                sortie.append({"nom": nom, "role": role, "famille": "r2_destress",
-                               "direction": dirs.get(nom), "derivee": False,
-                               "cible": nom})
-        for nom in ce["liste_r2"]["colonnes_foldseek"]:
-            sortie.append({"nom": nom, "role": "foldseek", "famille": "r2_foldseek",
-                           "direction": ce["liste_r2"].get("foldseek_direction"),
-                           "derivee": False, "cible": nom})
+                ajouter({"nom": nom, "fichier": chemin, "direction": dirs.get(nom)},
+                        "r2_destress", role_force=role)
+        for e in ce["liste_r2"]["colonnes_foldseek"]:
+            ajouter(e, "r2_foldseek")
         for e in nl["colonnes_derivees_r2"]:
-            role = "foldseek" if e["nom"].startswith("bits_") else "result"
-            sortie.append({"nom": e["nom"], "role": role, "famille": "r2_derivee",
-                           "direction": e.get("direction"), "derivee": True,
-                           "cible": e.get("colonne_brute_associee")})
+            ajouter(e, "r2_derivee", True, cible=e.get("colonne_brute_associee"))
     return sortie
 
 

@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.10.0 |
+| Version | 0.11.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, mais **le point d'entrée ne calcule pas encore** (voir §0) : le passage à `gele` ne peut pas se faire sur la prémisse d'un script qui calcule |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-30 — **`colonne_par_fichier` réécrite** : chemin, colonne et annotation en trois champs distincts, plus aucune prose à interpréter |
+| Dernière modification | 2026-11-30 — **classe de défaut fermée** : treize instances de prose dans un champ machine corrigées, règle de forme inscrite, validateur structurel `scripts/verifier_gel_08.py` dont le passage conditionne le gel |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.10.0 |
-| Gel — SHA-256 | `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` |
-| Gel — empreintes remplacées | 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.11.0 |
+| Gel — SHA-256 | `bf7ca7f096984dda7bb869c622cc8b857a68ab36753ca47768bfacb7457ed673` |
+| Gel — empreintes remplacées | 0.10.0 `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` · 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |

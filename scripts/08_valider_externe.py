@@ -384,16 +384,19 @@ def cle_identite(sequence: str) -> str:
     return hashlib.sha256(seq.encode("ascii")).hexdigest()
 
 
-def cle_jointure(identifiant: str, fichier: str) -> str:
+def cle_jointure(identifiant: str, fichier: str, gel: dict[str, Any]) -> str:
     """Clé de JOINTURE — apparie un design à ses métriques.
 
-    Gel, `traitement.deux_cles_distinctes.cle_de_jointure` : un seul
-    dé-suffixage est autorisé, le suffixe littéral `_chainA` en fin de
-    `design_name` dans `destress_binder_only.csv`. Aucune correspondance
-    approchée, aucune normalisation de casse, aucun rapprochement par préfixe.
+    Le suffixe et le fichier concerné sont LUS DU GEL
+    (`cle_de_jointure.suffixe_a_retirer` et `.suffixe_a_retirer_fichier`), non
+    codés en littéral. Aucune correspondance approchée, aucune normalisation de
+    casse, aucun rapprochement par préfixe.
     """
-    if fichier.endswith("destress_binder_only.csv") and identifiant.endswith("_chainA"):
-        return identifiant[: -len("_chainA")]
+    cle = gel["traitement"]["deux_cles_distinctes"]["cle_de_jointure"]
+    suffixe = cle["suffixe_a_retirer"]
+    cible = cle["suffixe_a_retirer_fichier"]
+    if fichier == cible and identifiant.endswith(suffixe):
+        return identifiant[: -len(suffixe)]
     return identifiant
 
 
@@ -494,14 +497,19 @@ def graine_du_gel(gel: dict[str, Any], demandee: int | None) -> int:
     return int(valeur)
 
 
-def graine_de_colonne(graine: int, tour: str, nom_de_colonne: str) -> int:
-    """Dérivation déterministe du gel, `graine.derivation_par_colonne.formule`.
+def graine_de_colonne(graine: int, tour: str, nom_de_colonne: str,
+                      gel: dict[str, Any]) -> int:
+    """Dérivation déterministe, PARAMÈTRES LUS DU GEL.
 
-    Jamais un flux unique parcouru dans l'ordre des colonnes : sans cette
-    dérivation, ajouter une colonne changerait les intervalles des suivantes.
+    `graine.derivation_par_colonne` porte le séparateur, le nombre d'octets
+    retenus, le boutisme et le modulo en champs machine. Jamais un flux unique
+    parcouru dans l'ordre des colonnes : sans cette dérivation, ajouter une
+    colonne changerait les intervalles des suivantes.
     """
-    chaine = f"{graine}|{tour}|{nom_de_colonne}".encode("utf-8")
-    return int.from_bytes(hashlib.sha256(chaine).digest()[:8], "big") % 2147483647
+    d = gel["graine"]["derivation_par_colonne"]
+    chaine = d["separateur"].join((str(graine), tour, nom_de_colonne)).encode("utf-8")
+    empreinte_bin = hashlib.sha256(chaine).digest()[: d["octets_retenus"]]
+    return int.from_bytes(empreinte_bin, d["boutisme"]) % d["modulo"]
 
 
 # --------------------------------------------------------------------------
@@ -635,26 +643,24 @@ def evaluer_colonne(nom: str,
     bornes = arbitrer_bornes(percentile, bca)
 
     secondaires: dict[str, Any] = {}
-    for identifiant in gel["metriques_secondaires"]:
-        if identifiant.startswith("ef_"):
-            fraction = float(identifiant[3:].rstrip("pct")) / 100.0
+    for entree in gel["metriques_secondaires"]:
+        identifiant, famille, valeur = entree["id"], entree["famille"], entree["valeur"]
+        if famille == "enrichissement":
             secondaires[identifiant] = enrichissement(
-                scores_liants, scores_non_liants, fraction
+                scores_liants, scores_non_liants, valeur
             )
-        elif identifiant.startswith("bedroc_alpha"):
-            secondaires[identifiant] = bedroc(
-                scores_liants, scores_non_liants, float(identifiant[len("bedroc_alpha"):])
-            )
-        elif identifiant.startswith("logauc"):
+        elif famille == "bedroc":
+            secondaires[identifiant] = bedroc(scores_liants, scores_non_liants, valeur)
+        elif famille == "logauc":
             # Le nom porte la BORNE, 0,001 = 0,1 %, et la fonction l'applique :
             # LOGAUC_BORNE = 0.001 (gel, `metriques_secondaires_notes`). La
             # grandeur rendue est un POURCENTAGE ajusté dont le hasard vaut 0,
             # non une AUC : la règle de décision du §6 ne s'y applique jamais.
             resultat = logauc(scores_liants, scores_non_liants)
-            if resultat.get("borne") != 0.001:
+            if resultat.get("borne") != valeur:
                 raise ErreurConformite(
                     "la borne de logauc employée par le code n'est pas celle du gel",
-                    details={"attendue": 0.001, "employee": resultat.get("borne")},
+                    details={"attendue": valeur, "employee": resultat.get("borne")},
                 )
             secondaires[identifiant] = {
                 **resultat,
@@ -663,7 +669,7 @@ def evaluer_colonne(nom: str,
             }
         else:
             raise ErreurConfiguration(
-                f"métrique secondaire inconnue au gel : {identifiant!r}",
+                f"famille de métrique secondaire inconnue : {famille!r}",
                 remede="la liste des secondaires est figée ; aucune n'est devinée ici",
             )
 
@@ -838,7 +844,7 @@ def joindre_tour(tour: str,
         identifiants = set()
         for ligne in lignes:
             brut = ligne.get(colonne, "")
-            identifiants.add(cle_jointure(brut, FICHIERS_PAR_TOUR[tour][role]))
+            identifiants.add(cle_jointure(brut, FICHIERS_PAR_TOUR[tour][role], gel))
         orphelins = sorted(identifiants - noms)
         if orphelins:
             raise ErreurConformite(
@@ -863,7 +869,6 @@ def joindre_tour(tour: str,
 # --------------------------------------------------------------------------
 
 NON_EXPRIME = "none"
-SEUIL_KD_STRICT = 1e-5
 
 # Présence de liaison attestée par le drapeau. Gel,
 # `statut_liaison_non_etabli.cas_b_replicats_discordants` : la concordance porte
@@ -993,7 +998,8 @@ def classer_designs_r2(result: list[dict[str, str]]) -> dict[str, Any]:
 
 def populations(tour: str,
                 result: list[dict[str, str]],
-                classement: dict[str, Any]) -> dict[str, Any]:
+                classement: dict[str, Any],
+                gel: dict[str, Any]) -> dict[str, Any]:
     """Point 4 — populations sous la règle principale et sous la sensibilité kd.
 
     Amendement C : la sensibilité est lue au NIVEAU DESIGN de `kd`, et à ce
@@ -1010,6 +1016,12 @@ def populations(tour: str,
     réplicat mesuré sont comptés PAR CLASSE et rapportés.
     """
     classes = classement["classes"]
+    seuil = gel["definition_liant"]["sensibilite_declaree"]["seuil_valeur"]
+    if gel["definition_liant"]["sensibilite_declaree"]["seuil_comparaison"] != "strictement_inferieur":
+        raise ErreurConfiguration(
+            "comparaison du seuil de sensibilité non reconnue",
+            details={"au_gel": gel["definition_liant"]["sensibilite_declaree"]["seuil_comparaison"]},
+        )
     kd_par_nom = {l["name"]: valeur_numerique(l.get("kd", "")) for l in result}
 
     etablis = [n for n, c in classes.items() if c in ("POSITIF", "NEGATIF")]
@@ -1017,10 +1029,10 @@ def populations(tour: str,
     principale_negatifs = [n for n in etablis if classes[n] == "NEGATIF"]
 
     censures = [n for n in etablis
-                if kd_par_nom.get(n) is not None and kd_par_nom[n] == SEUIL_KD_STRICT]
+                if kd_par_nom.get(n) is not None and kd_par_nom[n] == seuil]
     sensibilite_positifs = [n for n in etablis
                             if kd_par_nom.get(n) is not None
-                            and kd_par_nom[n] < SEUIL_KD_STRICT]
+                            and kd_par_nom[n] < seuil]
     sensibilite_negatifs = [n for n in etablis if n not in set(sensibilite_positifs)]
 
     return {
@@ -1034,7 +1046,7 @@ def populations(tour: str,
         "sensibilite_kd_strict": {
             "n_positifs": len(sensibilite_positifs),
             "n_negatifs": len(sensibilite_negatifs),
-            "n_censures_a_1e-5": len(censures),
+            "n_censures_au_seuil": len(censures),
         },
         "exclus": {
             "cas_a": sum(1 for c in classes.values() if c == "CAS_A_NON_EXPRIME"),
@@ -1165,28 +1177,30 @@ def colonnes_du_gel(gel: dict[str, Any], tour: str) -> list[dict[str, Any]]:
             role = role_du_fichier(entree.get("fichier"), tour, entree["nom"])
             colonnes.append(_entree_colonne(
                 entree["nom"], role, entree.get("direction"), False))
-        derivees = nl["colonnes_derivees_r1"]
-        for nom in derivees["liste"]:
+        for entree in nl["colonnes_derivees_r1"]["colonnes"]:
+            role = role_du_fichier(entree.get("fichier"), tour, entree["nom"])
             colonnes.append(_entree_colonne(
-                nom, "classeur", derivees.get("direction"), True,
-                nom[: -len("_par_residu")]))
+                entree["nom"], role, entree.get("direction"), True,
+                entree["nom"][: -len("_par_residu")]))
     elif tour == "R2":
         for entree in ce["liste_r2"]["colonnes_alphafold_et_esm"]:
             colonnes.append(_entree_colonne(
                 entree["nom"], "result", entree.get("direction"), False))
         directions_destress = ce["liste_r2"]["destress_directions"]
-        exclue_de_binder_only = "evoef2_interD_total_per_aa"
+        exclues = ce["liste_r2"]["destress_colonnes_exclues_par_fichier"]
         for role in ("destress_binder_only", "destress_binder_with_egfr"):
+            chemin = FICHIERS_PAR_TOUR[tour][role]
             for nom in ce["liste_r2"]["colonnes_destress"]:
-                if role == "destress_binder_only" and nom == exclue_de_binder_only:
-                    continue  # constante à 0 dans ce fichier : n'y est pas évaluée
+                if nom in exclues.get(chemin, []):
+                    continue  # constante dans ce fichier : n'y est pas évaluée
                 colonnes.append(_entree_colonne(
                     nom, role, directions_destress.get(nom), False))
-        for nom in ce["liste_r2"]["colonnes_foldseek"]:
+        for entree in ce["liste_r2"]["colonnes_foldseek"]:
+            role = role_du_fichier(entree.get("fichier"), tour, entree["nom"])
             colonnes.append(_entree_colonne(
-                nom, "foldseek", ce["liste_r2"].get("foldseek_direction"), False))
+                entree["nom"], role, entree.get("direction"), False))
         for entree in nl["colonnes_derivees_r2"]:
-            role = "foldseek" if entree["nom"].startswith("bits_") else "result"
+            role = role_du_fichier(entree.get("fichier"), tour, entree["nom"])
             colonnes.append(_entree_colonne(
                 entree["nom"], role, entree.get("direction"), True,
                 entree.get("colonne_brute_associee")))
@@ -1234,7 +1248,8 @@ def resoudre_colonnes(tour: str,
 def valeurs_de_colonne(colonne: dict[str, Any],
                        charges: dict[str, list[dict[str, str]]],
                        tour: str,
-                       longueurs: dict[str, float]) -> dict[str, float]:
+                       longueurs: dict[str, float],
+                       gel: dict[str, Any]) -> dict[str, float]:
     """Valeurs d'une colonne par design, orientées selon sa direction déclarée.
 
     Pour une colonne dérivée, la valeur est la brute divisée par la longueur de
@@ -1245,7 +1260,7 @@ def valeurs_de_colonne(colonne: dict[str, Any],
     identifiant = colonnes_de_jointure_cache[tour][role]
     brutes: dict[str, float] = {}
     for ligne in charges[role]:
-        nom = cle_jointure(ligne[identifiant], FICHIERS_PAR_TOUR[tour][role])
+        nom = cle_jointure(ligne[identifiant], FICHIERS_PAR_TOUR[tour][role], gel)
         valeur = valeur_numerique(ligne.get(cible, ""))
         if valeur is None:
             continue
@@ -1358,7 +1373,7 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
         classement = classer_designs_r1(charges["result"], charges["replicate"])
     else:
         classement = classer_designs_r2(charges["result"])
-    pop = populations(tour, charges["result"], classement)
+    pop = populations(tour, charges["result"], classement, gel)
     classes = classement["classes"]
 
     temoins = colonnes_temoins(gel, charges["result"])
@@ -1369,13 +1384,13 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
                  for l in charges["result"]}
     par_colonne: dict[str, Any] = {}
     for colonne in colonnes:
-        valeurs = valeurs_de_colonne(colonne, charges, tour, longueurs)
+        valeurs = valeurs_de_colonne(colonne, charges, tour, longueurs, gel)
         reelle = population_reelle(valeurs, classes)
         par_colonne[f"{colonne['nom']}@{colonne['role']}"] = {
             "direction": colonne["direction"],
             "derivee": colonne["derivee"],
             "graine_colonne": graine_de_colonne(
-                graine_du_gel(gel, None), tour, colonne["nom"]),
+                graine_du_gel(gel, None), tour, colonne["nom"], gel),
             "population_reelle": reelle,
             "distribution": distribution_par_cas(valeurs, classes, reelle),
         }
@@ -1385,7 +1400,7 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
         par_temoin[nom] = {
             "population_reelle": reelle,
             "graine_colonne": graine_de_colonne(
-                graine_du_gel(gel, None), tour, nom),
+                graine_du_gel(gel, None), tour, nom, gel),
             "distribution": distribution_par_cas(valeurs, classes, reelle),
         }
     return {
