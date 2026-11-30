@@ -1,6 +1,26 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.7.0",
+  "version": "0.8.0",
+  "point_d_entree_ne_calcule_pas_encore": {
+    "constate_le": "2026-11-30",
+    "valeur": true,
+    "regle": "Le corps de l'evaluation de scripts/08_valider_externe.py N'EST PAS ECRIT. Les briques existent, l'assemblage non. LE PASSAGE DE 'redaction' A 'gele' NE PEUT PAS SE FAIRE SUR LA PREMISSE D'UN SCRIPT QUI CALCULE : la decision de passage doit soit attendre que l'assemblage soit ecrit, soit declarer explicitement qu'elle est prise sur un point d'entree qui ne calcule pas encore.",
+    "etabli_par": "Analyse du graphe d'appels, non relecture. Onze fonctions du script ne sont appelees par rien : lire_tableau, lire_feuille_xlsx, valeur_numerique, lignes_base_triviales, cle_jointure, comptes_de_collisions, redondance, graine_de_colonne, controle_distribution, orienter, evaluer_temoin. evaluer_colonne, atteignable seulement par evaluer_temoin, est morte avec elles. principal() n'appelle que les quatre controles, graine_du_gel, exiger_declaration_prealable et regime_du_tour, puis leve ; il ne rend aucune Conclusion.",
+    "dix_points_restant_a_ecrire": [
+      "1. chargement des neuf CSV/TSV et de la feuille Experiments du classeur, par tour",
+      "2. jointure par name fichier par fichier, detection des identifiants orphelins, sortie en CONFORMITE",
+      "3. comptes de collisions de nom et de sequence, versement des collisions de sequence a la redondance",
+      "4. classes et populations : concordance R1 depuis les replicats, drapeau binding en R2, les deux cas d'exclusion, les deux lectures de sensibilite",
+      "5. temoins : les cinq lignes de base par design, assemblees en colonnes",
+      "6. boucle sur les colonnes : 26 en R1 et 50 en R2, avec orientation, graine derivee et population reelle par colonne",
+      "7. controle de distribution exclus/inclus, par colonne et par cas",
+      "8. redondance : mesure principale et mesure secondaire, par tour",
+      "9. verdict : regle de decision sur R2 seul, SANS_VERDICT sur R1, comparaison aux temoins, franchissements observes contre esperance",
+      "10. assemblage et ecriture du verdict.json sur les champs de 'sorties', et la Conclusion de retour"
+    ],
+    "correction_d_une_affirmation_fausse": "Jusqu'au commit bf5dc68, le docstring du script et le commentaire de principal() affirmaient que le corps 'est ecrit sous cette reserve', et l'entree de journal de la version 0.7.0 le repetait. C'ETAIT FAUX, et l'affirmation n'avait pas ete verifiee avant d'etre inscrite au depot — premier defaut du paragraphe 12 de REPRISE.md. La correction est consignee au journal a la date du 2026-11-30 ; l'entree de 0.7.0 n'est PAS reecrite, le passe se corrigeant par une entree nouvelle qui le dit.",
+    "ce_que_ce_constat_n_autorise_pas": "Il n'autorise pas a ecrire l'assemblage dans la precipitation pour debloquer le gel. Les dix points ci-dessus engagent chacun des decisions deja figees au gel, et les ecrire vite reviendrait a les reinterpreter en code. L'ordre d'ecriture propose est celui de la liste, chaque point etant verifiable separement."
+  },
   "controles_du_point_d_entree": {
     "amende_en_version": "0.7.0",
     "defaut_corrige": "Jusqu'en version 0.6.0 le paragraphe 0 du protocole enumerait quatre points dont le troisieme — 'n'ecrit jamais de resultat partiel silencieux' — N'EST PAS UN CONTROLE ORDONNE mais une propriete generale du point d'entree, et dont la liste OMETTAIT le controle d'integrite des fichiers de donnees contre le manifeste, alors que 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' l'exigent. La liste du paragraphe 0 et les controles effectifs ne concordaient pas.",

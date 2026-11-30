@@ -3824,3 +3824,91 @@ présence des neuf amendements au gel, plus l'implémentation effective de chacu
 `src/criblage/` ; clones `r1` et `r2` intacts ; limites du §10 numérotées 1 à 11 sans doublon ni
 saut. **`python -I scripts/08_valider_externe.py` sort en code 6, `GEL_PROVISOIRE`**, et non en
 `CONFIGURATION`.
+
+---
+
+## 2026-11-30 — Correction : le corps de l'évaluation n'est pas écrit, contrairement à ce que j'avais inscrit
+
+Gel 08 de **0.7.0 à 0.8.0**. Aucune écriture du corps de l'évaluation, statut toujours
+**`redaction`**. Cette entrée **corrige une affirmation fausse** que j'ai inscrite au dépôt, et
+en porte le motif.
+
+### Ce qui était affirmé, et où
+
+Au commit **`bf5dc68`** (« Gel 08 en 0.7.0 »), trois endroits affirmaient que le corps de
+l'évaluation existait :
+
+- le **docstring** de `scripts/08_valider_externe.py` : « Le corps de l'évaluation n'a donc
+  jamais été exécuté, **et il est écrit sous cette réserve** » ;
+- le **commentaire de `principal()`**, dans les mêmes termes ;
+- l'**entrée de journal de la version 0.7.0** : « Le corps de l'évaluation n'est pas atteint et
+  **reste écrit** sous cette réserve ».
+
+### Ce qui est
+
+**C'était faux. Le corps n'est pas écrit : les briques existent, l'assemblage non.**
+
+Établi par **analyse du graphe d'appels**, et non par relecture — c'est la seule méthode qui
+pouvait le montrer, et c'est pourquoi la relecture ne l'avait pas montré. **Onze fonctions du
+script ne sont appelées par rien** : `lire_tableau`, `lire_feuille_xlsx`, `valeur_numerique`,
+`lignes_base_triviales`, `cle_jointure`, `comptes_de_collisions`, `redondance`,
+`graine_de_colonne`, `controle_distribution`, `orienter`, `evaluer_temoin`. Et
+`evaluer_colonne`, atteignable seulement par `evaluer_temoin`, est morte avec elles.
+
+`principal()` n'appelle que les quatre contrôles, `graine_du_gel`,
+`exiger_declaration_prealable` et `regime_du_tour`, puis **lève**. Il ne charge aucune donnée,
+ne construit aucune population, ne parcourt aucune colonne, n'écrit aucun `verdict.json`, et
+**ne rend aucune `Conclusion`**.
+
+### Le motif, et il est à mon débit
+
+C'est le **premier défaut du §12 de `REPRISE.md`** : *ne jamais affirmer un chiffre sans l'avoir
+mesuré*, dont la forme générale est de ne rien affirmer sans l'avoir vérifié. J'ai écrit « il est
+écrit » d'un corps que je venais de ne pas écrire, dans le même fichier où je venais d'écrire
+les briques — la proximité des briques a tenu lieu de vérification. Une analyse du graphe
+d'appels de dix lignes l'aurait démenti sur le champ, et c'est exactement ce qui s'est passé
+quand elle a enfin été faite.
+
+L'aggravation est que l'affirmation portait sur l'**état du dépôt**, non sur un résultat : elle
+était vérifiable immédiatement, sans calcul, sans coût. Et elle a été commise **au moment précis
+où je corrigeais une autre affirmation infondée** — celle sur la borne de `logauc` — en écrivant
+qu'un signalement infondé use la crédibilité des autres. Le §12 note que la mémoire resserre
+toujours dans le même sens ; ici c'est l'intention d'écrire le corps qui est devenue, en une
+phrase, un corps écrit.
+
+### Ce qui est corrigé, et ce qui ne l'est pas
+
+- **Corrigés en place**, parce que ce sont des énoncés vivants : le docstring et le commentaire
+  de `principal()`, qui disent désormais que le corps **n'est pas écrit** et renvoient ici.
+- **Ajouté** au protocole, §0 : une section « le point d'entrée ne calcule pas encore », avec le
+  constat, la méthode qui l'établit, et les **dix points restant à écrire** nommés un par un.
+- **Ajouté** au gel, bloc `point_d_entree_ne_calcule_pas_encore` : la clause est **normative**,
+  d'où l'incrément en 0.8.0 et non en 0.7.1. Elle énonce que **le passage de `redaction` à
+  `gele` ne peut pas se faire sur la prémisse d'un script qui calcule** : la décision doit soit
+  attendre l'assemblage, soit déclarer explicitement qu'elle est prise sur un point d'entrée qui
+  ne calcule pas encore.
+- **En-tête du `.md`** : la ligne de statut porte désormais la réserve, et la ligne de dernière
+  modification nomme la correction.
+- **NON réécrite** : l'entrée de journal de la version 0.7.0. On ne réécrit pas le passé ; on le
+  corrige par une entrée nouvelle qui le dit. Le lecteur qui remonte à 0.7.0 y lira l'affirmation
+  fausse, et la présente entrée est ce qui l'en avertit.
+
+### Ce que ce constat n'autorise pas
+
+Il n'autorise pas à écrire l'assemblage dans la précipitation pour débloquer le gel. Les dix
+points engagent chacun des décisions **déjà figées au gel** — les deux clés, la dérivation de
+graine, l'ordre du contrôle de signe, les deux cas d'exclusion, les deux lectures de
+sensibilité, le régime sans verdict de R1 — et les écrire vite reviendrait à les réinterpréter
+en code. L'ordre d'écriture proposé est celui de la liste, chaque point étant vérifiable
+séparément.
+
+### Vérifications
+
+- Gel valide, version **0.8.0**, statut `redaction`, `en_attente` vide, six points levés.
+- Blocs hérités du gel 07 toujours égaux par comparaison simple ; empreinte du gel 07 épinglée
+  inchangée.
+- Empreinte du gel inscrite à l'en-tête du `.md` égale à l'empreinte réelle :
+  `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f`.
+- `sha256sum -c` passe ; versions concordantes à 0.8.0 entre gel et en-tête.
+- `git diff` vide sur `protocoles/07_validation.*` et `src/criblage/` ; clones intacts.
+- Le script sort toujours en **`GEL_PROVISOIRE`, code 6**.

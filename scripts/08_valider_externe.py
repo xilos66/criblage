@@ -14,8 +14,20 @@ Bibliothèque standard et modules du projet uniquement. Aucune installation. Le
 `.xlsx` de R1 est lu par `zipfile` + `xml.etree` — contrainte inscrite AU GEL
 (`heritage.lecture_du_classeur_xlsx`), non à ce docstring.
 
-ÉTAT : ce script n'a JAMAIS été exécuté au-delà du contrôle de statut. Le gel est
-en `redaction`, donc il sort en `GEL_PROVISOIRE` avant tout calcul.
+ÉTAT — LE CORPS DE L'ÉVALUATION N'EST PAS ÉCRIT. Les briques existent, l'assemblage
+non : onze fonctions de ce fichier ne sont appelées par rien, et `principal()` lève
+après les contrôles sans jamais charger une donnée, construire une population,
+parcourir une colonne ni écrire de `verdict.json`. Les dix points qui restent à
+écrire sont listés au §0 du protocole, sous « le point d'entrée ne calcule pas
+encore ».
+
+Ce script n'a par ailleurs JAMAIS été exécuté au-delà du contrôle de statut : le gel
+est en `redaction`, donc il sort en `GEL_PROVISOIRE` avant tout calcul.
+
+Correction du 2026-11-30 : jusqu'au commit bf5dc68, ce docstring et le commentaire
+de `principal()` affirmaient que le corps « est écrit sous cette réserve ». C'était
+faux, et l'affirmation n'avait pas été vérifiée avant d'être inscrite au dépôt. Voir
+l'entrée de journal du 2026-11-30.
 
 Les neuf clauses sous-spécifiées remontées à l'étape C1 ont été AMENDÉES AU GEL en
 version 0.7.0, et ce script est en conformité : il ne porte plus aucune clause en
@@ -741,10 +753,14 @@ def principal() -> Conclusion:
     etat = controles_du_paragraphe_0()
     gel = etat["gel"]
 
-    # --- À partir d'ici, le gel est gelé et les données sont vérifiées. -----
+    # --- À partir d'ici, le gel serait gelé et les données vérifiées. -------
     # Ce point n'est PAS atteint tant que le gel est en « redaction » : le
-    # contrôle de rang 2 a déjà levé GEL_PROVISOIRE. Le corps de l'évaluation
-    # n'a donc jamais été exécuté, et il est écrit sous cette réserve.
+    # contrôle de rang 2 a déjà levé GEL_PROVISOIRE.
+    #
+    # LE CORPS DE L'ÉVALUATION N'EST PAS ÉCRIT. Ce qui suit se borne à lire la
+    # graine et à exiger la déclaration préalable, puis refuse. Il n'y a ni
+    # chargement de données, ni construction de populations, ni boucle sur les
+    # colonnes, ni assemblage de verdict.json — voir le §0 du protocole.
     graine = graine_du_gel(gel, None)
 
     for tour in gel["tours"]["identifiants"]:

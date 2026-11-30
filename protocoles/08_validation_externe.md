@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.7.0 |
-| Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide** ; le passage à `gele` est une décision distincte, non encore prise |
+| Version | 0.8.0 |
+| Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, mais **le point d'entrée ne calcule pas encore** (voir §0) : le passage à `gele` ne peut pas se faire sur la prémisse d'un script qui calcule |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-30 — **les neuf ambiguïtés remontées à l'étape C1 sont amendées** ; script mis en conformité, zéro `TODO` restant |
+| Dernière modification | 2026-11-30 — **correction d'une affirmation fausse** : le corps de l'évaluation n'est pas écrit, contrairement à ce que le dépôt affirmait depuis `bf5dc68` |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.7.0 |
-| Gel — SHA-256 | `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` |
-| Gel — empreintes remplacées | 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.8.0 |
+| Gel — SHA-256 | `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` |
+| Gel — empreintes remplacées | 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -24,7 +24,30 @@ Ce document fixe un protocole d'évaluation **distinct** de celui de l'étape 7,
 
 **Ce qu'il ne touche pas.** Ni `07_validation.md`, ni `07_validation.gel.json`, ni `protocoles/07_validation.sha256`, ni aucun module de `src/criblage/`. L'étape 7 est gelée depuis le 2026-09-25 ; le présent protocole s'y appuie sans y toucher.
 
-**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` est **écrit depuis la version 0.6.0** et **mis en conformité avec les neuf amendements en version 0.7.0** : il ne porte plus aucune clause `TODO(AMBIGUITE-nn)`. Il **n'a jamais été exécuté au-delà du contrôle de statut** — le gel étant en `redaction`, il sort en `GEL_PROVISOIRE`, ce qui est le seul comportement vérifié.
+**Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` existe **depuis la version 0.6.0** et a été **mis en conformité avec les neuf amendements en version 0.7.0** : il ne porte plus aucune clause `TODO(AMBIGUITE-nn)`. Il **n'a jamais été exécuté au-delà du contrôle de statut** — le gel étant en `redaction`, il sort en `GEL_PROVISOIRE`, ce qui est le seul comportement vérifié.
+
+#### Le point d'entrée NE CALCULE PAS ENCORE — constat du 2026-11-30
+
+> **Le corps de l'évaluation n'est pas écrit.** Les briques existent, l'assemblage non. **Le passage de `redaction` à `gele` ne peut donc pas se faire sur la prémisse d'un script qui calcule.**
+
+Établi par analyse du graphe d'appels, non par relecture : **onze fonctions du script ne sont appelées par rien** — `lire_tableau`, `lire_feuille_xlsx`, `valeur_numerique`, `lignes_base_triviales`, `cle_jointure`, `comptes_de_collisions`, `redondance`, `graine_de_colonne`, `controle_distribution`, `orienter`, `evaluer_temoin` — et `evaluer_colonne`, atteignable seulement par `evaluer_temoin`, est morte avec elles. `principal()` n'appelle que les quatre contrôles, `graine_du_gel`, `exiger_declaration_prealable` et `regime_du_tour`, puis **lève**. Il ne rend aucune `Conclusion`.
+
+**Dix points restent à écrire**, et ils sont nommés ici pour que leur absence soit opposable :
+
+| # | ce qui manque |
+|---|---|
+| 1 | **chargement** des neuf CSV/TSV et de la feuille `Experiments` du classeur, par tour |
+| 2 | **jointure** par `name` fichier par fichier, avec détection des identifiants orphelins et sortie en `CONFORMITE` |
+| 3 | **comptes de collisions** de nom et de séquence, et versement des collisions de séquence à la redondance |
+| 4 | **classes et populations** : règle de concordance R1 depuis les réplicats, drapeau `binding` en R2, les deux cas d'exclusion, les deux lectures de sensibilité |
+| 5 | **témoins** : les cinq lignes de base par design, assemblées en colonnes |
+| 6 | **boucle sur les colonnes** : 26 en R1, 50 en R2, avec orientation, graine dérivée, et population réelle par colonne |
+| 7 | **contrôle de distribution** exclus/inclus, par colonne et par cas |
+| 8 | **redondance** : mesure principale et mesure secondaire, par tour |
+| 9 | **verdict** : règle de décision sur R2 seul, `SANS_VERDICT` sur R1, comparaison aux témoins, franchissements observés contre espérance |
+| 10 | **assemblage et écriture** du `verdict.json` sur les champs de `sorties.champs`, et la `Conclusion` de retour |
+
+**Ce qui a été corrigé.** Jusqu'au commit `bf5dc68`, le docstring du script et le commentaire de `principal()` affirmaient que le corps « est écrit sous cette réserve », et l'entrée de journal de la version 0.7.0 le répétait. **C'était faux.** La correction et son motif sont consignés au journal à la date du 2026-11-30 ; l'entrée de 0.7.0 **n'est pas réécrite**, le passé se corrigeant par une entrée nouvelle qui le dit.
 
 #### Les quatre contrôles, ordonnés — amendés en version 0.7.0
 
