@@ -1066,6 +1066,341 @@ def populations(tour: str,
 # un autre jeu les ferait mordre.
 
 
+# --------------------------------------------------------------------------
+# Point 5 — témoins triviaux, assemblés en colonnes évaluables
+# --------------------------------------------------------------------------
+
+def colonnes_temoins(gel: dict[str, Any],
+                     result: list[dict[str, str]]) -> dict[str, dict[str, float]]:
+    """Point 5 — les cinq témoins, par design, assemblés en colonnes.
+
+    Les identifiants et l'ordre sont LUS DU GEL (`lignes_base`, entrées de
+    nature `ligne_de_base_triviale`) ; `hasard` en est exclu, étant la référence
+    de décision analytique et non une colonne calculée.
+
+    Bibliothèque standard seule : cinq comptages de caractères.
+    """
+    attendus = [l["id"] for l in gel["lignes_base"]
+                if l.get("nature") == "ligne_de_base_triviale"]
+    if not attendus:
+        raise ErreurConfiguration(
+            "le gel ne déclare aucune ligne de base triviale",
+            remede="les cinq témoins sont obligatoires depuis la version 0.4.0",
+        )
+    colonnes: dict[str, dict[str, float]] = {nom: {} for nom in attendus}
+    for ligne in result:
+        valeurs = lignes_base_triviales(ligne["sequence"])
+        inconnus = set(attendus) - set(valeurs)
+        if inconnus:
+            raise ErreurConfiguration(
+                "un témoin déclaré au gel n'est pas calculé par `lignes_base_triviales`",
+                details={"manquants": sorted(inconnus)},
+            )
+        for nom in attendus:
+            colonnes[nom][ligne["name"]] = valeurs[nom]
+    return colonnes
+
+
+# --------------------------------------------------------------------------
+# Point 6 — liste des colonnes évaluées, LUE DU GEL
+# --------------------------------------------------------------------------
+
+DIRECTIONS_ADMISES = ("plus_grand_est_mieux", "plus_petit_est_mieux")
+
+
+def _entree_colonne(nom: str, role: str, direction: Any,
+                    derivee: bool, brute: str | None = None) -> dict[str, Any]:
+    if direction not in DIRECTIONS_ADMISES:
+        raise ErreurConfiguration(
+            f"colonne {nom!r} : direction non déclarée ou non lisible par colonne",
+            remede=(
+                "le gel exige `plus_grand_est_mieux` ou `plus_petit_est_mieux` POUR "
+                "CHAQUE colonne ; une direction énoncée en prose pour une famille "
+                "entière n'est pas une direction déclarée par colonne"
+            ),
+            details={"valeur_au_gel": repr(direction)[:160], "role": role},
+        )
+    return {"nom": nom, "role": role, "direction": direction,
+            "derivee": derivee, "colonne_brute": brute}
+
+
+def role_du_fichier(declare: Any, tour: str, nom: str) -> str:
+    """Rôle de fichier d'une colonne, par correspondance EXACTE de chemin.
+
+    Aucune interprétation de prose : le champ `fichier` du gel doit valoir
+    exactement l'un des chemins de `FICHIERS_PAR_TOUR`. Une valeur comme
+    « idem », qui renvoie à la ligne précédente, ou un chemin suivi d'une
+    annotation, ne se résout pas et fait sortir en CONFIGURATION — deviner le
+    fichier d'une colonne reviendrait à l'évaluer sur un autre fichier que celui
+    déclaré.
+    """
+    for role, chemin in FICHIERS_PAR_TOUR[tour].items():
+        if declare == chemin:
+            return role
+    raise ErreurConfiguration(
+        f"colonne {nom!r} : le champ `fichier` du gel ne se résout pas en un fichier",
+        remede=(
+            "le champ doit valoir exactement un chemin de fichier ; « idem » et les "
+            "chemins suivis d'une annotation ne sont pas des références lisibles"
+        ),
+        details={"valeur_au_gel": repr(declare)[:160], "tour": tour,
+                 "chemins_admis": sorted(FICHIERS_PAR_TOUR[tour].values())},
+    )
+
+
+def colonnes_du_gel(gel: dict[str, Any], tour: str) -> list[dict[str, Any]]:
+    """Point 6 — la liste des colonnes évaluées d'un tour, LUE DU GEL.
+
+    Jamais redéclarée ici : chaque nom, chaque fichier et chaque direction vient
+    de `colonnes_evaluees`. Une colonne sans direction lisible PAR COLONNE fait
+    sortir en CONFIGURATION — le gel ne permet pas de deviner une orientation, et
+    une direction énoncée en prose pour une famille entière n'est pas lisible.
+    """
+    ce = gel["colonnes_evaluees"]
+    nl = ce["normalisation_par_la_longueur"]
+    colonnes: list[dict[str, Any]] = []
+
+    if tour == "R1":
+        for entree in ce["liste_r1"]["colonnes"]:
+            role = role_du_fichier(entree.get("fichier"), tour, entree["nom"])
+            colonnes.append(_entree_colonne(
+                entree["nom"], role, entree.get("direction"), False))
+        derivees = nl["colonnes_derivees_r1"]
+        for nom in derivees["liste"]:
+            colonnes.append(_entree_colonne(
+                nom, "classeur", derivees.get("direction"), True,
+                nom[: -len("_par_residu")]))
+    elif tour == "R2":
+        for entree in ce["liste_r2"]["colonnes_alphafold_et_esm"]:
+            colonnes.append(_entree_colonne(
+                entree["nom"], "result", entree.get("direction"), False))
+        directions_destress = ce["liste_r2"]["destress_directions"]
+        exclue_de_binder_only = "evoef2_interD_total_per_aa"
+        for role in ("destress_binder_only", "destress_binder_with_egfr"):
+            for nom in ce["liste_r2"]["colonnes_destress"]:
+                if role == "destress_binder_only" and nom == exclue_de_binder_only:
+                    continue  # constante à 0 dans ce fichier : n'y est pas évaluée
+                colonnes.append(_entree_colonne(
+                    nom, role, directions_destress.get(nom), False))
+        for nom in ce["liste_r2"]["colonnes_foldseek"]:
+            colonnes.append(_entree_colonne(
+                nom, "foldseek", ce["liste_r2"].get("foldseek_direction"), False))
+        for entree in nl["colonnes_derivees_r2"]:
+            role = "foldseek" if entree["nom"].startswith("bits_") else "result"
+            colonnes.append(_entree_colonne(
+                entree["nom"], role, entree.get("direction"), True,
+                entree.get("colonne_brute_associee")))
+    else:
+        raise ErreurConfiguration(f"tour inconnu : {tour!r}")
+
+    attendu = ce[f"liste_{tour.lower()}"]["nombre_de_colonnes"]
+    if len(colonnes) != attendu:
+        raise ErreurConformite(
+            f"{tour} : {len(colonnes)} colonnes assemblées pour {attendu} déclarées au gel",
+            details={"obtenu": len(colonnes), "declare_au_gel": attendu},
+        )
+    return colonnes
+
+
+def resoudre_colonnes(tour: str,
+                      colonnes: list[dict[str, Any]],
+                      charges: dict[str, list[dict[str, str]]]) -> dict[str, Any]:
+    """Vérifie que chaque colonne du gel existe réellement dans son fichier.
+
+    Un nom qui ne se résout pas — fichier non chargé, ou colonne absente de
+    l'en-tête du fichier — fait sortir en CONFORMITE : une colonne déclarée mais
+    inexistante serait évaluée sur des valeurs vides.
+    """
+    entetes = {role: set(lignes[0]) if lignes else set()
+               for role, lignes in charges.items()}
+    non_resolues: list[dict[str, str]] = []
+    for colonne in colonnes:
+        role = colonne["role"]
+        cible = colonne["colonne_brute"] if colonne["derivee"] else colonne["nom"]
+        if role not in entetes:
+            non_resolues.append({"nom": colonne["nom"], "motif": f"fichier {role} non chargé"})
+        elif cible not in entetes[role]:
+            non_resolues.append({"nom": colonne["nom"],
+                                 "motif": f"colonne {cible!r} absente de {role}"})
+    if non_resolues:
+        raise ErreurConformite(
+            f"{tour} : {len(non_resolues)} colonne(s) déclarée(s) au gel ne se résolvent pas",
+            remede="une colonne déclarée mais inexistante serait évaluée sur des valeurs vides",
+            details={"non_resolues": non_resolues[:10], "n": len(non_resolues)},
+        )
+    return {"n_colonnes": len(colonnes), "n_resolues": len(colonnes)}
+
+
+def valeurs_de_colonne(colonne: dict[str, Any],
+                       charges: dict[str, list[dict[str, str]]],
+                       tour: str,
+                       longueurs: dict[str, float]) -> dict[str, float]:
+    """Valeurs d'une colonne par design, orientées selon sa direction déclarée.
+
+    Pour une colonne dérivée, la valeur est la brute divisée par la longueur de
+    séquence (gel, `normalisation_par_la_longueur.denominateur`).
+    """
+    role = colonne["role"]
+    cible = colonne["colonne_brute"] if colonne["derivee"] else colonne["nom"]
+    identifiant = colonnes_de_jointure_cache[tour][role]
+    brutes: dict[str, float] = {}
+    for ligne in charges[role]:
+        nom = cle_jointure(ligne[identifiant], FICHIERS_PAR_TOUR[tour][role])
+        valeur = valeur_numerique(ligne.get(cible, ""))
+        if valeur is None:
+            continue
+        if colonne["derivee"]:
+            longueur = longueurs.get(nom)
+            if not longueur:
+                continue
+            valeur = valeur / longueur
+        brutes[nom] = valeur
+    orientees = orienter(list(brutes.values()), colonne["direction"])
+    return dict(zip(brutes.keys(), orientees))
+
+
+# Cache de la table de jointure, rempli une fois par tour par `evaluer_tour`.
+colonnes_de_jointure_cache: dict[str, dict[str, str]] = {}
+
+
+def population_reelle(valeurs: dict[str, float],
+                      classes: dict[str, str]) -> dict[str, Any]:
+    """Population réelle d'une colonne : intersection de l'évaluation et du renseigné."""
+    liants = [n for n, c in classes.items() if c == "POSITIF" and n in valeurs]
+    non_liants = [n for n, c in classes.items() if c == "NEGATIF" and n in valeurs]
+    hors = sorted({n for n, c in classes.items()
+                   if c in ("POSITIF", "NEGATIF")} - set(valeurs))
+    return {
+        "n_positifs": len(liants), "n_negatifs": len(non_liants),
+        "liants": liants, "non_liants": non_liants,
+        "n_hors_population_reelle": len(hors),
+        "designs_hors_population_reelle": hors,
+    }
+
+
+# --------------------------------------------------------------------------
+# Point 7 — contrôle de distribution, par colonne et par cas
+# --------------------------------------------------------------------------
+
+def distribution_par_cas(valeurs: dict[str, float],
+                         classes: dict[str, str],
+                         reelle: dict[str, Any]) -> dict[str, Any]:
+    """Point 7 — exclus du cas a et du cas b, séparément, contre les inclus.
+
+    Gel, `statut_liaison_non_etabli.controle_obligatoire_distribution_exclus_inclus
+    .statistique_declaree` : les deux cas sont comparés SÉPARÉMENT, leurs causes
+    pouvant biaiser en sens opposés. En R2 le cas b est vide et sa ligne est
+    rendue avec n = 0 plutôt que omise.
+    """
+    inclus = [valeurs[n] for n in reelle["liants"] + reelle["non_liants"]]
+    resultat: dict[str, Any] = {}
+    for etiquette, cas in (("cas_a", "CAS_A_NON_EXPRIME"), ("cas_b", "CAS_B_DISCORDANT")):
+        exclus = [valeurs[n] for n, c in classes.items()
+                  if c == cas and n in valeurs]
+        resultat[etiquette] = controle_distribution(exclus, inclus)
+    return resultat
+
+
+# --------------------------------------------------------------------------
+# Point 8 — redondance, deux mesures par tour
+# --------------------------------------------------------------------------
+
+def redondance_du_tour(gel: dict[str, Any],
+                       result: list[dict[str, str]],
+                       classes: dict[str, str]) -> dict[str, Any]:
+    """Point 8 — mesure principale et mesure secondaire, les deux rapportées.
+
+    Gel, `redondance_du_jeu.mesure_ajoutee.perimetre_du_voisinage` : la
+    principale restreint les paires à la population d'évaluation, dont
+    l'indépendance affecte l'intervalle ; la secondaire les forme sur TOUS les
+    designs distribués et décrit le jeu. Jamais l'une à la place de l'autre.
+    """
+    seuil = gel["redondance_du_jeu"]["mesure_ajoutee"]["seuil"]
+    sequences = {l["name"]: l["sequence"] for l in result}
+    evaluee = {n: s for n, s in sequences.items()
+               if classes.get(n) in ("POSITIF", "NEGATIF")}
+    principale = redondance(evaluee, seuil)
+    secondaire = redondance(sequences, seuil)
+    for mesure, population in ((principale, evaluee), (secondaire, sequences)):
+        mesure["par_classe"] = {
+            classe: sum(1 for n in mesure["designs_avec_voisin"]
+                        if classes.get(n) == classe)
+            for classe in ("POSITIF", "NEGATIF", "CAS_A_NON_EXPRIME", "CAS_B_DISCORDANT")
+        }
+        del mesure["designs_avec_voisin"]
+    return {
+        "mesure_principale_population_d_evaluation": principale,
+        "mesure_secondaire_tous_designs_distribues": secondaire,
+    }
+
+
+# --------------------------------------------------------------------------
+# Points 1 à 8 enchaînés, par tour — N'ÉVALUE AUCUNE AUC
+# --------------------------------------------------------------------------
+
+def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
+    """Enchaîne les points 1 à 8 d'un tour, sans calculer aucune métrique.
+
+    Le point 9 — verdict — et le point 10 — assemblage et écriture — NE SONT PAS
+    ÉCRITS. Cette fonction s'arrête donc avant tout appel à `evaluer_colonne` et
+    `evaluer_temoin`, qui sont les deux seules fonctions du module non atteintes
+    depuis `principal()` : elles calculent une AUC, et les appeler maintenant
+    serait voir les chiffres avant le gel. Leur non-atteignabilité n'est pas un
+    oubli, elle est la trace exacte de ce qui reste à écrire.
+    """
+    charges = charger_tour(tour)
+    colonnes_de_jointure_cache[tour] = colonnes_de_jointure(gel)
+    jointure = joindre_tour(tour, charges, gel)
+    # Point 3 — collisions de nom et de séquence, rapportées même à zéro.
+    collisions = comptes_de_collisions(charges["result"])
+
+    if tour == "R1":
+        classement = classer_designs_r1(charges["result"], charges["replicate"])
+    else:
+        classement = classer_designs_r2(charges["result"])
+    pop = populations(tour, charges["result"], classement)
+    classes = classement["classes"]
+
+    temoins = colonnes_temoins(gel, charges["result"])
+    colonnes = colonnes_du_gel(gel, tour)
+    resolution = resoudre_colonnes(tour, colonnes, charges)
+
+    longueurs = {l["name"]: float(len("".join(l["sequence"].split())))
+                 for l in charges["result"]}
+    par_colonne: dict[str, Any] = {}
+    for colonne in colonnes:
+        valeurs = valeurs_de_colonne(colonne, charges, tour, longueurs)
+        reelle = population_reelle(valeurs, classes)
+        par_colonne[f"{colonne['nom']}@{colonne['role']}"] = {
+            "direction": colonne["direction"],
+            "derivee": colonne["derivee"],
+            "graine_colonne": graine_de_colonne(
+                graine_du_gel(gel, None), tour, colonne["nom"]),
+            "population_reelle": reelle,
+            "distribution": distribution_par_cas(valeurs, classes, reelle),
+        }
+    par_temoin: dict[str, Any] = {}
+    for nom, valeurs in temoins.items():
+        reelle = population_reelle(valeurs, classes)
+        par_temoin[nom] = {
+            "population_reelle": reelle,
+            "graine_colonne": graine_de_colonne(
+                graine_du_gel(gel, None), tour, nom),
+            "distribution": distribution_par_cas(valeurs, classes, reelle),
+        }
+    return {
+        "tour": tour,
+        "jointure": jointure,
+        "collisions": collisions,
+        "populations": pop,
+        "resolution_des_colonnes": resolution,
+        "colonnes": par_colonne,
+        "temoins": par_temoin,
+        "redondance": redondance_du_tour(gel, charges["result"], classes),
+        "regime": None,
+    }
+
+
 def regime_du_tour(gel: dict[str, Any], tour: str) -> str:
     """R1 ne reçoit aucun verdict ; R2 conserve les siens.
 
@@ -1128,16 +1463,25 @@ def principal() -> Conclusion:
     for tour in gel["tours"]["identifiants"]:
         exiger_declaration_prealable(gel, tour, graine)
 
+    # Points 1 à 8. Les points 9 — verdict — et 10 — assemblage et écriture du
+    # verdict.json — NE SONT PAS ÉCRITS, et aucune AUC n'est calculée ici.
+    prepares = {tour: preparer_tour(gel, tour)
+                for tour in gel["tours"]["identifiants"]}
+    for tour, prepare in prepares.items():
+        prepare["regime"] = regime_du_tour(gel, tour)
+
     raise ErreurDiscipline(
-        "étape 8 : le corps de l'évaluation n'a jamais été exécuté",
+        "étape 8 : les points 9 et 10 de l'assemblage ne sont pas écrits",
         remede=(
-            "le gel doit être passé à « gele » par une décision datée au journal, "
-            "et chaque passage déclaré au registre, avant tout calcul"
+            "écrire le point 9 (verdict) et le point 10 (assemblage et écriture), "
+            "puis passer le gel à « gele » par une décision datée au journal"
         ),
         details={
             "version_du_gel": gel.get("version"),
             "graine": graine,
-            "regimes": {t: regime_du_tour(gel, t) for t in gel["tours"]["identifiants"]},
+            "regimes": {t: p["regime"] for t, p in prepares.items()},
+            "points_ecrits": "1 à 8",
+            "points_manquants": "9 (verdict) et 10 (assemblage et écriture du verdict.json)",
             "integrite": {
                 "empreinte_gel": etat["integrite"]["empreinte_gel"],
                 "empreinte_document": etat["integrite"]["empreinte_document"],
