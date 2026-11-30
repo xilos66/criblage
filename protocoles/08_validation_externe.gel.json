@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "amendements_du_point_4": {
     "amende_en_version": "0.9.0",
     "date": "2026-11-30",
@@ -325,17 +325,24 @@
       "cle_de_jointure": {
         "valeur": "name",
         "role": "Apparier un design a ses metriques. C'est elle, et elle seule, qui joint les fichiers — parce que c'est ce que les fichiers portent.",
-        "colonne_par_fichier": {
-          "r1/results/result_summary.csv": "name",
-          "r1/results/replicate_summary.csv": "name",
-          "r1/results/sequence_similarity.csv": "id",
-          "r1/results/docking_predictions/predicted_binding_metrics.xlsx, feuille Experiments": "candidate_id",
-          "r2/results/result_summary.csv": "name",
-          "r2/results/replicate_summary.csv": "name",
-          "r2/results/sequence_similarity.csv": "id",
-          "r2/results/destress_binder_with_egfr.csv": "design_name",
-          "r2/results/destress_binder_only.csv": "design_name, apres de-suffixage",
-          "r2/results/foldseek_results.tsv": "common_id"
+        "colonne_par_fichier": [
+          {"chemin": "r1/results/result_summary.csv", "colonne": "name", "annotation": null},
+          {"chemin": "r1/results/replicate_summary.csv", "colonne": "name", "annotation": null},
+          {"chemin": "r1/results/sequence_similarity.csv", "colonne": "id", "annotation": null},
+          {"chemin": "r1/results/docking_predictions/predicted_binding_metrics.xlsx", "colonne": "candidate_id", "annotation": "feuille Experiments"},
+          {"chemin": "r2/results/result_summary.csv", "colonne": "name", "annotation": null},
+          {"chemin": "r2/results/replicate_summary.csv", "colonne": "name", "annotation": null},
+          {"chemin": "r2/results/sequence_similarity.csv", "colonne": "id", "annotation": null},
+          {"chemin": "r2/results/destress_binder_with_egfr.csv", "colonne": "design_name", "annotation": null},
+          {"chemin": "r2/results/destress_binder_only.csv", "colonne": "design_name", "annotation": "apres de-suffixage, voir regle_de_de_suffixage"},
+          {"chemin": "r2/results/foldseek_results.tsv", "colonne": "common_id", "annotation": null}
+        ],
+        "forme_de_colonne_par_fichier": {
+          "reecrite_en_version": "0.10.0",
+          "forme": "LISTE d'objets a TROIS champs distincts : 'chemin', 'colonne', 'annotation'. Le chemin et la colonne sont des valeurs machine et ne portent AUCUN commentaire ; l'annotation est le seul champ de prose, et aucun code ne l'interprete.",
+          "defaut_corrige": "Jusqu'en version 0.9.0 la table etait un dictionnaire dont les CLES et les VALEURS portaient des annotations de prose : une cle valait 'r1/.../predicted_binding_metrics.xlsx, feuille Experiments' et une valeur valait 'design_name, apres de-suffixage'. Le code devait donc DECOUPER SUR LA VIRGULE pour trouver un nom de colonne, c'est-a-dire interpreter de la prose pour decider sur quelle colonne joindre un fichier.",
+          "motif": "Le gel sera bientot gele, et UN DEFAUT CONNU LAISSE DANS LE GEL DEVIENT PERMANENT. Celui-ci etait dans la clause qui decide sur quelle colonne chaque fichier est joint : un accident d'analyse de chaine — une annotation future contenant une virgule ailleurs, un espace en trop — y aurait fait joindre un fichier sur une colonne DEVINEE, EN SILENCE, et une jointure fausse ne produit pas d'erreur visible mais une population fausse. Le gel exige par ailleurs que le code lise ses valeurs operationnelles sans les recalculer ; les obtenir par decoupage de chaine est une forme de recalcul.",
+          "consequence_sur_le_code": "La normalisation par decoupage sur la virgule est SUPPRIMEE de 'colonnes_de_jointure'. Le code indexe desormais la liste par 'chemin' et lit 'colonne' telle quelle. Il n'a plus a interpreter de prose pour trouver un nom de colonne."
         },
         "regle_de_de_suffixage": "UN SEUL de-suffixage est autorise, et il est ecrit ici en entier : dans 'destress_binder_only.csv', le suffixe litteral '_chainA' est retire de la FIN de 'design_name' s'il y figure, et RIEN D'AUTRE n'est retire. Les 8 identifiants de la forme '<nom>___A_chainA' deviennent donc '<nom>___A', ce qui est exactement ce que portent 'destress_binder_with_egfr.csv' et 'result_summary.csv'. Apres ce retrait les deux ensembles de 400 identifiants sont IDENTIQUES (inventaire section 2). Aucun autre fichier ne subit de transformation d'identifiant.",
         "aucune_correspondance_approchee": "Aucune correspondance approchee, aucune normalisation de casse, aucun rapprochement par prefixe. Un identifiant qui ne s'apparie pas EXACTEMENT apres cette seule regle est traite comme ABSENT, et son design sort de la population reelle de la colonne concernee.",

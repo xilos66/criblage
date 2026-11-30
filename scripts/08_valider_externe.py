@@ -734,14 +734,13 @@ ROLES_DE_FICHIER = (
 def colonnes_de_jointure(gel: dict[str, Any]) -> dict[str, str]:
     """Table rôle → colonne de jointure, LUE DU GEL et non redéclarée ici.
 
-    Gel, `traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier`.
-    Le gel la tient par CHEMIN de fichier ; `FICHIERS_PAR_TOUR` donne le chemin
-    de chaque rôle, et la correspondance se fait par préfixe de chemin.
+    Gel, `traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier`,
+    réécrit en version 0.10.0 en liste d'objets à trois champs distincts —
+    `chemin`, `colonne`, `annotation`.
 
-    Deux normalisations sont nécessaires et déclarées : la clé du classeur porte
-    un suffixe de prose (« , feuille Experiments ») et la valeur de
-    `destress_binder_only` en porte un autre (« , apres de-suffixage »). Seul le
-    premier segment avant la virgule est retenu comme nom de colonne.
+    AUCUNE interprétation de prose : la table est indexée par `chemin` et
+    `colonne` est lue telle quelle. Le champ `annotation` n'est jamais lu par le
+    code. Le découpage sur la virgule de la version 0.9.0 est supprimé.
 
     Les sept rôles doivent être couverts : un rôle absent de la table du gel
     fait sortir en CONFIGURATION.
@@ -753,12 +752,21 @@ def colonnes_de_jointure(gel: dict[str, Any]) -> dict[str, str]:
             "le gel ne porte pas `colonne_par_fichier` : la table de jointure est illisible",
             remede="le code lit ses valeurs opérationnelles du gel et ne les redéclare pas",
         ) from erreur
+    if not isinstance(brut, list):
+        raise ErreurConfiguration(
+            "`colonne_par_fichier` n'est pas une liste d'objets à trois champs",
+            remede="forme attendue depuis la version 0.10.0 : {chemin, colonne, annotation}",
+            details={"type_obtenu": type(brut).__name__},
+        )
 
-    # Chemin relatif → colonne, en retirant les annotations de prose.
     par_chemin: dict[str, str] = {}
-    for cle, valeur in brut.items():
-        chemin = cle.split(",")[0].strip()
-        par_chemin[chemin] = valeur.split(",")[0].strip()
+    for entree in brut:
+        if not {"chemin", "colonne"} <= set(entree):
+            raise ErreurConfiguration(
+                "une entrée de `colonne_par_fichier` n'a pas ses champs `chemin` et `colonne`",
+                details={"entree": entree},
+            )
+        par_chemin[entree["chemin"]] = entree["colonne"]
 
     table: dict[str, str] = {}
     manquants: list[str] = []

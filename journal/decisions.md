@@ -4014,3 +4014,80 @@ serait d'ailleurs une contradiction de la donnée, non une mesure à récupérer
 - **Les quatorze effectifs tombent à l'identique après amendement** : R1 127/8/119/5/122/55/20,
   R2 380/55/325/46/334/22/0. Aucun amendement n'a déplacé un chiffre sans qu'on l'ait voulu.
 - Le point d'entrée sort toujours en `GEL_PROVISOIRE`, code 6.
+
+---
+
+## 2026-11-30 — Gel 08 en 0.10.0 : la donnée séparée du commentaire dans `colonne_par_fichier`
+
+Gel 08 de **0.9.0 à 0.10.0**. Statut toujours **`redaction`**. Un défaut de forme, signalé au
+compte rendu de l'étape E, est corrigé avant que le gel ne soit gelé.
+
+### Le défaut
+
+`traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier` était un dictionnaire dont
+les **clés** et les **valeurs** portaient des annotations de prose :
+
+- une clé valait `r1/results/docking_predictions/predicted_binding_metrics.xlsx, feuille Experiments` ;
+- une valeur valait `design_name, apres de-suffixage`.
+
+Le code devait donc **découper sur la virgule** pour trouver un nom de colonne, c'est-à-dire
+**interpréter de la prose pour décider sur quelle colonne joindre un fichier**.
+
+### Le motif de la correction
+
+**Le gel sera bientôt gelé, et un défaut connu laissé dans le gel devient permanent.** Celui-ci
+était dans la clause qui décide sur quelle colonne chaque fichier est joint. Un accident
+d'analyse de chaîne — une annotation future contenant une virgule ailleurs, un espace en trop —
+y aurait fait joindre un fichier sur une colonne **devinée, en silence**. Et une jointure fausse
+ne produit pas d'erreur visible : elle produit une **population fausse**, qu'aucun contrôle en
+aval ne distingue d'une population juste.
+
+S'y ajoute que le §0 exige que le code **lise** ses valeurs opérationnelles sans les recalculer.
+Les obtenir par découpage de chaîne est une forme de recalcul.
+
+### La forme retenue
+
+Une **liste d'objets à trois champs distincts** : `chemin`, `colonne`, `annotation`. Le chemin et
+la colonne sont des valeurs machine et ne portent **aucun** commentaire ; `annotation` est le
+seul champ de prose, et **aucun code ne le lit**. Les deux annotations qui existaient sont
+conservées, isolées dans leur champ : `feuille Experiments` et
+`apres de-suffixage, voir regle_de_de_suffixage`.
+
+La normalisation par découpage sur la virgule est **supprimée** de `colonnes_de_jointure`. Le
+code indexe la liste par `chemin` et lit `colonne` telle quelle.
+
+### Vérifications
+
+- Les **sept rôles** se lisent toujours du gel : `result`, `replicate`, `similarite`, `classeur`,
+  `destress_binder_only`, `destress_binder_with_egfr`, `foldseek`.
+- **Aucune virgule** ne subsiste dans un champ `chemin` ou `colonne`.
+- Une table **amputée** d'un rôle sort toujours en `CONFIGURATION`, code 2.
+- L'**ancienne forme** — un dictionnaire — est désormais **refusée** en `CONFIGURATION` : le code
+  ne peut pas retomber silencieusement sur l'ancienne lecture.
+- Une entrée sans `chemin` ou sans `colonne` sort en `CONFIGURATION`.
+- **Les quatorze effectifs sont inchangés** : R1 127/8/119/5/122/55/20, R2 380/55/325/46/334/22/0.
+- Empreinte du gel inscrite au `.md` égale à l'empreinte réelle :
+  `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8`.
+- `git diff` vide sur `protocoles/07_validation.*` et `src/criblage/` ; clones intacts.
+- Le point d'entrée sort toujours en `GEL_PROVISOIRE`, code 6.
+
+### Le même défaut subsiste ailleurs, et il est signalé ici
+
+La correction ci-dessus porte sur `colonne_par_fichier` seule, comme demandé. **Le même défaut de
+forme existe dans les déclarations de DIRECTION**, et il est consigné ici pour ne pas être
+découvert plus tard :
+
+- `liste_r2.foldseek_direction` est **une chaîne de prose** qui couvre les **14** colonnes
+  Foldseek en une phrase, au lieu d'une direction par colonne ;
+- `normalisation_par_la_longueur.colonnes_derivees_r1.direction` est **une chaîne de prose** qui
+  couvre les **12** colonnes dérivées de R1, en distinguant en français les deux `bsa` des dix
+  autres ;
+- `liste_r2.destress_directions` est un dictionnaire par colonne, mais une clé `motif` y est
+  mêlée aux 15 noms de colonnes.
+
+**Vingt-six colonnes sur soixante-seize n'ont donc pas de direction lisible par colonne.** C'est
+la même classe de défaut, dans la clause qui décide de la **direction** de chaque colonne — et le
+§8.2 du protocole dit lui-même pourquoi elle est critique : une inversion de signe non détectée
+ne produit pas d'erreur visible mais **une AUC symétrique parfaitement crédible**, 0,28 lue à
+l'endroit valant 0,72 dans l'autre sens. Un accident d'analyse de prose y inverserait un verdict
+en silence. Non corrigé ici, l'étape ne le demandait pas ; à trancher avant le gel.
