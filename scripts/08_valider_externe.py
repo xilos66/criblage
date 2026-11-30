@@ -823,8 +823,10 @@ def classer_designs_r1(result: list[dict[str, str]],
     `binding_strength` ne figurent dans son `result_summary`. Gel,
     `statut_liaison_non_etabli.regle_de_concordance_r1`.
 
-    Les cas que le gel NE TRANCHE PAS sont marqués et comptés, non résolus :
-    voir `AMBIGUITES_DU_POINT_4`.
+    Les quatre cas que le gel ne tranchait pas sont amendés depuis la version
+    0.9.0 (gel, `amendements_du_point_4`). Le réplicat unique reste marqué, non
+    pour signaler une ambiguïté mais pour honorer la contrepartie obligatoire de
+    l'amendement B : son compte est rapporté au verdict, par tour et par classe.
     """
     par_nom: dict[str, list[dict[str, str]]] = {}
     for ligne in replicate:
@@ -846,15 +848,28 @@ def classer_designs_r1(result: list[dict[str, str]],
         non_exprimes = [r for r in replicats
                         if r["nc_adjusted_expression"].strip() == NON_EXPRIME]
 
-        # Divergence éventuelle entre les deux marqueurs de non-expression.
-        # L'inventaire les a trouvés en coïncidence exacte ; si elle cessait,
-        # le gel ne dit pas lequel gouverne — ambiguïté A.
+        # Amendement A : `nc_adjusted_expression` GOUVERNE l'expression, et
+        # `binding = unknown` en est le corollaire attendu. Une divergence fait
+        # sortir en CONFORMITE : l'inventaire a établi leur coïncidence exacte
+        # sur les 461 réplicats, donc si elle cessait, la donnée ne serait plus
+        # celle qui a été documentée.
         for r in replicats:
             non_exp = r["nc_adjusted_expression"].strip() == NON_EXPRIME
             inconnu = r["binding"].strip() == "unknown"
             if non_exp != inconnu:
-                marques.append("divergence nc_adjusted_expression / binding")
-                break
+                raise ErreurConformite(
+                    f"R1/{nom} réplicat {r['replicate']} : divergence entre "
+                    "`nc_adjusted_expression` et `binding`",
+                    remede=(
+                        "la coïncidence exacte des deux colonnes a été établie à "
+                        "l'inventaire sur 461 réplicats ; si elle cesse, la donnée "
+                        "n'est plus celle dont les effectifs sont consignés"
+                    ),
+                    details={
+                        "nc_adjusted_expression": r["nc_adjusted_expression"],
+                        "binding": r["binding"],
+                    },
+                )
 
         if not mesures:
             classes[nom] = "CAS_A_NON_EXPRIME"
@@ -875,8 +890,11 @@ def classer_designs_r1(result: list[dict[str, str]],
             else:
                 classes[nom] = "POSITIF" if presences.pop() else "NEGATIF"
                 if len(mesures) == 1:
-                    # Un seul réplicat mesuré : concordant par défaut ou
-                    # indéterminé ? Le gel ne le dit pas — ambiguïté B.
+                    # Amendement B : CONCORDANT PAR DÉFAUT. Le design reste dans
+                    # la population et prend la classe de son unique réplicat
+                    # mesuré ; un ensemble d'un élément n'a pas de discordance.
+                    # Contrepartie obligatoire : il est COMPTÉ et rapporté au
+                    # verdict, par tour et par classe.
                     marques.append("un seul replicat mesure")
         if marques:
             marqueurs[nom] = marques
@@ -919,11 +937,18 @@ def populations(tour: str,
                 classement: dict[str, Any]) -> dict[str, Any]:
     """Point 4 — populations sous la règle principale et sous la sensibilité kd.
 
-    La sensibilité est lue au NIVEAU DESIGN de `kd` : positif si `kd` est
-    renseigné et STRICTEMENT inférieur à 1,0e-5 ; les valeurs censurées à 1,0e-5
-    et celles au-dessus du seuil tombent en négatif, comme toute la population
-    établie qui n'est pas positive. Le niveau auquel le seuil s'applique n'est
-    pas tranché par le gel — ambiguïté C.
+    Amendement C : la sensibilité est lue au NIVEAU DESIGN de `kd`, et à ce
+    niveau seul — positif si `kd` est renseigné et STRICTEMENT inférieur à
+    1,0e-5. Les valeurs censurées à 1,0e-5 et celles au-dessus du seuil tombent
+    en négatif, comme toute la population établie qui n'est pas positive.
+
+    Amendement D : un design EXCLU n'est jamais positif, quel que soit son kd —
+    la sensibilité repartitionne à l'intérieur de la population d'évaluation et
+    n'y fait entrer personne. C'est assuré ici par construction : `etablis` est
+    le seul ensemble dans lequel les positifs sont cherchés.
+
+    Amendement B, contrepartie obligatoire : les designs reposant sur un seul
+    réplicat mesuré sont comptés PAR CLASSE et rapportés.
     """
     classes = classement["classes"]
     kd_par_nom = {l["name"]: valeur_numerique(l.get("kd", "")) for l in result}
@@ -957,29 +982,29 @@ def populations(tour: str,
             "cas_b": sum(1 for c in classes.values() if c == "CAS_B_DISCORDANT"),
             "sans_replicat": sum(1 for c in classes.values() if c == "SANS_REPLICAT"),
         },
-        "marqueurs_d_ambiguite": classement["marqueurs"],
+        "n_designs_sur_un_seul_replicat_mesure_par_classe": {
+            classe: sum(
+                1 for nom, marques in classement["marqueurs"].items()
+                if "un seul replicat mesure" in marques and classes[nom] == classe
+            )
+            for classe in ("POSITIF", "NEGATIF")
+        },
+        "marqueurs": classement["marqueurs"],
     }
 
 
-# Clauses du gel que l'écriture des points 1 à 4 a révélées sous-spécifiées.
-# AUCUNE n'est tranchée par le code : chacune est nommée, et le nombre de
-# designs qu'elle peut déplacer est compté et rapporté.
-AMBIGUITES_DU_POINT_4 = {
-    "A": "Qu'est-ce qu'un réplicat MESURÉ ? Le gel nomme `nc_adjusted_expression = none` "
-         "pour l'expression et `binding = unknown` pour l'étiquette, et l'inventaire les a "
-         "trouvés en coïncidence exacte sur 162 réplicats. Le gel ne dit pas lequel "
-         "gouverne si la coïncidence cessait.",
-    "B": "Un design n'ayant qu'UN SEUL réplicat mesuré est-il concordant par défaut ou "
-         "indéterminé ? Le gel parle de réplicats mesurés « discordants » sans traiter le "
-         "singleton, trivialement concordant pour un ensemble mais non attesté par "
-         "reproduction.",
-    "C": "À quel NIVEAU le seuil de la sensibilité kd s'applique-t-il ? Le gel écrit "
-         "« kd, aux niveaux design et replicat des deux tours » sans trancher. Les deux "
-         "niveaux ne portent pas les mêmes valeurs en R1.",
-    "D": "Un design du cas b ou du cas a qui porterait un `kd` renseigné serait-il positif "
-         "sous la sensibilité ? Le gel pose la sensibilité sur la classe positive, mais la "
-         "population d'évaluation est définie par le statut de liaison, non par kd.",
-}
+# Les quatre clauses sous-spécifiées révélées par l'écriture des points 1 à 4
+# (commit e084172) ont été AMENDÉES AU GEL en version 0.9.0, bloc
+# `amendements_du_point_4`. Ce script les applique et n'en tranche aucune.
+#
+#   A — `nc_adjusted_expression` gouverne ; divergence avec `binding` → CONFORMITE
+#   B — un seul réplicat mesuré : concordant par défaut, et compté au verdict
+#   C — seuil de la sensibilité kd au niveau DESIGN
+#   D — un design exclu n'est jamais positif sous la sensibilité
+#
+# Le gel inscrit aussi qu'une clause qui ne mord pas sur ce jeu n'est pas pour
+# autant résolue : A, C et D sont sans effet sur les effectifs d'Adaptyv EGFR, et
+# un autre jeu les ferait mordre.
 
 
 def regime_du_tour(gel: dict[str, Any], tour: str) -> str:

@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.8.0 |
+| Version | 0.9.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, mais **le point d'entrée ne calcule pas encore** (voir §0) : le passage à `gele` ne peut pas se faire sur la prémisse d'un script qui calcule |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-30 — **correction d'une affirmation fausse** : le corps de l'évaluation n'est pas écrit, contrairement à ce que le dépôt affirmait depuis `bf5dc68` |
+| Dernière modification | 2026-11-30 — **quatre amendements du point 4** : réplicat mesuré, réplicat unique, niveau du seuil `kd`, design exclu sous la sensibilité |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.8.0 |
-| Gel — SHA-256 | `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` |
-| Gel — empreintes remplacées | 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.9.0 |
+| Gel — SHA-256 | `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` |
+| Gel — empreintes remplacées | 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -576,6 +576,30 @@ Jamais en silence, jamais par rang fictif. Le verdict porte **les deux effectifs
 Le README de R1 dit pourquoi : `expression` est le chargement protéique **brut** sur le capteur, qu'une liaison non spécifique élevée peut gonfler artificiellement ; `nc_adjusted_expression` est le même chargement **après soustraction du contrôle négatif** et recoupement par un dosage protéique indépendant (inv. §4 et §8). La colonne corrigée porte l'information, la brute ne la porte pas.
 
 `nc_adjusted_expression` **n'existe pas en R2** (inv. §9). Le codage n'est donc pas porté par la même colonne d'un tour à l'autre, et le code ne peut pas appliquer une règle unique sans distinguer les deux tours.
+
+#### Les quatre amendements du point 4 — version 0.9.0
+
+> Quatre clauses sous-spécifiées révélées par l'écriture des points 1 à 4 de l'assemblage (commit `e084172`). Chacune est tranchée ici, avec son motif et avec le fait mesuré qui en chiffre la portée.
+>
+> **Une clause qui ne mord pas sur ce jeu n'est pas pour autant résolue.** Trois des quatre sont sans effet sur les effectifs d'Adaptyv EGFR, et c'est mesuré, non supposé. Cela ne les rend pas superflues : un autre jeu les ferait mordre, et une clause laissée implicite parce qu'elle ne mord pas aujourd'hui est une clause qu'on tranchera un jour **sous la pression d'un résultat**.
+
+**A — `nc_adjusted_expression` gouverne.** Un réplicat est **mesuré** si et seulement si cette colonne ne vaut pas `none`. `binding = unknown` en est le **corollaire attendu**, non la définition. Une divergence entre les deux fait sortir en **`CONFORMITE`** : l'inventaire a établi leur coïncidence exacte sur les 461 réplicats de R1, donc si elle cessait, la donnée ne serait plus celle dont les effectifs sont consignés. *Fait mesuré : zéro divergence sur 461 réplicats.*
+
+**B — un seul réplicat mesuré : concordant par défaut.** Le design **reste dans la population d'évaluation** et prend la classe de ce réplicat.
+
+> **Le motif n'est pas l'accord avec l'inventaire**, et il n'est pas invoqué. Si l'autre lecture avait été retenue, c'est **l'inventaire qui aurait été corrigé** par une entrée de journal, non la lecture qui aurait été choisie pour lui donner raison. Le dire est nécessaire : l'inventaire portait déjà 127 depuis le 2026-11-29, et laisser croire que ce chiffre a motivé la décision inverserait l'ordre entre la mesure et la règle.
+
+Le motif est la **cohérence entre tours**. Exiger la reproduction pour établir un statut serait défendable en soi, mais **R2 ne la satisfait sur aucun de ses 380 designs** : son étiquette vit au niveau du design, sans contrôle de concordance, et son cas b est vide par construction. Exiger la reproduction du singleton de R1 pendant que R2 en est dispensé — alors que **R2 porte seul l'exercice** — serait appliquer deux standards à une même question, et le plus exigeant ne serait pas appliqué au tour qui décide.
+
+S'y ajoute la **lettre de la clause** : le cas b parle de réplicats mesurés « **discordants** », et un ensemble d'un élément n'a pas de discordance. La lecture écartée ajouterait une condition — *au moins deux réplicats mesurés* — qui n'est écrite nulle part.
+
+**Contrepartie obligatoire** : le nombre de designs reposant sur un seul réplicat mesuré est **rapporté au verdict, par tour et par classe**. On ne les exclut pas, on les rend **visibles** : un lecteur doit pouvoir voir combien de la population tient sur une mesure non reproduite.
+
+*Fait mesuré : R1 — **un** design, `blyncha-sequence42`, un seul réplicat, mesuré, `binding = False`, donc établi négatif. Sous la lecture écartée : 126 évalués, 118 négatifs, 21 au cas b. R2 — sans objet.* **C'est le seul des quatre amendements qui déplace un chiffre**, et les effectifs de l'inventaire ne tiennent que sous cette lecture, désormais écrite au lieu d'être tacite.
+
+**C — le seuil de la sensibilité `kd` s'applique au niveau DESIGN**, et à ce niveau seul. Motif : la sensibilité **repartitionne** la classe positive, et celle-ci est définie au niveau du design dans les deux tours. Lire `kd` au niveau du réplicat partitionnerait à un autre grain que la classe repartitionnée, et exigerait une règle d'agrégation réplicat → design pour `kd` — une décision de plus, non écrite. *Fait mesuré : 5 positifs aux deux niveaux en R1, différence symétrique vide.*
+
+**D — un design exclu n'est jamais positif sous la sensibilité**, quel que soit son `kd`. Motif : la population d'évaluation est définie par le **statut de liaison**, et la sensibilité repartitionne **à l'intérieur** de cette population — elle n'y fait entrer personne. Permettre à un `kd` de réintégrer un design exclu ferait de la sensibilité une seconde définition de la population, et non une seconde lecture de la classe positive. *Fait mesuré : aucun des 75 exclus de R1 ne porte de `kd`, à aucun niveau.*
 
 #### Règle de concordance de R1, et définition du cas b
 

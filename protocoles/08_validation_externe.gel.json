@@ -1,6 +1,40 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.8.0",
+  "version": "0.9.0",
+  "amendements_du_point_4": {
+    "amende_en_version": "0.9.0",
+    "date": "2026-11-30",
+    "origine": "Quatre clauses sous-specifiees revelees par l'ecriture des points 1 a 4 de l'assemblage, commit e084172. Chacune est tranchee ici, avec son motif, et avec le fait mesure qui en chiffre la portee sur ce jeu.",
+    "clause_commune": "UNE CLAUSE QUI NE MORD PAS SUR CE JEU N'EST PAS POUR AUTANT RESOLUE. Trois des quatre amendements ci-dessous sont sans effet sur les effectifs du jeu Adaptyv EGFR, et c'est mesure et non suppose. Cela ne les rend pas superflus : un autre jeu les ferait mordre, et une clause qu'on laisse implicite parce qu'elle ne mord pas aujourd'hui est une clause qu'on tranchera un jour sous la pression d'un resultat. Les quatre sont donc tranchees maintenant, avant tout calcul.",
+    "A_replicat_mesure": {
+      "question": "Qu'est-ce qu'un replicat MESURE, et que faire si 'nc_adjusted_expression = none' et 'binding = unknown' divergeaient ?",
+      "tranchee": "nc_adjusted_expression GOUVERNE l'expression en R1. Un replicat est MESURE si et seulement si sa valeur de nc_adjusted_expression n'est pas 'none'. La valeur 'binding = unknown' en est le COROLLAIRE ATTENDU, non la definition.",
+      "divergence_fatale": "Une divergence entre les deux fait sortir en CONFORMITE. Motif : l'inventaire a etabli leur coincidence EXACTE sur les 461 replicats de R1 ; si elle cessait, la donnee ne serait plus celle qui a ete documentee, et poursuivre reviendrait a evaluer un jeu different de celui dont les effectifs sont consignes.",
+      "fait_mesure": "ZERO divergence sur les 461 replicats de R1, verifie le 2026-11-30. R2 ne porte pas nc_adjusted_expression et n'est pas concerne."
+    },
+    "B_replicat_unique": {
+      "question": "Un design n'ayant qu'UN SEUL replicat mesure est-il concordant par defaut, donc etabli, ou indetermine, donc au cas b ?",
+      "tranchee": "CONCORDANT PAR DEFAUT. Un design dont un seul replicat est mesure RESTE DANS LA POPULATION D'EVALUATION, sa classe etant celle de ce replicat.",
+      "motif_qui_n_est_pas_retenu": "L'accord avec les effectifs de l'inventaire N'EST PAS UNE RAISON, et n'est pas invoque ici. Si l'autre lecture avait ete retenue, c'est l'inventaire qui aurait ete corrige par une entree de journal, et non la lecture qui aurait ete choisie pour lui donner raison. Le dire explicitement est necessaire : l'inventaire portait deja 127 depuis le 2026-11-29, et laisser croire que ce chiffre a motive la decision inverserait l'ordre entre la mesure et la regle.",
+      "motif_retenu_coherence_entre_tours": "Exiger la REPRODUCTION pour etablir un statut serait defendable en soi, mais R2 NE LA SATISFAIT SUR AUCUN de ses 380 designs : son etiquette de liaison vit au niveau du design, sans aucun controle de concordance entre replicats, et son cas b est vide PAR CONSTRUCTION. Exiger la reproduction du singleton de R1 pendant que R2 en est entierement dispense — alors que R2 PORTE SEUL L'EXERCICE depuis la version 0.6.0 — serait appliquer deux standards a une meme question. Le standard le plus exigeant ne serait pas applique au tour qui decide.",
+      "motif_retenu_lettre_de_la_clause": "La clause du cas b parle de replicats mesures 'DISCORDANTS'. Un ensemble d'un seul element n'a pas de discordance : il n'y a rien a contredire. La lecture 'indetermine' ajouterait donc une condition — AU MOINS DEUX replicats mesures — qui n'est ecrite nulle part dans le gel, et qui serait une exigence nouvelle presentee comme une interpretation.",
+      "contrepartie_obligatoire": "Le nombre de designs reposant sur UN SEUL replicat mesure est RAPPORTE AU VERDICT, par tour et par classe. On ne les exclut pas, on les rend VISIBLES : un lecteur doit pouvoir voir combien de la population d'evaluation tient sur une mesure non reproduite. Le champ est inscrit a 'sorties'.",
+      "fait_mesure": "R1 : UN design, 'blyncha-sequence42', un seul replicat, mesure, binding = 'False', donc etabli NEGATIF. Sous la lecture ecartee il serait passe au cas b : 126 evalues, 118 negatifs, 21 au cas b. R2 : sans objet, l'etiquette y vivant au design.",
+      "portee_declaree": "C'est le SEUL des quatre amendements qui deplace un chiffre. Les effectifs de l'inventaire — 127 evalues, 119 negatifs, 20 au cas b — ne tiennent que sous cette lecture, et elle est desormais ecrite au gel au lieu d'etre une convention tacite."
+    },
+    "C_niveau_du_seuil_kd": {
+      "question": "A quel niveau le seuil de la sensibilite kd s'applique-t-il ? Le gel ecrivait 'kd, aux niveaux design et replicat des deux tours' sans trancher.",
+      "tranchee": "AU NIVEAU DESIGN. Le seuil porte sur la colonne 'kd' du result_summary du tour, et sur elle seule.",
+      "motif": "La sensibilite REPARTITIONNE la classe positive, et la classe positive est definie AU NIVEAU DU DESIGN dans les deux tours — par le drapeau binding au design en R2, par la regle de concordance appliquee au design en R1. Une sensibilite qui lirait kd au niveau du replicat partitionnerait a un autre grain que celui de la classe qu'elle repartitionne, et il faudrait alors declarer une regle d'agregation replicat vers design pour kd, c'est-a-dire une decision de plus, non ecrite.",
+      "fait_mesure": "Les deux niveaux donnent 5 positifs en R1, et la difference symetrique des deux ensembles est VIDE. 8 designs etablis portent un kd au niveau design, 8 au niveau replicat. Le choix ne deplace donc aucun chiffre sur ce jeu."
+    },
+    "D_design_exclu_portant_un_kd": {
+      "question": "Un design exclu au cas a ou au cas b, mais portant un kd renseigne, serait-il positif sous la sensibilite ?",
+      "tranchee": "NON. Un design exclu NE PEUT JAMAIS etre positif sous la sensibilite, QUEL QUE SOIT son kd.",
+      "motif": "La population d'evaluation est definie par le STATUT DE LIAISON, et la sensibilite ne fait que REPARTITIONNER A L'INTERIEUR de cette population : elle n'y fait entrer personne. Permettre a un kd de reintegrer un design exclu reviendrait a faire de la sensibilite une seconde definition de la population, et non une seconde lecture de la classe positive — deux objets que le gel tient separes depuis la version 0.3.0. Un design non exprime dont un kd apparaitrait serait d'ailleurs une contradiction de la donnee, non une mesure a recuperer.",
+      "fait_mesure": "AUCUN des 75 designs exclus de R1 — 55 au cas a, 20 au cas b — ne porte de kd, ni au niveau design ni au niveau replicat. Le cas ne se presente donc pas sur ce jeu."
+    }
+  },
   "point_d_entree_ne_calcule_pas_encore": {
     "constate_le": "2026-11-30",
     "valeur": true,
@@ -347,6 +381,8 @@
       "jamais_promue": true,
       "colonne": "kd, aux niveaux design et replicat des deux tours (inventaire sections 1.1, 1.2, 1.4, 1.5)",
       "seuil": "kd STRICTEMENT inferieur a 1,0e-5 M",
+      "niveau_d_application": "LE NIVEAU DESIGN, et lui seul : la colonne 'kd' du result_summary du tour. Voir 'amendements_du_point_4.C_niveau_du_seuil_kd'.",
+      "un_design_exclu_n_est_jamais_positif": "Un design exclu au cas a ou au cas b ne peut JAMAIS etre positif sous cette variante, quel que soit son kd : la sensibilite repartitionne a l'interieur de la population d'evaluation et n'y fait entrer personne. Voir 'amendements_du_point_4.D_design_exclu_portant_un_kd'.",
       "unite": "molaire (M)",
       "unite_est_une_deduction": true,
       "motif_unite": "L'unite n'est ecrite dans aucune source : ni dans l'en-tete des fichiers, ni dans les README des deux depots. Elle est deduite de l'ordre de grandeur des valeurs (1e-9 a 3e-5) et de ce que les README decrivent un ajustement BLI 1:1 produisant une constante d'affinite KD (inventaire section 3). Elle est inscrite comme deduction et non comme lecture, et le manifeste la porte comme telle.",
@@ -829,7 +865,9 @@
       "effectifs": "R1 : 20 designs, dont les replicats portent l'ensemble de valeurs {'False', 'unknown'} et dont nc_adjusted_expression est discordant sur les memes 20 designs, le croisement etant exact (inventaire sections 4 et 7). R2 : AUCUN, son etiquette de liaison vivant au niveau du design et ses 22 non exprimes l'etant sur tous leurs replicats (inventaire sections 4 et 9).",
       "r2_non_concerne": "R2 n'est pas concerne par le cas b. La clause est ecrite pour les deux tours parce qu'elle doit l'etre avant de connaitre le jeu, mais son effectif y est nul et le verdict l'ecrit comme tel plutot que de taire la ligne."
     },
-    "regle_de_concordance_r1": "R1 n'ayant pas d'etiquette de liaison au niveau du design, celle du design s'obtient de ses replicats : si tous les replicats sont non exprimes, cas a ; si une partie seulement l'est, ou si les replicats mesures se contredisent sur la presence de liaison, cas b ; si tous les replicats sont mesures et concordants, le design prend cette etiquette et son statut est ETABLI. Les cinq configurations observees a l'inventaire se repartissent sans reste : {'False'} 119 designs etablis negatifs, {'True'} 6 etablis positifs, {'weak'} 2 etablis positifs, {'False','unknown'} 20 en cas b, {'unknown'} 55 en cas a (inventaire section 7). Les configurations non observees sont couvertes par la regle et non par l'enumeration.",
+    "definition_du_replicat_mesure": "Un replicat est MESURE si et seulement si sa valeur de 'nc_adjusted_expression' n'est pas 'none'. Voir 'amendements_du_point_4.A_replicat_mesure' : cette colonne gouverne, 'binding = unknown' en est le corollaire attendu, et une divergence entre les deux fait sortir en CONFORMITE.",
+    "replicat_unique_concordant_par_defaut": "Un design dont UN SEUL replicat est mesure est CONCORDANT PAR DEFAUT : il reste dans la population d'evaluation et prend la classe de ce replicat. Voir 'amendements_du_point_4.B_replicat_unique' pour le motif — coherence entre tours, R2 n'exigeant la reproduction sur aucun de ses 380 designs — et pour la contrepartie obligatoire : le nombre de designs reposant sur un seul replicat mesure est rapporte au verdict, par tour et par classe.",
+    "regle_de_concordance_r1": "R1 n'ayant pas d'etiquette de liaison au niveau du design, celle du design s'obtient de ses replicats : si tous les replicats sont non exprimes, cas a ; si une partie seulement l'est, ou si les replicats mesures se contredisent sur la presence de liaison, cas b ; si tous les replicats sont mesures et concordants, le design prend cette etiquette et son statut est ETABLI. Un seul replicat mesure suffit a etablir le statut, un ensemble d'un element n'ayant pas de discordance. Les cinq configurations observees a l'inventaire se repartissent sans reste : {'False'} 119 designs etablis negatifs, {'True'} 6 etablis positifs, {'weak'} 2 etablis positifs, {'False','unknown'} 20 en cas b, {'unknown'} 55 en cas a (inventaire section 7). Les configurations non observees sont couvertes par la regle et non par l'enumeration.",
     "sensibilite_declaree_cas_b": {
       "id": "majorite_sur_replicats_mesures",
       "statut": "sensibilite_declaree",
@@ -1040,6 +1078,7 @@
       "definition_liant_regle_principale_ou_sensibilite",
       "n_exclus_cas_a_non_exprimes",
       "n_exclus_cas_b_replicats_discordants",
+      "n_designs_sur_un_seul_replicat_mesure_par_tour_et_par_classe",
       "auc_sensibilite_seuil_kd_strict",
       "auc_sensibilite_majorite_cas_b",
       "n_valeurs_kd_censurees",
@@ -1167,7 +1206,8 @@
     "Le caractere hors etalonnage : ce jeu n'entre pas dans le critere de reussite du projet.",
     "L'unite d'analyse (le design), la cle d'identite (SHA-256 de la sequence en majuscules) et l'absence d'agregation.",
     "La population d'evaluation restreinte aux designs dont le statut de liaison est ETABLI, l'exclusion declaree et chiffree de ses deux cas — non exprimes, et replicats mesures discordants —, l'interdiction du rang fictif et de l'exclusion silencieuse, et le controle descriptif obligatoire de distribution entre chaque groupe exclu et la population incluse.",
-    "La definition de la classe positive par le drapeau binding d'Adaptyv, le placement de sa valeur 'weak' de R1 en classe positive, et la regle de concordance qui etablit l'etiquette d'un design de R1 depuis ses replicats.",
+    "La definition de la classe positive par le drapeau binding d'Adaptyv, le placement de sa valeur 'weak' de R1 en classe positive, et la regle de concordance qui etablit l'etiquette d'un design de R1 depuis ses replicats — y compris qu'un seul replicat mesure suffit a l'etablir, avec l'obligation de rapporter combien de designs en dependent.",
+    "Les quatre amendements du point 4 : nc_adjusted_expression gouverne l'expression en R1 et une divergence avec binding sort en CONFORMITE ; un replicat mesure unique est concordant par defaut ; le seuil de la sensibilite kd s'applique au niveau design ; un design exclu n'est jamais positif sous la sensibilite.",
     "Le codage de l'expression par colonne et par tour : nc_adjusted_expression en R1, expression en R2, et l'interdiction d'utiliser la colonne expression de R1 a cette fin.",
     "Les deux sensibilites declarees — seuil kd strictement inferieur a 1,0e-5 M, et majorite sur les replicats mesures du cas b —, leur statut de sensibilite jamais promue, et l'obligation de les rapporter en regard de la regle principale.",
     "Les cinq lignes de base triviales calculees depuis la colonne sequence, leur caractere obligatoire, la statistique de comparaison sans orientation, et la regle de lecture ASYMETRIQUE : un depassement est un resultat fort, un non-depassement est un resultat affaibli qui ne demontre pas l'absence d'apport.",

@@ -126,9 +126,11 @@ def main() -> int:
             print("    %-28s %4d identifiants, %4d non couverts"
                   % (role, infos["n_identifiants"], infos["n_designs_non_couverts"]))
 
-        marqueurs = pop["marqueurs_d_ambiguite"]
+        print("  designs sur UN SEUL réplicat mesuré, par classe : %s"
+              % pop["n_designs_sur_un_seul_replicat_mesure_par_classe"])
+        marqueurs = pop["marqueurs"]
         print()
-        print("  designs portant un marqueur d'ambiguïté : %d" % len(marqueurs))
+        print("  designs portant un marqueur : %d" % len(marqueurs))
         groupes: dict[str, list[str]] = {}
         for nom, marques in marqueurs.items():
             for marque in marques:
@@ -140,11 +142,16 @@ def main() -> int:
         print()
 
     print("=" * 78)
-    print("AMBIGUÏTÉS RELEVÉES À L'ÉCRITURE DES POINTS 1 À 4 — aucune tranchée")
+    print("AMENDEMENTS DU POINT 4 — tranchés au gel en version 0.9.0")
     print("=" * 78)
-    for cle, texte in sorted(module.AMBIGUITES_DU_POINT_4.items()):
-        print("  %s. %s" % (cle, texte))
-        print()
+    print("  A  nc_adjusted_expression gouverne ; divergence avec binding -> CONFORMITE")
+    print("  B  un seul réplicat mesuré : concordant par défaut, et compté au verdict")
+    print("  C  seuil de la sensibilité kd au niveau DESIGN")
+    print("  D  un design exclu n'est jamais positif sous la sensibilité")
+    print()
+    print("  Une clause qui ne mord pas sur ce jeu n'est pas pour autant résolue :")
+    print("  A, C et D sont sans effet sur les effectifs, un autre jeu les ferait mordre.")
+    print()
 
     if ecarts:
         print("ÉCARTS : %d" % len(ecarts))

@@ -3912,3 +3912,105 @@ séparément.
 - `sha256sum -c` passe ; versions concordantes à 0.8.0 entre gel et en-tête.
 - `git diff` vide sur `protocoles/07_validation.*` et `src/criblage/` ; clones intacts.
 - Le script sort toujours en **`GEL_PROVISOIRE`, code 6**.
+
+---
+
+## 2026-11-30 — Gel 08 en 0.9.0 : les quatre ambiguïtés du point 4 tranchées
+
+Gel 08 de **0.8.0 à 0.9.0**. Les quatre clauses sous-spécifiées révélées par l'écriture des
+points 1 à 4 de l'assemblage (commit `e084172`) sont amendées. Statut toujours **`redaction`**,
+aucune écriture des points 5 à 10.
+
+**Clause commune inscrite aux quatre** : *une clause qui ne mord pas sur ce jeu n'est pas pour
+autant résolue*. Trois des quatre sont sans effet sur les effectifs d'Adaptyv EGFR, et c'est
+mesuré, non supposé. Cela ne les rend pas superflues : un autre jeu les ferait mordre, et une
+clause laissée implicite parce qu'elle ne mord pas aujourd'hui est une clause qu'on tranchera un
+jour **sous la pression d'un résultat**.
+
+### A — `nc_adjusted_expression` gouverne l'expression en R1
+
+Un réplicat est **mesuré** si et seulement si cette colonne ne vaut pas `none`.
+`binding = unknown` en est le **corollaire attendu**, non la définition. Une divergence entre les
+deux fait sortir en **`CONFORMITE`** : l'inventaire a établi leur coïncidence exacte sur les 461
+réplicats de R1 ; si elle cessait, la donnée ne serait plus celle qui a été documentée, et
+poursuivre reviendrait à évaluer un jeu différent de celui dont les effectifs sont consignés.
+
+**Fait mesuré : zéro divergence sur 461 réplicats.** R2 ne porte pas cette colonne.
+
+### B — un seul réplicat mesuré : concordant par défaut
+
+Le design **reste dans la population d'évaluation**, sa classe étant celle de ce réplicat.
+
+**Le motif n'est pas l'accord avec l'inventaire, et il n'est pas invoqué.** Si l'autre lecture
+avait été retenue, c'est **l'inventaire qui aurait été corrigé** par une entrée de journal, et
+non la lecture qui aurait été choisie pour lui donner raison. Le dire explicitement est
+nécessaire : l'inventaire portait déjà 127 depuis le 2026-11-29, et laisser croire que ce chiffre
+a motivé la décision **inverserait l'ordre entre la mesure et la règle**.
+
+**Le motif est la cohérence entre tours.** Exiger la reproduction pour établir un statut serait
+défendable en soi, mais **R2 ne la satisfait sur aucun de ses 380 designs** : son étiquette vit
+au niveau du design, sans aucun contrôle de concordance entre réplicats, et son cas b est vide
+par construction. Exiger la reproduction du singleton de R1 pendant que R2 en est entièrement
+dispensé — alors que **R2 porte seul l'exercice** depuis la version 0.6.0 — serait appliquer deux
+standards à une même question, et le standard le plus exigeant ne serait pas appliqué au tour
+qui décide.
+
+**S'y ajoute la lettre de la clause.** Le cas b parle de réplicats mesurés « **discordants** », et
+un ensemble d'un seul élément n'a pas de discordance : il n'y a rien à contredire. La lecture
+écartée ajouterait une condition — *au moins deux réplicats mesurés* — qui n'est écrite nulle
+part, et qui serait une exigence nouvelle présentée comme une interprétation.
+
+**Contrepartie obligatoire** : le nombre de designs reposant sur un seul réplicat mesuré est
+**rapporté au verdict, par tour et par classe**. On ne les exclut pas, on les rend **visibles** —
+un lecteur doit pouvoir voir combien de la population d'évaluation tient sur une mesure non
+reproduite. Le champ `n_designs_sur_un_seul_replicat_mesure_par_tour_et_par_classe` est ajouté à
+`sorties`.
+
+**Fait mesuré** : R1 — **un** design, `blyncha-sequence42`, un seul réplicat, mesuré,
+`binding = False`, donc établi **négatif**. Sous la lecture écartée il passait au cas b : 126
+évalués, 118 négatifs, 21 au cas b. R2 — sans objet.
+
+**C'est le seul des quatre amendements qui déplace un chiffre.** Les effectifs de l'inventaire —
+127 évalués, 119 négatifs, 20 au cas b — ne tiennent que sous cette lecture, et elle est
+désormais **écrite au gel** au lieu d'être une convention tacite.
+
+### C — le seuil de la sensibilité `kd` s'applique au niveau DESIGN
+
+Le gel écrivait « kd, aux niveaux design et replicat des deux tours » sans trancher. Le seuil
+porte désormais sur la colonne `kd` du `result_summary`, et sur elle seule.
+
+**Motif** : la sensibilité **repartitionne** la classe positive, et la classe positive est définie
+**au niveau du design** dans les deux tours — drapeau `binding` au design en R2, règle de
+concordance appliquée au design en R1. Une sensibilité lisant `kd` au niveau du réplicat
+partitionnerait à un autre grain que celui de la classe qu'elle repartitionne, et exigerait une
+règle d'agrégation réplicat → design pour `kd`, c'est-à-dire **une décision de plus, non
+écrite**.
+
+**Fait mesuré : 5 positifs aux deux niveaux en R1, différence symétrique vide.** 8 designs
+établis portent un `kd` à chacun des deux niveaux. Le choix ne déplace aucun chiffre ici.
+
+### D — un design exclu n'est jamais positif sous la sensibilité
+
+Quel que soit son `kd`.
+
+**Motif** : la population d'évaluation est définie par le **statut de liaison**, et la sensibilité
+ne fait que **repartitionner à l'intérieur** de cette population : elle n'y fait entrer personne.
+Permettre à un `kd` de réintégrer un design exclu ferait de la sensibilité une **seconde
+définition de la population**, et non une seconde lecture de la classe positive — deux objets que
+le gel tient séparés depuis la version 0.3.0. Un design non exprimé dont un `kd` apparaîtrait
+serait d'ailleurs une contradiction de la donnée, non une mesure à récupérer.
+
+**Fait mesuré : aucun des 75 designs exclus de R1** — 55 au cas a, 20 au cas b — **ne porte de
+`kd`**, ni au niveau design ni au niveau réplicat.
+
+### Vérifications
+
+- Gel valide, version **0.9.0**, statut `redaction`, `en_attente` vide, six points levés.
+- Blocs hérités du gel 07 toujours égaux par comparaison simple ; empreinte du gel 07 inchangée.
+- Empreinte du gel inscrite à l'en-tête du `.md` égale à l'empreinte réelle :
+  `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360`.
+- `sha256sum -c` passe ; versions concordantes à 0.9.0.
+- `git diff` vide sur `protocoles/07_validation.*` et `src/criblage/` ; clones intacts.
+- **Les quatorze effectifs tombent à l'identique après amendement** : R1 127/8/119/5/122/55/20,
+  R2 380/55/325/46/334/22/0. Aucun amendement n'a déplacé un chiffre sans qu'on l'ait voulu.
+- Le point d'entrée sort toujours en `GEL_PROVISOIRE`, code 6.
