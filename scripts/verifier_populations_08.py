@@ -20,6 +20,7 @@ du gel qui ne dit pas ce qu'on croyait. L'écart est un résultat.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -61,8 +62,13 @@ def charger_module():
 
 
 def obtenus(module, tour: str) -> dict:
+    # La table des colonnes de jointure est lue du gel : le vérificateur le
+    # charge donc, sans passer par les quatre contrôles du point d'entrée.
+    gel = json.loads(
+        (DEPOT / "protocoles" / "08_validation_externe.gel.json").read_text(encoding="utf-8")
+    )
     charges = module.charger_tour(tour)
-    jointure = module.joindre_tour(tour, charges)
+    jointure = module.joindre_tour(tour, charges, gel)
     if tour == "R1":
         classement = module.classer_designs_r1(charges["result"], charges["replicate"])
     else:

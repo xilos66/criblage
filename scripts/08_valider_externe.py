@@ -725,18 +725,64 @@ FICHIERS_PAR_TOUR: dict[str, dict[str, str]] = {
     },
 }
 
-# Colonne portant l'identifiant de jointure, par fichier. Lu du gel à
-# l'exécution ; cette table en est le miroir opérationnel et le gel reste la
-# source (`traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier`).
-COLONNE_JOINTURE: dict[str, str] = {
-    "result": "name",
-    "replicate": "name",
-    "similarite": "id",
-    "classeur": "candidate_id",
-    "destress_binder_only": "design_name",
-    "destress_binder_with_egfr": "design_name",
-    "foldseek": "common_id",
-}
+ROLES_DE_FICHIER = (
+    "result", "replicate", "similarite", "classeur",
+    "destress_binder_only", "destress_binder_with_egfr", "foldseek",
+)
+
+
+def colonnes_de_jointure(gel: dict[str, Any]) -> dict[str, str]:
+    """Table rôle → colonne de jointure, LUE DU GEL et non redéclarée ici.
+
+    Gel, `traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier`.
+    Le gel la tient par CHEMIN de fichier ; `FICHIERS_PAR_TOUR` donne le chemin
+    de chaque rôle, et la correspondance se fait par préfixe de chemin.
+
+    Deux normalisations sont nécessaires et déclarées : la clé du classeur porte
+    un suffixe de prose (« , feuille Experiments ») et la valeur de
+    `destress_binder_only` en porte un autre (« , apres de-suffixage »). Seul le
+    premier segment avant la virgule est retenu comme nom de colonne.
+
+    Les sept rôles doivent être couverts : un rôle absent de la table du gel
+    fait sortir en CONFIGURATION.
+    """
+    try:
+        brut = gel["traitement"]["deux_cles_distinctes"]["cle_de_jointure"]["colonne_par_fichier"]
+    except KeyError as erreur:
+        raise ErreurConfiguration(
+            "le gel ne porte pas `colonne_par_fichier` : la table de jointure est illisible",
+            remede="le code lit ses valeurs opérationnelles du gel et ne les redéclare pas",
+        ) from erreur
+
+    # Chemin relatif → colonne, en retirant les annotations de prose.
+    par_chemin: dict[str, str] = {}
+    for cle, valeur in brut.items():
+        chemin = cle.split(",")[0].strip()
+        par_chemin[chemin] = valeur.split(",")[0].strip()
+
+    table: dict[str, str] = {}
+    manquants: list[str] = []
+    for role in ROLES_DE_FICHIER:
+        chemin = None
+        for fichiers in FICHIERS_PAR_TOUR.values():
+            if role in fichiers:
+                chemin = fichiers[role]
+                break
+        if chemin is None or chemin not in par_chemin:
+            manquants.append(role)
+            continue
+        table[role] = par_chemin[chemin]
+
+    if manquants:
+        raise ErreurConfiguration(
+            f"{len(manquants)} rôle(s) de fichier absent(s) de la table de jointure du gel",
+            remede=(
+                "la table du gel doit couvrir les sept rôles ; une table partielle "
+                "ferait joindre un fichier sur une colonne devinée"
+            ),
+            details={"manquants": manquants, "chemins_au_gel": sorted(par_chemin)},
+        )
+    return table
 
 
 def charger_tour(tour: str) -> dict[str, list[dict[str, str]]]:
@@ -763,19 +809,24 @@ def charger_tour(tour: str) -> dict[str, list[dict[str, str]]]:
 # --------------------------------------------------------------------------
 
 def joindre_tour(tour: str,
-                 charges: dict[str, list[dict[str, str]]]) -> dict[str, Any]:
+                 charges: dict[str, list[dict[str, str]]],
+                 gel: dict[str, Any]) -> dict[str, Any]:
     """Point 2 — apparie chaque fichier au `result_summary` du tour.
 
     Gel, `traitement.deux_cles_distinctes.cle_de_jointure` : un identifiant
     présent dans un fichier de métrique et ABSENT du result_summary fait sortir
     en CONFORMITE. L'inverse est normal et relève de la population réelle.
+
+    La table des colonnes de jointure est LUE DU GEL par
+    `colonnes_de_jointure`, non redéclarée ici.
     """
+    table = colonnes_de_jointure(gel)
     noms = {ligne["name"] for ligne in charges["result"]}
     couverture: dict[str, dict[str, Any]] = {}
     for role, lignes in charges.items():
         if role == "result":
             continue
-        colonne = COLONNE_JOINTURE[role]
+        colonne = table[role]
         identifiants = set()
         for ligne in lignes:
             brut = ligne.get(colonne, "")
