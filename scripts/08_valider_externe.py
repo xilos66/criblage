@@ -704,6 +704,284 @@ def evaluer_temoin(nom: str,
 # Point d'entrée
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# Point 1 — chargement des fichiers, par tour
+# --------------------------------------------------------------------------
+
+FICHIERS_PAR_TOUR: dict[str, dict[str, str]] = {
+    "R1": {
+        "result": "r1/results/result_summary.csv",
+        "replicate": "r1/results/replicate_summary.csv",
+        "similarite": "r1/results/sequence_similarity.csv",
+        "classeur": "r1/results/docking_predictions/predicted_binding_metrics.xlsx",
+    },
+    "R2": {
+        "result": "r2/results/result_summary.csv",
+        "replicate": "r2/results/replicate_summary.csv",
+        "similarite": "r2/results/sequence_similarity.csv",
+        "destress_binder_only": "r2/results/destress_binder_only.csv",
+        "destress_binder_with_egfr": "r2/results/destress_binder_with_egfr.csv",
+        "foldseek": "r2/results/foldseek_results.tsv",
+    },
+}
+
+# Colonne portant l'identifiant de jointure, par fichier. Lu du gel à
+# l'exécution ; cette table en est le miroir opérationnel et le gel reste la
+# source (`traitement.deux_cles_distinctes.cle_de_jointure.colonne_par_fichier`).
+COLONNE_JOINTURE: dict[str, str] = {
+    "result": "name",
+    "replicate": "name",
+    "similarite": "id",
+    "classeur": "candidate_id",
+    "destress_binder_only": "design_name",
+    "destress_binder_with_egfr": "design_name",
+    "foldseek": "common_id",
+}
+
+
+def charger_tour(tour: str) -> dict[str, list[dict[str, str]]]:
+    """Point 1 — charge les fichiers du tour. Lecture seule, aucune écriture."""
+    if tour not in FICHIERS_PAR_TOUR:
+        raise ErreurConfiguration(f"tour inconnu : {tour!r}")
+    charges: dict[str, list[dict[str, str]]] = {}
+    for role, chemin_relatif in FICHIERS_PAR_TOUR[tour].items():
+        chemin = DONNEES / chemin_relatif
+        if role == "classeur":
+            lignes = lire_feuille_xlsx(chemin, "Experiments")
+            # Les 12 lignes de type « reference » sont écartées : elles n'ont
+            # aucune mesure expérimentale dans ce jeu (gel, `lecture_du_classeur_xlsx`).
+            lignes = [l for l in lignes if l.get("experiment_type") != "reference"]
+        else:
+            separateur = "\t" if chemin_relatif.endswith(".tsv") else ","
+            lignes = lire_tableau(chemin, separateur)
+        charges[role] = lignes
+    return charges
+
+
+# --------------------------------------------------------------------------
+# Point 2 — jointure par `name`, et détection des orphelins
+# --------------------------------------------------------------------------
+
+def joindre_tour(tour: str,
+                 charges: dict[str, list[dict[str, str]]]) -> dict[str, Any]:
+    """Point 2 — apparie chaque fichier au `result_summary` du tour.
+
+    Gel, `traitement.deux_cles_distinctes.cle_de_jointure` : un identifiant
+    présent dans un fichier de métrique et ABSENT du result_summary fait sortir
+    en CONFORMITE. L'inverse est normal et relève de la population réelle.
+    """
+    noms = {ligne["name"] for ligne in charges["result"]}
+    couverture: dict[str, dict[str, Any]] = {}
+    for role, lignes in charges.items():
+        if role == "result":
+            continue
+        colonne = COLONNE_JOINTURE[role]
+        identifiants = set()
+        for ligne in lignes:
+            brut = ligne.get(colonne, "")
+            identifiants.add(cle_jointure(brut, FICHIERS_PAR_TOUR[tour][role]))
+        orphelins = sorted(identifiants - noms)
+        if orphelins:
+            raise ErreurConformite(
+                f"{tour}/{role} : {len(orphelins)} identifiant(s) absent(s) du result_summary",
+                remede=(
+                    "aucune correspondance approchée n'est permise ; le fichier ne "
+                    "décrit pas le même jeu que le result_summary du tour"
+                ),
+                details={"exemples": orphelins[:5], "n_orphelins": len(orphelins)},
+            )
+        couverture[role] = {
+            "n_identifiants": len(identifiants),
+            "n_apparies": len(identifiants & noms),
+            "n_designs_non_couverts": len(noms - identifiants),
+            "designs_non_couverts": sorted(noms - identifiants),
+        }
+    return {"n_designs": len(noms), "noms": sorted(noms), "couverture": couverture}
+
+
+# --------------------------------------------------------------------------
+# Point 4 — classes et populations
+# --------------------------------------------------------------------------
+
+NON_EXPRIME = "none"
+SEUIL_KD_STRICT = 1e-5
+
+# Présence de liaison attestée par le drapeau. Gel,
+# `statut_liaison_non_etabli.cas_b_replicats_discordants` : la concordance porte
+# sur la PRÉSENCE — `True` et `weak` sont concordants entre eux.
+PRESENCE_DU_DRAPEAU: dict[str, bool] = {
+    "True": True, "true": True, "weak": True,
+    "False": False, "false": False,
+}
+
+
+def classer_designs_r1(result: list[dict[str, str]],
+                       replicate: list[dict[str, str]]) -> dict[str, Any]:
+    """Point 4 pour R1 — règle de concordance depuis les réplicats.
+
+    R1 n'a aucune étiquette de liaison au niveau du design : ni `binding` ni
+    `binding_strength` ne figurent dans son `result_summary`. Gel,
+    `statut_liaison_non_etabli.regle_de_concordance_r1`.
+
+    Les cas que le gel NE TRANCHE PAS sont marqués et comptés, non résolus :
+    voir `AMBIGUITES_DU_POINT_4`.
+    """
+    par_nom: dict[str, list[dict[str, str]]] = {}
+    for ligne in replicate:
+        par_nom.setdefault(ligne["name"], []).append(ligne)
+
+    classes: dict[str, str] = {}
+    marqueurs: dict[str, list[str]] = {}
+    for ligne in result:
+        nom = ligne["name"]
+        replicats = par_nom.get(nom, [])
+        marques: list[str] = []
+        if not replicats:
+            classes[nom] = "SANS_REPLICAT"
+            marqueurs[nom] = ["aucun replicat"]
+            continue
+
+        mesures = [r for r in replicats
+                   if r["nc_adjusted_expression"].strip() != NON_EXPRIME]
+        non_exprimes = [r for r in replicats
+                        if r["nc_adjusted_expression"].strip() == NON_EXPRIME]
+
+        # Divergence éventuelle entre les deux marqueurs de non-expression.
+        # L'inventaire les a trouvés en coïncidence exacte ; si elle cessait,
+        # le gel ne dit pas lequel gouverne — ambiguïté A.
+        for r in replicats:
+            non_exp = r["nc_adjusted_expression"].strip() == NON_EXPRIME
+            inconnu = r["binding"].strip() == "unknown"
+            if non_exp != inconnu:
+                marques.append("divergence nc_adjusted_expression / binding")
+                break
+
+        if not mesures:
+            classes[nom] = "CAS_A_NON_EXPRIME"
+        elif non_exprimes:
+            classes[nom] = "CAS_B_DISCORDANT"
+        else:
+            presences = set()
+            for r in mesures:
+                drapeau = r["binding"].strip()
+                if drapeau not in PRESENCE_DU_DRAPEAU:
+                    raise ErreurConformite(
+                        f"R1/{nom} : valeur de `binding` hors des quatre déclarées",
+                        details={"valeur": drapeau},
+                    )
+                presences.add(PRESENCE_DU_DRAPEAU[drapeau])
+            if len(presences) > 1:
+                classes[nom] = "CAS_B_DISCORDANT"
+            else:
+                classes[nom] = "POSITIF" if presences.pop() else "NEGATIF"
+                if len(mesures) == 1:
+                    # Un seul réplicat mesuré : concordant par défaut ou
+                    # indéterminé ? Le gel ne le dit pas — ambiguïté B.
+                    marques.append("un seul replicat mesure")
+        if marques:
+            marqueurs[nom] = marques
+    return {"classes": classes, "marqueurs": marqueurs}
+
+
+def classer_designs_r2(result: list[dict[str, str]]) -> dict[str, Any]:
+    """Point 4 pour R2 — drapeau `binding` au niveau du design.
+
+    Gel, `definition_liant.regle_principale`. Le cas b y est vide, l'étiquette
+    vivant au design et les non exprimés l'étant sur tous leurs réplicats.
+    """
+    classes: dict[str, str] = {}
+    marqueurs: dict[str, list[str]] = {}
+    for ligne in result:
+        nom = ligne["name"]
+        drapeau = ligne["binding"].strip()
+        expression = ligne["expression"].strip()
+        marques: list[str] = []
+        if drapeau == "unknown":
+            classes[nom] = "CAS_A_NON_EXPRIME"
+            if expression != NON_EXPRIME:
+                marques.append("binding unknown sans expression none")
+        elif drapeau in PRESENCE_DU_DRAPEAU:
+            classes[nom] = "POSITIF" if PRESENCE_DU_DRAPEAU[drapeau] else "NEGATIF"
+            if expression == NON_EXPRIME:
+                marques.append("expression none avec drapeau mesure")
+        else:
+            raise ErreurConformite(
+                f"R2/{nom} : valeur de `binding` hors des trois déclarées",
+                details={"valeur": drapeau},
+            )
+        if marques:
+            marqueurs[nom] = marques
+    return {"classes": classes, "marqueurs": marqueurs}
+
+
+def populations(tour: str,
+                result: list[dict[str, str]],
+                classement: dict[str, Any]) -> dict[str, Any]:
+    """Point 4 — populations sous la règle principale et sous la sensibilité kd.
+
+    La sensibilité est lue au NIVEAU DESIGN de `kd` : positif si `kd` est
+    renseigné et STRICTEMENT inférieur à 1,0e-5 ; les valeurs censurées à 1,0e-5
+    et celles au-dessus du seuil tombent en négatif, comme toute la population
+    établie qui n'est pas positive. Le niveau auquel le seuil s'applique n'est
+    pas tranché par le gel — ambiguïté C.
+    """
+    classes = classement["classes"]
+    kd_par_nom = {l["name"]: valeur_numerique(l.get("kd", "")) for l in result}
+
+    etablis = [n for n, c in classes.items() if c in ("POSITIF", "NEGATIF")]
+    principale_positifs = [n for n in etablis if classes[n] == "POSITIF"]
+    principale_negatifs = [n for n in etablis if classes[n] == "NEGATIF"]
+
+    censures = [n for n in etablis
+                if kd_par_nom.get(n) is not None and kd_par_nom[n] == SEUIL_KD_STRICT]
+    sensibilite_positifs = [n for n in etablis
+                            if kd_par_nom.get(n) is not None
+                            and kd_par_nom[n] < SEUIL_KD_STRICT]
+    sensibilite_negatifs = [n for n in etablis if n not in set(sensibilite_positifs)]
+
+    return {
+        "tour": tour,
+        "n_designs_distribues": len(classes),
+        "n_evalues": len(etablis),
+        "regle_principale": {
+            "n_positifs": len(principale_positifs),
+            "n_negatifs": len(principale_negatifs),
+        },
+        "sensibilite_kd_strict": {
+            "n_positifs": len(sensibilite_positifs),
+            "n_negatifs": len(sensibilite_negatifs),
+            "n_censures_a_1e-5": len(censures),
+        },
+        "exclus": {
+            "cas_a": sum(1 for c in classes.values() if c == "CAS_A_NON_EXPRIME"),
+            "cas_b": sum(1 for c in classes.values() if c == "CAS_B_DISCORDANT"),
+            "sans_replicat": sum(1 for c in classes.values() if c == "SANS_REPLICAT"),
+        },
+        "marqueurs_d_ambiguite": classement["marqueurs"],
+    }
+
+
+# Clauses du gel que l'écriture des points 1 à 4 a révélées sous-spécifiées.
+# AUCUNE n'est tranchée par le code : chacune est nommée, et le nombre de
+# designs qu'elle peut déplacer est compté et rapporté.
+AMBIGUITES_DU_POINT_4 = {
+    "A": "Qu'est-ce qu'un réplicat MESURÉ ? Le gel nomme `nc_adjusted_expression = none` "
+         "pour l'expression et `binding = unknown` pour l'étiquette, et l'inventaire les a "
+         "trouvés en coïncidence exacte sur 162 réplicats. Le gel ne dit pas lequel "
+         "gouverne si la coïncidence cessait.",
+    "B": "Un design n'ayant qu'UN SEUL réplicat mesuré est-il concordant par défaut ou "
+         "indéterminé ? Le gel parle de réplicats mesurés « discordants » sans traiter le "
+         "singleton, trivialement concordant pour un ensemble mais non attesté par "
+         "reproduction.",
+    "C": "À quel NIVEAU le seuil de la sensibilité kd s'applique-t-il ? Le gel écrit "
+         "« kd, aux niveaux design et replicat des deux tours » sans trancher. Les deux "
+         "niveaux ne portent pas les mêmes valeurs en R1.",
+    "D": "Un design du cas b ou du cas a qui porterait un `kd` renseigné serait-il positif "
+         "sous la sensibilité ? Le gel pose la sensibilité sur la classe positive, mais la "
+         "population d'évaluation est définie par le statut de liaison, non par kd.",
+}
+
+
 def regime_du_tour(gel: dict[str, Any], tour: str) -> str:
     """R1 ne reçoit aucun verdict ; R2 conserve les siens.
 
