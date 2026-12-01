@@ -24,6 +24,7 @@ donnée, et ne calcule aucune métrique. Il tourne gel en `redaction`.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -67,6 +68,51 @@ def journal_au_commit(commit: str) -> str:
         return git("show", f"{commit}:{JOURNAL_RELATIF}")
     except SystemExit:
         return ""
+
+
+def empreinte_consignee_au_gel(journal_courant: str) -> str | None:
+    """L'empreinte du gel telle que l'entrée de journal du GEL la consigne.
+
+    Elle est lue du JOURNAL et non du gel : un artefact ne peut pas certifier sa
+    propre empreinte. L'entrée du passage à « gele » est la seule pièce qui fixe
+    la valeur de référence.
+    """
+    for section in re.split(r"^## ", journal_courant, flags=re.M):
+        if "PASSAGE DU GEL 08" not in section.upper():
+            continue
+        trouvee = re.search(r"gel 08, version [0-9.]+\s+([0-9a-f]{64})", section)
+        if trouvee:
+            return trouvee.group(1)
+    return None
+
+
+def garde_d_immuabilite(gel_courant: dict, journal_courant: str,
+                        empreinte_reelle: str) -> dict[str, str] | None:
+    """APRÈS LE GEL, LE FICHIER DE GEL NE CHANGE PLUS.
+
+    Si `statut` vaut « gele », l'empreinte du gel doit être IDENTIQUE à celle
+    consignée dans l'entrée de journal du gel. **Toute différence est un refus,
+    quelle qu'en soit la raison, y compris une coquille corrigée dans un motif.**
+
+    Motif : un artefact gelé qu'on peut corriger légèrement n'est pas gelé. Une
+    coquille se signale par une ENTRÉE DE JOURNAL, pas par une édition du
+    fichier — sans quoi « gelé » ne désigne plus un état mais une intention, et
+    chaque édition suivante se justifie d'être plus petite que la précédente.
+
+    Une correction de bogue ne touche jamais au gel : elle touche au SCRIPT. Tout
+    ce qui exigerait de modifier le gel est un amendement, donc interdit par
+    `frontiere_du_gel`.
+    """
+    if gel_courant.get("statut") != "gele":
+        return None
+    consignee = empreinte_consignee_au_gel(journal_courant)
+    if consignee is None:
+        return {"motif": "aucune empreinte consignée dans l'entrée de journal du gel",
+                "consignee": "(absente)", "reelle": empreinte_reelle}
+    if consignee != empreinte_reelle:
+        return {"motif": "le gel a été modifié après avoir été gelé",
+                "consignee": consignee, "reelle": empreinte_reelle}
+    return None
 
 
 def regression_reparee(cle: str, gel_courant: dict, journal_courant: str) -> str | None:
@@ -126,6 +172,9 @@ def main() -> int:
 
     gel_courant = gel_au_commit("HEAD")
     journal_courant = journal_au_commit("HEAD")
+    chemin_gel = DEPOT / GEL_RELATIF
+    empreinte_reelle = hashlib.sha256(chemin_gel.read_bytes()).hexdigest()
+    rupture = garde_d_immuabilite(gel_courant, journal_courant, empreinte_reelle)
     refus: list[dict[str, str]] = []
     reparees: list[dict[str, str]] = []
     transitions: list[dict] = []
@@ -168,6 +217,25 @@ def main() -> int:
             "premier": precedent is None,
         })
         precedent, cles_precedentes = gel, cles
+
+    # --- garde d'immuabilité ----------------------------------------------
+    print("=" * 100)
+    print("GARDE D'IMMUABILITÉ — statut « %s »" % gel_courant.get("statut"))
+    print("=" * 100)
+    if gel_courant.get("statut") != "gele":
+        print("  gel non gelé : la garde ne s'applique pas encore")
+    elif rupture is None:
+        print("  empreinte du gel IDENTIQUE à celle consignée au journal du gel :")
+        print("      %s" % empreinte_reelle)
+        print("  le fichier de gel n'a pas changé depuis le gel")
+    else:
+        print("  *** RUPTURE D'IMMUABILITÉ ***  %s" % rupture["motif"])
+        print("      consignée au journal : %s" % rupture["consignee"])
+        print("      réelle               : %s" % rupture["reelle"])
+        print("  Un artefact gelé qu'on peut corriger légèrement n'est pas gelé.")
+        print("  Une coquille se signale par une entrée de journal, pas par une")
+        print("  édition du fichier.")
+    print()
 
     # --- tableau complet --------------------------------------------------
     print("=" * 100)
@@ -215,6 +283,12 @@ def main() -> int:
         print("      la clé est de retour dans le gel courant, et le journal la "
               "nomme comme régression")
         print("      %s" % r["reparation"])
+    if rupture is not None:
+        print()
+        print("REFUS : rupture d'immuabilité du gel — %s" % rupture["motif"])
+        print("  Toute différence est un refus, QUELLE QU'EN SOIT LA RAISON,")
+        print("  y compris une coquille corrigée dans un motif.")
+        return 1
     if refus:
         print()
         for r in refus:
