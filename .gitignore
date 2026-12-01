@@ -9,6 +9,17 @@
 !/data/**/MANIFESTE.json
 !/data/CHECKSUMS.sha256
 
+# Les deux depots Adaptyv EGFR sont des DEPOTS GIT CLONES. La negation
+# « !/data/**/ » ci-dessus re-inclut les repertoires, de sorte qu'ils
+# apparaissaient en non suivis et qu'un « git add » les aurait inscrits en
+# GITLINKS — un pointeur de commit sans contenu, que tout clone du depot
+# exterieur verrait vide. Ils sont donc exclus nommement, en tant que
+# repertoires. Aucun MANIFESTE.json ne vit a l'interieur de l'un ou de l'autre :
+# celui du jeu est a data/reference/adaptyv_egfr/MANIFESTE.json, au-dessus
+# d'eux, et il reste suivi.
+/data/reference/adaptyv_egfr/r1/
+/data/reference/adaptyv_egfr/r2/
+
 # --- Resultats d'execution -----------------------------------------------
 # Les sorties volumineuses (poses, classements, journaux) sont reproductibles
 # a partir du code, du gel et de la provenance. Les conclusions et leur
