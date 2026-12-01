@@ -48,6 +48,7 @@ import re
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -65,7 +66,6 @@ from criblage.erreurs import (  # noqa: E402
     executer,
 )
 from criblage.provenance import (  # noqa: E402
-    dossier_de_resultat,
     empreinte_arborescence,
     etat_git,
     versions_logiciels,
@@ -635,14 +635,46 @@ def evaluer_colonne(nom: str,
         )
 
     incert = gel["incertitude"]
-    percentile = bootstrap_stratifie(
+
+    # ATTENTION AUX NIVEAUX D'ARGUMENT. Les deux fonctions voisines de
+    # `incertitude.py` n'attendent PAS le même niveau de dictionnaire, et c'est
+    # ce qui a fait échouer le premier lancement de R1 (KeyError 'ic_bas') :
+    #
+    #   bootstrap_stratifie rend  {auc_observee, replicats, niveau_ic, …,
+    #                              percentile: {ic_bas, ic_haut, demi_largeur}}
+    #
+    #   ic_bca(tirage_ENTIER, …)  lit replicats, auc_observee, niveau_ic
+    #                             -> le dictionnaire ENTIER
+    #   arbitrer_bornes(INTERIEUR, …) lit ic_bas
+    #                             -> le sous-dictionnaire `percentile`
+    #
+    # Les deux niveaux sont donc nommés ici, et jamais passés sous le nom
+    # ambigu « percentile » : une variable qui s'appelle comme la sous-clé
+    # qu'elle ne contient pas est exactement ce qui rend l'erreur silencieuse.
+    tirage_entier = bootstrap_stratifie(
         scores_liants, scores_non_liants,
         n_replicats=incert["n_replicats"],
         niveau=incert["niveau_ic"],
         graine=graine,
     )
-    bca = ic_bca(percentile, scores_liants, scores_non_liants)
-    bornes = arbitrer_bornes(percentile, bca)
+    bornes_percentile = tirage_entier["percentile"]
+    bca = ic_bca(tirage_entier, scores_liants, scores_non_liants)
+    bornes = arbitrer_bornes(bornes_percentile, bca)
+
+    # --- bogue 2 : d'où vient la borne haute -----------------------------
+    # Le gel porte `methode_ic_primaire: "percentile"` : l'intervalle EST celui
+    # de la méthode primaire. Et `regle_desaccord:
+    # "retenir_la_borne_basse_la_plus_basse_et_signaler"` ne fait porter
+    # l'arbitrage que sur la BORNE BASSE. La borne haute reste donc celle de la
+    # méthode primaire — `arbitrer_bornes` n'en expose aucune, et c'est normal.
+    if incert["methode_ic_primaire"] != "percentile":
+        raise ErreurConformite(
+            "la méthode d'IC primaire du gel n'est pas « percentile »",
+            remede="la borne haute est celle de la méthode primaire ; en changer serait un amendement",
+            details={"au_gel": incert["methode_ic_primaire"]},
+        )
+    ic95_bas = bornes["borne_retenue"]
+    ic95_haut = bornes_percentile["ic_haut"]
 
     secondaires: dict[str, Any] = {}
     for entree in gel["metriques_secondaires"]:
@@ -681,9 +713,13 @@ def evaluer_colonne(nom: str,
         "n_liants": len(scores_liants),
         "n_non_liants": len(scores_non_liants),
         "coherence_de_signe": signe,
-        "ic95_percentile": percentile,
+        "ic95_bas": ic95_bas,
+        "ic95_haut": ic95_haut,
+        "ic95_percentile": bornes_percentile,
         "ic95_bca": bca,
         "bornes_retenues": bornes,
+        "tirage_bootstrap": {k: v for k, v in tirage_entier.items()
+                             if k not in ("replicats",)},
         "metriques_secondaires": secondaires,
     }
 
@@ -1556,8 +1592,10 @@ def verdict_de_colonne(gel: dict[str, Any], tour: str,
     """
     rd = gel["regle_decision"]
     auc = mesure["auc"]
-    bas = mesure["bornes_retenues"]["ic95_bas"]
-    haut = mesure["bornes_retenues"]["ic95_haut"]
+    # Bornes posées par `evaluer_colonne` : la basse est arbitrée entre
+    # percentile et BCa, la haute est celle de la méthode primaire.
+    bas = mesure["ic95_bas"]
+    haut = mesure["ic95_haut"]
 
     if regime_du_tour(gel, tour) == "SANS_VERDICT":
         verdict = "SANS_VERDICT"
@@ -1679,6 +1717,38 @@ def verdict_du_tour(gel: dict[str, Any], tour: str, prepare: dict[str, Any],
         integrite["commits_sources"], integrite["versions_logiciels"],
         False,
     ))
+
+
+def chemin_du_verdict(gel: dict[str, Any], tour: str, sha_gel: str) -> Path:
+    """Le chemin du verdict, LU DU GEL — `sorties.fichier` le nomme.
+
+    Gabarit du gel :
+        resultats/validation_externe/adaptyv_egfr/<tour>/<horodatage>-<sha-config>/verdict.json
+
+    `<sha-config>` vaut l'EMPREINTE DU GEL, et cela SUIT du gel lui-même :
+    `sorties.sha256_config_retire.motif` énonce que « L'etape 8 n'a AUCUNE
+    configuration distincte du gel : LE GEL EST LA CONFIGURATION » et que le
+    champ retiré « dupliquait donc toujours 'sha256_gel', valeur pour valeur ».
+    La configuration étant le gel, l'empreinte de la configuration est celle du
+    gel. Ce n'est pas un choix d'implémentation : c'est l'identité que le gel
+    pose. La `condition_de_retour` du même bloc la confirme en négatif — une
+    configuration distincte exigerait un amendement, donc il n'en existe pas.
+
+    Le gabarit n'est pas recopié ici : il est lu, et les trois marques
+    substituées. Un chemin redéclaré en littéral dériverait du gel comme la
+    table de jointure en avait dérivé.
+    """
+    gabarit = gel["sorties"]["fichier"]
+    for marque in ("<tour>", "<horodatage>", "<sha-config>"):
+        if marque not in gabarit:
+            raise ErreurConformite(
+                f"le gabarit de chemin du gel ne porte pas la marque {marque}",
+                details={"gabarit": gabarit})
+    horodatage = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    relatif = (gabarit.replace("<tour>", tour)
+                      .replace("<horodatage>", horodatage)
+                      .replace("<sha-config>", sha_gel[:8]))
+    return RACINE / relatif
 
 
 def assembler_et_ecrire(gel: dict[str, Any],
@@ -1852,8 +1922,7 @@ def principal() -> Conclusion:
         }
 
     # Point 10 — assemblage et écriture.
-    destination = (dossier_de_resultat("08_validation_externe", tour_vise)
-                   / "verdict.json")
+    destination = chemin_du_verdict(gel, tour_vise, integrite["sha256_gel"])
     ecrit = assembler_et_ecrire(gel, verdict, destination)
 
     tours = ", ".join(

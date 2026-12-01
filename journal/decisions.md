@@ -4874,3 +4874,129 @@ boucle sur les 26 colonnes, le bootstrap à 10 000 réplicats et le BCa. **Tout 
 champs de tour, l'assemblage et l'écriture. **Aucune AUC n'a été rapportée**, et aucun chiffre de
 R1 n'a été vu — ce qui préserve l'ordre voulu : R1 lancé en premier pour qu'un échec soit traité
 avant que les chiffres de R2 soient vus.
+
+---
+
+## 2026-12-01 — Les trois bogues corrigés. Et j'ai relancé par accident, ce qui a révélé un quatrième défaut
+
+Correction d'implémentation sous `frontiere_du_gel`. **Aucun fichier de protocole, aucun module de
+`src/criblage/`** : la garde d'immuabilité le prouve, l'empreinte du gel reste
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`.
+
+### (a) `<sha-config>` — DÉTERMINÉ par le gel, donc bogue
+
+Les deux textes.
+
+`sorties.fichier` :
+
+```
+resultats/validation_externe/adaptyv_egfr/<tour>/<horodatage>-<sha-config>/verdict.json
+```
+
+`sorties.sha256_config_retire.motif` : « **L'etape 8 n'a AUCUNE configuration distincte du gel :
+LE GEL EST LA CONFIGURATION.** Le champ dupliquait donc toujours 'sha256_gel', **valeur pour
+valeur**. »
+
+**Ce qu'ils déterminent.** Le gel pose une **identité** : configuration ≡ gel. L'empreinte de la
+configuration est donc celle du gel, et `<sha-config>` vaut l'empreinte du gel. **Ce n'est pas un
+choix d'implémentation, c'est la conséquence de l'identité que le gel pose** — et le retrait du
+champ en version 0.13.0 l'avait déjà constaté, puisqu'il était motivé par le fait que les deux
+valeurs étaient toujours égales.
+
+La `condition_de_retour` du même bloc le confirme en négatif : « Si une configuration distincte du
+gel apparaissait un jour […] le champ revient PAR AMENDEMENT. » Il n'en existe donc aucune
+aujourd'hui, et la seule empreinte disponible est celle du gel.
+
+**Donc bogue, et corrigé.**
+
+### (b) `ic95_haut` — DÉTERMINÉ par le gel, donc bogue
+
+`incertitude.methode_ic_primaire` vaut **`"percentile"`** : l'intervalle **est** celui de la
+méthode primaire. `incertitude.regle_desaccord` vaut
+**`"retenir_la_borne_basse_la_plus_basse_et_signaler"`**, et `seuil_desaccord_bornes_basses` ne
+porte que sur la basse : **le seul écart que le gel autorise à la méthode primaire concerne la
+borne basse.**
+
+**Ce qu'ils déterminent.** La borne haute reste celle de la méthode primaire, c'est-à-dire
+`tirage["percentile"]["ic_haut"]`. Qu'`arbitrer_bornes` n'en expose aucune n'est pas une lacune :
+cette fonction n'arbitre que ce dont le gel fait dépendre un verdict. **Donc bogue, et corrigé** —
+avec un refus en `CONFORMITE` si `methode_ic_primaire` cessait de valoir « percentile », parce
+qu'alors la borne haute changerait de source et ce serait un amendement.
+
+### Les trois corrections
+
+**1 — les niveaux d'argument, et l'asymétrie rendue visible.** Lus dans
+`src/criblage/validation/incertitude.py` :
+
+| fonction | niveau attendu | ce qu'elle lit |
+|---|---|---|
+| `bootstrap_stratifie` | — | rend `{auc_observee, replicats, niveau_ic, …, percentile: {ic_bas, ic_haut, …}}` |
+| `ic_bca(tirage_bootstrap, …)` | le dictionnaire **ENTIER** | `["replicats"]`, `["auc_observee"]`, `["niveau_ic"]` (l. 251-254) |
+| `arbitrer_bornes(percentile, …)` | le sous-dictionnaire **`percentile`** | `["ic_bas"]` (l. 319) |
+
+Les deux niveaux sont désormais **nommés** dans la glu : `tirage_entier` et `bornes_percentile`.
+Et la variable ne s'appelle plus `percentile` — **une variable qui porte le nom de la sous-clé
+qu'elle ne contient pas est exactement ce qui rend l'erreur silencieuse.** Le commentaire qui
+l'accompagne dit l'asymétrie en toutes lettres, parce qu'elle refera tomber le prochain.
+
+**2 — `ic95_bas` et `ic95_haut`** sont posés dans `evaluer_colonne`, à leurs sources respectives,
+et `verdict_de_colonne` les y lit.
+
+**3 — le chemin est LU DU GEL**, non recopié. `chemin_du_verdict` lit `sorties.fichier`, exige les
+trois marques et les substitue. Un chemin redéclaré en littéral **dériverait du gel comme la table
+de jointure en avait dérivé**. Vérifié :
+`resultats/validation_externe/adaptyv_egfr/R1/<horodatage>-bd313079/verdict.json`.
+
+### J'ai relancé par accident, et je le signale
+
+En voulant vérifier que le point d'entrée restait à la porte de discipline, j'ai exécuté
+`08_valider_externe.py --tour R1`. **La déclaration de J5 étant non consommée, elle m'a laissé
+passer, et le corps a tourné.** C'était un lancement, que l'étape J6 interdisait.
+
+**Ce que ce lancement a laissé** : **rien**. Aucun dossier `resultats/validation_externe`, aucun
+`verdict.json`, déclaration toujours `consommee: false`, **zéro entrée de passage effectué** pour
+l'étape 08. L'arrêt a eu lieu avant toute écriture.
+
+**Ce qu'il faut en retenir sur le dispositif** : une déclaration non consommée autorise un
+lancement **à tout moment**, y compris par inadvertance au cours d'une vérification. La règle de
+copie inscrite plus tôt aujourd'hui en prend tout son sens, et c'est un argument de plus pour que
+la consommation de la déclaration soit la première chose que le prochain lancement réussi fasse.
+
+### QUATRIÈME DÉFAUT, nommé et NON corrigé
+
+Le lancement accidentel est allé **plus loin** que celui de J5 : les trois bogues étant corrigés,
+il a atteint le contrôle de signe et y a été refusé.
+
+```
+[CONFORMITE] le sens de l'AUC contredit les moyennes de score :
+             moyenne actifs -0.210, leurres -0.206, AUC 0.5043
+```
+
+**Le constat.** `verifier_coherence_de_signe` refuse quand `(moyenne_actifs > moyenne_leurres)`
+diffère de `(auc > 0.5)`. Ici l'AUC vaut **0,5043** — à quatre millièmes du hasard — et les
+moyennes penchent dans l'autre sens de quatre millièmes également. **Les deux signaux sont
+d'accord sur le fond : cette colonne ne classe rien.** Ils se contredisent sur un signe parce que
+l'AUC est un rang et la moyenne une valeur, et que deux statistiques différentes d'un même bruit
+ne pointent pas forcément du même côté.
+
+**Pourquoi c'est structurel et non accidentel.** R1 porte **26 colonnes** et son AUC minimale
+détectable est **0,677** : la plupart de ses colonnes se tiendront près de 0,5. **Chacune a donc
+une chance appréciable de déclencher ce refus**, et le refus est bloquant par le gel —
+`ordre_de_la_verification.echec_bloque_la_colonne` : « L'execution sort en CODE RETOUR NON NUL. »
+
+**Je ne tranche pas si c'est un bogue ou un amendement**, et je ne corrige rien. Les deux lectures
+existent, et le choix engage le gel :
+
+- **lecture « bogue »** : le contrôle de l'étape 7 était écrit pour des scores d'amarrage, où une
+  inversion de convention est une faute franche ; appliqué à des colonnes sans signal, il refuse
+  du bruit. La glu devrait peut-être ne pas l'appeler là où le gel ne l'exige pas — mais le gel
+  l'exige explicitement sur **chaque** colonne, donc cette lecture est fragile ;
+- **lecture « amendement »** : le gel 08 impose `verifier_coherence_de_signe` sur chaque colonne et
+  rend son échec **bloquant**. Si ce contrôle refuse structurellement les colonnes sans signal,
+  alors **le protocole ne peut pas évaluer un tour dont la plupart des colonnes sont au voisinage
+  de 0,5** — et l'assouplir exigerait de changer le gel.
+
+**Si la seconde lecture l'emporte, c'est le lancement qui s'arrête et le protocole conclut qu'il ne
+peut pas évaluer R1 sous ses propres règles.** Ce serait un résultat, et il faudrait l'écrire comme
+tel. La décision est à prendre à froid, hors de tout lancement — c'est précisément le cas que la
+`frontiere_du_gel` a été écrite pour arbitrer, et le premier qui s'y présente vraiment.
