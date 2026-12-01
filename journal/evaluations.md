@@ -66,3 +66,17 @@ lancé **pour complétude**, et pour éprouver le corps sur le tour le moins exp
 verdict : le motif est qu'un premier lancement doit échouer là où l'échec coûte le moins, et R1 ne
 porte aucune conclusion. Si l'ordre inverse était jugé préférable, la contestation portera sur ce
 choix-là, inscrit ici avant le lancement.
+
+## 2026-12-01 — étape 08, tour R1 — passage déclaré (verdict)
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour visé | **R1**, au singulier |
+| gel | version **0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129** |
+| déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
+
+**Motif.** Premier lancement du protocole 08, sur R1, le tour sous-puissant, lance en PREMIER a dessein pour qu un echec eventuel soit traite avant que les chiffres de R2 soient vus.

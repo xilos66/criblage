@@ -36,6 +36,18 @@
         "protocole": "72c84aca73603acd42187e7275f5bbbbd8da8201564dc2c868ebe5ef50fb15c7"
       },
       "consommee": false
+    },
+    {
+      "horodatage_utc": "2026-12-01T10:58:00Z",
+      "etape": "08",
+      "version_gel": "0.15.0",
+      "tour": "R1",
+      "graine": 20261129,
+      "sha256_gel": "bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5",
+      "sha256_protocole": "739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe",
+      "nature": "verdict",
+      "motif": "Premier lancement du protocole 08, sur R1, le tour sous-puissant, lance en PREMIER a dessein pour qu un echec eventuel soit traite avant que les chiffres de R2 soient vus.",
+      "consommee": false
     }
   ]
 }

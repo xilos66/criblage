@@ -4767,3 +4767,110 @@ pour un bogue découvert en chemin autant que pour un bogue attendu.
 un emplacement **non conforme au gel**. Ce n'est pas une corruption silencieuse — c'est un écart
 nommé, daté et diagnostiqué avant le lancement, et la correction sera décidée à froid. Le verdict
 restera lisible et son contenu ne dépend pas de son chemin.
+
+---
+
+## 2026-12-01 — Premier lancement effectif de R1 : ÉCHEC en ERREUR_INATTENDUE. Deux bogues de convention d'appel
+
+Passage déclaré par `scripts/declarer_evaluation_08.py` — schéma
+`criblage/registre-evaluations/2` préservé, `etape: "08"`, `version_gel: 0.15.0`, `tour: R1`,
+`graine: 20261129`, empreintes du gel et du protocole inscrites. Puis lancé sur **R1 seul**.
+
+**Il a échoué.** Conformément à la consigne, **rien n'est corrigé** : le diagnostic est posé, la
+correction sera une étape à elle, décidée à froid.
+
+```
+[ERREUR_INATTENDUE] KeyError: 'ic_bas'
+  → l'état des résultats est indéterminé ; ne rien consigner de ce passage.
+CODE RETOUR : 1
+```
+
+Durée : 3,7 s. **Le corps a tourné** — chargement, jointure, populations, témoins, boucle sur les
+colonnes, bootstrap, BCa — et il s'est arrêté à l'arbitrage des bornes.
+
+### Les deux défauts, établis par lecture du code de l'étape 7
+
+**1 — `arbitrer_bornes` reçoit le mauvais niveau de dictionnaire.**
+
+`bootstrap_stratifie` rend `ic_bas` et `ic_haut` **imbriqués sous une sous-clé `percentile`**, non
+au premier niveau :
+
+```
+{"auc_observee": …, "replicats": …, "percentile": {"ic_bas": …, "ic_haut": …, …}, …}
+```
+
+`arbitrer_bornes(percentile, bca)` lit `percentile["ic_bas"]` : son premier argument doit être le
+dictionnaire **intérieur**, `tirage["percentile"]`. `evaluer_colonne` lui passe le résultat
+**entier** du bootstrap, d'où le `KeyError`.
+
+À noter que `ic_bca(tirage_bootstrap, …)`, lui, attend bien le résultat **entier** — il lit
+`replicats`, `auc_observee` et `niveau_ic` au premier niveau. **Les deux fonctions voisines
+attendent deux niveaux différents**, et c'est ce que ma glu n'a pas distingué.
+
+**2 — `ic95_bas` et `ic95_haut` n'existent pas où le verdict les lit.**
+
+`verdict_de_colonne` lit `mesure["bornes_retenues"]["ic95_bas"]` et `["ic95_haut"]`.
+`arbitrer_bornes` rend `borne_retenue`, `ic_bas_percentile`, `ic_bas_bca` — et **aucune borne
+haute** : elle n'arbitre que la borne basse, qui est la seule dont le gel fasse dépendre un
+verdict. La borne haute ne peut venir que de `tirage["percentile"]["ic_haut"]`.
+
+Ce second défaut n'a pas été atteint, le premier ayant arrêté l'exécution avant. Il est nommé ici
+parce qu'il bloquerait le lancement suivant.
+
+### Diagnostic sous la frontière : DEUX BOGUES, AUCUN AMENDEMENT
+
+Le gel décrit la méthode d'incertitude mot pour mot — « Bootstrap stratifié, effectifs conservés,
+10 000 réplicats, IC 95 %, méthode percentile en primaire, BCa en contrôle. Si les bornes basses
+diffèrent de plus de 0,01, l'écart est signalé et c'est la borne basse la plus basse qui sert au
+verdict » — et `sorties.champs` exige `ic95_bas` et `ic95_haut`. **Le gel dit exactement ce que la
+glu ne fait pas.** Il n'y a rien à amender : il y a du code d'assemblage qui appelle la couche de
+l'étape 7 à un niveau de dictionnaire près.
+
+> **Le gel ne cède pas, et il n'a pas eu à céder.** Les deux défauts sont dans le code
+> d'assemblage de l'étape 8, que le gel ne fige pas.
+
+### Et ma prédiction du BCa était FAUSSE
+
+J'annonçais depuis l'étape I que le BCa dégénéré à huit positifs serait **l'amendement probable**,
+et je l'avais même inscrit au §11 comme exemple d'amendement. **C'est faux, et le lancement le
+démontre** : l'erreur s'est produite **après** l'appel à `ic_bca`, donc le BCa a été calculé — ou
+a rendu son refus — sans interrompre quoi que ce soit.
+
+La couche de l'étape 7 **était déjà conçue pour ce cas** : `ic_bca` rend
+`{"calculable": False, "motif": "correction de biais indéfinie : … met z0 à l'infini"}` quand la
+dégénérescence survient, et `arbitrer_bornes` retombe alors sur la borne percentile **en signalant
+l'absence du BCa au verdict**. Le gel exigeait le BCa en contrôle ; la couche honore l'exigence en
+déclarant son échec plutôt qu'en s'arrêtant.
+
+**Je l'avais annoncé sans l'avoir vérifié.** L'exemple d'amendement inscrit au §11 du protocole est
+donc mal choisi — il décrit un cas que l'implémentation traite déjà. Le §11 n'est pas faux pour
+autant : la distinction bogue/amendement y est juste, c'est l'illustration qui est mauvaise. Ce
+sera à corriger, et ce sera **un amendement du protocole**, pas un bogue — donc interdit sur le gel
+gelé. L'exemple restera, avec cette entrée pour le démentir.
+
+### Ce que ce passage laisse dans le dépôt
+
+**Aucun résultat.** Vérifié : aucun dossier `resultats/08_validation_externe`, aucun
+`verdict.json`. L'enveloppe `executer` a fait son travail — *l'état des résultats est indéterminé ;
+ne rien consigner de ce passage* — et la propriété « jamais de résultat partiel silencieux » tient.
+
+**La déclaration reste non consommée** (`consommee: false`), et le registre ne porte **aucune
+entrée de passage effectué** pour l'étape 8. Elle autorisera donc le lancement suivant sans qu'une
+nouvelle déclaration soit nécessaire — ce qui est précisément la propriété qui a motivé la règle de
+copie inscrite plus haut aujourd'hui.
+
+**Le gel n'a pas bougé** : empreinte toujours
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`, garde d'immuabilité verte.
+
+### Ce qui est éprouvé par ce lancement, et ce qui ne l'est pas
+
+**Éprouvé, et c'est nouveau** : les quatre contrôles du §0 sur un gel gelé ; la porte de discipline
+qui **a reconnu une déclaration conforme** et laissé passer ; puis le corps lui-même — chargement
+des quatre fichiers de R1, jointure, classement des 202 designs, populations, les cinq témoins, la
+boucle sur les 26 colonnes, le bootstrap à 10 000 réplicats et le BCa. **Tout cela a tourné en
+3,7 secondes sans erreur.**
+
+**Non éprouvé** : l'arbitrage des bornes, les métriques secondaires, le verdict par colonne, les
+champs de tour, l'assemblage et l'écriture. **Aucune AUC n'a été rapportée**, et aucun chiffre de
+R1 n'a été vu — ce qui préserve l'ordre voulu : R1 lancé en premier pour qu'un échec soit traité
+avant que les chiffres de R2 soient vus.
