@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.11.0 |
-| Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, mais **le point d'entrée ne calcule pas encore** (voir §0) : le passage à `gele` ne peut pas se faire sur la prémisse d'un script qui calcule |
+| Version | 0.12.0 |
+| Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, et **le corps de l'évaluation est écrit** (voir §0) ; ce qui reste au passage à `gele` est la décision datée elle-même, plus le validateur structurel |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-11-30 — **classe de défaut fermée** : treize instances de prose dans un champ machine corrigées, règle de forme inscrite, validateur structurel `scripts/verifier_gel_08.py` dont le passage conditionne le gel |
+| Dernière modification | 2026-12-01 — **points 9 et 10 écrits** : le corps de l'évaluation est complet, aucune fonction morte, 63 champs de sortie, et le gel est mis en accord |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.11.0 |
-| Gel — SHA-256 | `bf7ca7f096984dda7bb869c622cc8b857a68ab36753ca47768bfacb7457ed673` |
-| Gel — empreintes remplacées | 0.10.0 `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` · 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.12.0 |
+| Gel — SHA-256 | `34ad0a79497951992ac1be95bf556a75d512809af17170e7c9c46d3a92381e6c` |
+| Gel — empreintes remplacées | 0.11.0 `bf7ca7f096984dda7bb869c622cc8b857a68ab36753ca47768bfacb7457ed673` · 0.10.0 `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` · 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -26,28 +26,22 @@ Ce document fixe un protocole d'évaluation **distinct** de celui de l'étape 7,
 
 **Point d'entrée.** Les valeurs opérationnelles sont dans `08_validation_externe.gel.json`. Le code les lit et ne les recalcule pas. `scripts/08_valider_externe.py` existe **depuis la version 0.6.0** et a été **mis en conformité avec les neuf amendements en version 0.7.0** : il ne porte plus aucune clause `TODO(AMBIGUITE-nn)`. Il **n'a jamais été exécuté au-delà du contrôle de statut** — le gel étant en `redaction`, il sort en `GEL_PROVISOIRE`, ce qui est le seul comportement vérifié.
 
-#### Le point d'entrée NE CALCULE PAS ENCORE — constat du 2026-11-30
+#### Le point d'entrée CALCULE — constat du 2026-12-01
 
-> **Le corps de l'évaluation n'est pas écrit.** Les briques existent, l'assemblage non. **Le passage de `redaction` à `gele` ne peut donc pas se faire sur la prémisse d'un script qui calcule.**
+> **Le corps de l'évaluation est écrit.** Les dix points de l'assemblage sont écrits, et le graphe d'appels **ne laisse plus aucune fonction morte** : les **51** fonctions de `scripts/08_valider_externe.py` sont atteignables depuis `principal()`, `evaluer_colonne` et `evaluer_temoin` comprises, et `principal()` **rend une `Conclusion`**.
 
-Établi par analyse du graphe d'appels, non par relecture : **onze fonctions du script ne sont appelées par rien** — `lire_tableau`, `lire_feuille_xlsx`, `valeur_numerique`, `lignes_base_triviales`, `cle_jointure`, `comptes_de_collisions`, `redondance`, `graine_de_colonne`, `controle_distribution`, `orienter`, `evaluer_temoin` — et `evaluer_colonne`, atteignable seulement par `evaluer_temoin`, est morte avec elles. `principal()` n'appelle que les quatre contrôles, `graine_du_gel`, `exiger_declaration_prealable` et `regime_du_tour`, puis **lève**. Il ne rend aucune `Conclusion`.
+Établi sans calculer : graphe d'appels — **51 définies, 51 atteignables** — et comparaison **statique** des champs produits à `sorties.champs` : **24** champs par colonne, **39** par tour, union de **63**, exactement égale aux **63** du gel, **sans manquant ni surnuméraire**.
 
-**Dix points restent à écrire**, et ils sont nommés ici pour que leur absence soit opposable :
+> **Le corps est écrit et n'a JAMAIS été exécuté.** Le gel est en `redaction`, donc le contrôle de rang 2 lève `GEL_PROVISOIRE` avant tout calcul. **Aucune AUC n'a été calculée sur ce jeu, et aucun `verdict.json` n'existe.**
 
-| # | ce qui manque |
-|---|---|
-| 1 | **chargement** des neuf CSV/TSV et de la feuille `Experiments` du classeur, par tour |
-| 2 | **jointure** par `name` fichier par fichier, avec détection des identifiants orphelins et sortie en `CONFORMITE` |
-| 3 | **comptes de collisions** de nom et de séquence, et versement des collisions de séquence à la redondance |
-| 4 | **classes et populations** : règle de concordance R1 depuis les réplicats, drapeau `binding` en R2, les deux cas d'exclusion, les deux lectures de sensibilité |
-| 5 | **témoins** : les cinq lignes de base par design, assemblées en colonnes |
-| 6 | **boucle sur les colonnes** : 26 en R1, 50 en R2, avec orientation, graine dérivée, et population réelle par colonne |
-| 7 | **contrôle de distribution** exclus/inclus, par colonne et par cas |
-| 8 | **redondance** : mesure principale et mesure secondaire, par tour |
-| 9 | **verdict** : règle de décision sur R2 seul, `SANS_VERDICT` sur R1, comparaison aux témoins, franchissements observés contre espérance |
-| 10 | **assemblage et écriture** du `verdict.json` sur les champs de `sorties.champs`, et la `Conclusion` de retour |
+**Ce qui reste au passage à `gele`** — et ce n'est plus l'écriture du corps :
 
-**Ce qui a été corrigé.** Jusqu'au commit `bf5dc68`, le docstring du script et le commentaire de `principal()` affirmaient que le corps « est écrit sous cette réserve », et l'entrée de journal de la version 0.7.0 le répétait. **C'était faux.** La correction et son motif sont consignés au journal à la date du 2026-11-30 ; l'entrée de 0.7.0 **n'est pas réécrite**, le passé se corrigeant par une entrée nouvelle qui le dit.
+1. **la décision datée elle-même**, consignée dans `journal/decisions.md`, qui n'est jamais une conséquence automatique de ce qui précède ;
+2. **le passage de `scripts/verifier_gel_08.py`**, code retour 0, condition inscrite en version 0.11.0.
+
+**Ce que ce constat ne dit pas.** Il ne dit pas que le corps est **juste**, seulement qu'il est écrit et complet au sens du graphe d'appels et des champs de sortie. Il n'a jamais tourné : son exactitude n'est établie que pour ce qui est vérifiable sans calculer — les quatorze effectifs, les 26 et 50 colonnes résolues et orientées, les 63 champs. **Tout ce qui dépend d'une AUC reste non éprouvé.**
+
+**Ce qui a été remplacé, et pourquoi dans le même commit.** La version 0.8.0 portait une section « le point d'entrée ne calcule pas encore » et une liste de dix points restant à écrire. Elle disait vrai du 2026-11-30 au 2026-12-01. **La laisser en place aurait fait réacquérir au dépôt une affirmation fausse** — exactement le défaut corrigé le 2026-11-30, en sens inverse. Le bloc du gel est donc **renommé** `point_d_entree_calcule`, pour que l'ancien énoncé ne puisse pas être lu comme encore valide, et la section est remplacée ici dans le même commit. **L'entrée de journal du 2026-11-30 n'est pas réécrite.**
 
 #### Les quatre contrôles, ordonnés — amendés en version 0.7.0
 

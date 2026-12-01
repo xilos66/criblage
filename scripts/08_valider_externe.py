@@ -64,6 +64,7 @@ from criblage.erreurs import (  # noqa: E402
     executer,
 )
 from criblage.provenance import (  # noqa: E402
+    dossier_de_resultat,
     empreinte_arborescence,
     etat_git,
     versions_logiciels,
@@ -700,6 +701,8 @@ def evaluer_temoin(nom: str,
     """
     resultat = evaluer_colonne(nom, scores_liants, scores_non_liants, gel, graine)
     auc = resultat["auc"]
+    # Gel, `deux_objets_deux_traitements` : la statistique sans orientation est
+    # une valeur PONCTUELLE SEULE — le bootstrap de l'AUC n'est pas sa loi.
     resultat["statistique_sans_orientation"] = max(auc, 1.0 - auc)
     resultat["statistique_sans_orientation_sans_intervalle"] = True
     resultat["verdict_colonne"] = "SANS_VERDICT"
@@ -1382,15 +1385,18 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
 
     longueurs = {l["name"]: float(len("".join(l["sequence"].split())))
                  for l in charges["result"]}
+    graine = graine_du_gel(gel, None)
     par_colonne: dict[str, Any] = {}
     for colonne in colonnes:
         valeurs = valeurs_de_colonne(colonne, charges, tour, longueurs, gel)
         reelle = population_reelle(valeurs, classes)
-        par_colonne[f"{colonne['nom']}@{colonne['role']}"] = {
-            "direction": colonne["direction"],
-            "derivee": colonne["derivee"],
-            "graine_colonne": graine_de_colonne(
-                graine_du_gel(gel, None), tour, colonne["nom"], gel),
+        identifiant = f"{colonne['nom']}@{colonne['role']}"
+        colonne = {**colonne, "identifiant": identifiant}
+        par_colonne[identifiant] = {
+            "colonne": colonne,
+            "scores_liants": [valeurs[n] for n in reelle["liants"]],
+            "scores_non_liants": [valeurs[n] for n in reelle["non_liants"]],
+            "graine_colonne": graine_de_colonne(graine, tour, colonne["nom"], gel),
             "population_reelle": reelle,
             "distribution": distribution_par_cas(valeurs, classes, reelle),
         }
@@ -1398,15 +1404,20 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
     for nom, valeurs in temoins.items():
         reelle = population_reelle(valeurs, classes)
         par_temoin[nom] = {
+            "colonne": {"identifiant": nom, "nom": nom,
+                        "direction": "sans_orientation", "derivee": False,
+                        "colonne_brute": None},
+            "scores_liants": [valeurs[n] for n in reelle["liants"]],
+            "scores_non_liants": [valeurs[n] for n in reelle["non_liants"]],
             "population_reelle": reelle,
-            "graine_colonne": graine_de_colonne(
-                graine_du_gel(gel, None), tour, nom, gel),
+            "graine_colonne": graine_de_colonne(graine, tour, nom, gel),
             "distribution": distribution_par_cas(valeurs, classes, reelle),
         }
     return {
         "tour": tour,
         "jointure": jointure,
         "collisions": collisions,
+        "classes": classes,
         "populations": pop,
         "resolution_des_colonnes": resolution,
         "colonnes": par_colonne,
@@ -1414,6 +1425,227 @@ def preparer_tour(gel: dict[str, Any], tour: str) -> dict[str, Any]:
         "redondance": redondance_du_tour(gel, charges["result"], classes),
         "regime": None,
     }
+
+
+# --------------------------------------------------------------------------
+# Points 9 et 10 — verdict, assemblage et écriture
+# --------------------------------------------------------------------------
+#
+# Les noms de champs ci-dessous ne sont pas une liste parallèle à celle du gel :
+# ce sont LES NOMS EMPLOYÉS POUR CONSTRUIRE les enregistrements, par `_nommer`.
+# Leur union doit couvrir exactement `sorties.champs`, et `verifier_champs` le
+# contrôle. Une divergence fait sortir en CONFORMITE.
+
+CHAMPS_PAR_COLONNE = (
+    "colonne_metrique", "sens_declare", "auc", "ic95_bas", "ic95_haut",
+    "verdict_colonne", "n_liants", "n_non_liants", "metriques_secondaires",
+    "population_reelle_de_la_colonne", "n_positifs_population_reelle",
+    "n_negatifs_population_reelle", "designs_hors_population_reelle_nommes",
+    "controle_distribution_exclus_inclus", "n_exclus_non_exprimes_par_colonne",
+    "meilleure_ligne_base_triviale", "ecart_colonne_moins_meilleure_ligne_base",
+    "depasse_la_meilleure_ligne_base_triviale",
+    "lecture_de_la_comparaison_aux_temoins", "colonne_derivee_par_residu",
+    "colonne_brute_associee", "auc_sensibilite_seuil_kd_strict",
+    "auc_sensibilite_majorite_cas_b", "auc_sous_le_seuil_detectable",
+)
+
+CHAMPS_PAR_TOUR = (
+    "tour", "n_doublons_internes", "n_exclus_non_exprimes_par_tour",
+    "taux_non_expression_global", "taux_non_expression_par_classe",
+    "ecart_taux_non_expression_points", "alerte_ecart_non_expression",
+    "alerte_ecart_non_expression_tautologique", "ligne_base_hasard",
+    "reperes_historiques", "hors_etalonnage", "definition_liant_appliquee",
+    "definition_liant_regle_principale_ou_sensibilite",
+    "n_exclus_cas_a_non_exprimes", "n_exclus_cas_b_replicats_discordants",
+    "n_designs_sur_un_seul_replicat_mesure_par_tour_et_par_classe",
+    "n_valeurs_kd_censurees", "designs_en_desaccord_entre_codages_nommes",
+    "lignes_base_triviales", "barre_temoins_sous_bruit_pur",
+    "auc_minimale_detectable", "statut_de_puissance_du_tour",
+    "franchissements_attendus_sous_h0", "franchissements_observes",
+    "regime_du_tour", "r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable",
+    "r1_mention_compte_non_informatif", "redondance_n_designs_avec_voisin_au_seuil",
+    "redondance_proportion", "redondance_par_classe",
+    "redondance_quantiles_similarite_max", "graine", "sha256_code",
+    "sha256_config", "sha256_gel", "sha256_protocole", "commits_sources",
+    "versions_logiciels", "post_hoc",
+)
+
+
+def _nommer(noms: Sequence[str], valeurs: Sequence[Any]) -> dict[str, Any]:
+    """Associe des noms déclarés à des valeurs, en refusant tout décalage.
+
+    `zip` tronquerait en silence un enregistrement incomplet : un champ du
+    verdict manquerait sans qu'aucune erreur ne paraisse.
+    """
+    if len(noms) != len(valeurs):
+        raise ErreurConformite(
+            "décalage entre les noms de champs déclarés et les valeurs produites",
+            details={"n_noms": len(noms), "n_valeurs": len(valeurs)},
+        )
+    return dict(zip(noms, valeurs))
+
+
+def verifier_champs(gel: dict[str, Any]) -> dict[str, Any]:
+    """L'union des champs produits couvre EXACTEMENT `sorties.champs`."""
+    produits = set(CHAMPS_PAR_COLONNE) | set(CHAMPS_PAR_TOUR)
+    attendus = set(gel["sorties"]["champs"])
+    manquants, surnumeraires = sorted(attendus - produits), sorted(produits - attendus)
+    if manquants or surnumeraires:
+        raise ErreurConformite(
+            "les champs produits ne couvrent pas exactement `sorties.champs`",
+            remede="un champ du gel non produit, ou produit sans être déclaré, est un verdict incomplet",
+            details={"manquants": manquants, "surnumeraires": surnumeraires},
+        )
+    return {"n_produits": len(produits), "n_attendus": len(attendus),
+            "n_par_colonne": len(CHAMPS_PAR_COLONNE),
+            "n_par_tour": len(CHAMPS_PAR_TOUR)}
+
+
+def seuil_de_puissance(gel: dict[str, Any], tour: str, lecture_id: str) -> dict[str, Any]:
+    """AUC minimale détectable du tour, LUE DU GEL par `lecture_id`."""
+    for entree in gel["puissance"]["seuils"]:
+        if entree["tour"] == tour and entree["lecture_id"] == lecture_id:
+            return entree
+    raise ErreurConfiguration(
+        f"aucun seuil de puissance au gel pour {tour}/{lecture_id}",
+        details={"lectures_au_gel": [s["lecture_id"] for s in gel["puissance"]["seuils"]]},
+    )
+
+
+def barre_sous_bruit_pur(gel: dict[str, Any], tour: str) -> dict[str, Any] | None:
+    """Barre des témoins sous absence d'information, LUE DU GEL."""
+    bloc = gel["lignes_base_triviales"]["asymetrie_de_lecture"]
+    for entree in bloc["esperance_du_maximum_des_cinq_temoins"]["valeurs"]:
+        if entree["tour"] == tour:
+            return entree
+    return None
+
+
+def verdict_de_colonne(gel: dict[str, Any], tour: str,
+                       colonne: dict[str, Any],
+                       mesure: dict[str, Any],
+                       prepare: dict[str, Any],
+                       meilleur_temoin: dict[str, Any],
+                       seuil_detectable: float) -> dict[str, Any]:
+    """Point 9 — verdict d'une colonne.
+
+    La règle de décision ne s'applique qu'à R2 : sur R1 toute colonne reçoit
+    `SANS_VERDICT` (gel, `puissance.regime_de_r1_sans_verdict`).
+
+    La comparaison aux témoins porte sur la statistique SANS ORIENTATION, en
+    valeur ponctuelle, et sa lecture est ASYMÉTRIQUE (gel,
+    `lignes_base_triviales.asymetrie_de_lecture`).
+    """
+    rd = gel["regle_decision"]
+    auc = mesure["auc"]
+    bas = mesure["bornes_retenues"]["ic95_bas"]
+    haut = mesure["bornes_retenues"]["ic95_haut"]
+
+    if regime_du_tour(gel, tour) == "SANS_VERDICT":
+        verdict = "SANS_VERDICT"
+    elif bas > rd["seuil_borne_inferieure"]:
+        verdict = rd["verdict_si_franchi"]
+    else:
+        verdict = rd["verdict_sinon"]
+
+    barre = meilleur_temoin["statistique_sans_orientation"]
+    depasse = auc > barre
+    lecture = (
+        "RESULTAT_FORT : dépasse une barre conservatrice, gonflée deux fois"
+        if depasse else
+        "RESULTAT_AFFAIBLI : n'a pas dépassé une barre conservatrice ; "
+        "cela NE DÉMONTRE PAS l'absence d'apport"
+    )
+    reelle = mesure["population_reelle"]
+    return _nommer(CHAMPS_PAR_COLONNE, (
+        colonne["identifiant"],
+        colonne["direction"],
+        auc, bas, haut, verdict,
+        mesure["n_liants"], mesure["n_non_liants"],
+        mesure["metriques_secondaires"],
+        reelle,
+        reelle["n_positifs"], reelle["n_negatifs"],
+        reelle["designs_hors_population_reelle"],
+        mesure["distribution"],
+        mesure["distribution"]["cas_a"]["exclus"]["n"],
+        {"temoin": meilleur_temoin["nom"], "statistique_sans_orientation": barre},
+        auc - barre, depasse, lecture,
+        colonne["derivee"], colonne["colonne_brute"],
+        mesure.get("auc_sensibilite_seuil_kd_strict"),
+        mesure.get("auc_sensibilite_majorite_cas_b"),
+        auc < seuil_detectable,
+    ))
+
+
+def verdict_du_tour(gel: dict[str, Any], tour: str, prepare: dict[str, Any],
+                    colonnes: list[dict[str, Any]],
+                    temoins: dict[str, Any],
+                    meilleur_temoin: dict[str, Any],
+                    seuil: dict[str, Any],
+                    integrite: dict[str, Any],
+                    graine: int) -> dict[str, Any]:
+    """Point 9 — champs de tour, dont les franchissements et la puissance."""
+    pop = prepare["populations"]
+    red = prepare["redondance"]["mesure_principale_population_d_evaluation"]
+    mult = gel["colonnes_evaluees"]["multiplicite_declaree"]
+    attendus = mult["franchissements_attendus_sous_h0_par_tour"][tour]
+    regime = regime_du_tour(gel, tour)
+
+    verdicts = [c["verdict_colonne"] for c in colonnes]
+    franchis = (verdicts.count(gel["regle_decision"]["verdict_si_franchi"])
+                if regime != "SANS_VERDICT" else None)
+    au_dessus = (sum(1 for c in colonnes
+                     if not c["auc_sous_le_seuil_detectable"])
+                 if regime == "SANS_VERDICT" else None)
+
+    nx = pop["exclus"]
+    taux_global = nx["cas_a"] / pop["n_designs_distribues"]
+    taux_classe = {"liants": 0.0, "non_liants": nx["cas_a"] / max(1, nx["cas_a"] + pop["regle_principale"]["n_negatifs"])}
+    ecart = abs(taux_classe["non_liants"] - taux_classe["liants"]) * 100.0
+    sa = gel["statut_liaison_non_etabli"]
+
+    return _nommer(CHAMPS_PAR_TOUR, (
+        tour,
+        prepare["collisions"]["collisions_de_sequence_designs"],
+        nx["cas_a"], taux_global, taux_classe, ecart,
+        ecart > sa["seuil_alerte_ecart_echec_liants_non_liants_points"],
+        sa["nature_tautologique_de_l_alerte"],
+        gel["lignes_base"][0]["description"],
+        gel["references_externes"]["reperes_historiques"],
+        gel["hors_etalonnage"]["valeur"],
+        gel["definition_liant"]["regle_principale"]["id"],
+        "regle_principale",
+        nx["cas_a"], nx["cas_b"],
+        pop["n_designs_sur_un_seul_replicat_mesure_par_classe"],
+        pop["sensibilite_kd_strict"]["n_censures_au_seuil"],
+        gel["definition_liant"]["desaccord_entre_les_deux_codages"][tour.lower()],
+        temoins, meilleur_temoin.get("barre_sous_bruit_pur"),
+        seuil["auc_minimale_detectable"],
+        gel["puissance"][f"consequence_{tour.lower()}"]["statut"],
+        attendus, franchis, regime, au_dessus,
+        (gel["puissance"]["regime_de_r1_sans_verdict"]["ce_que_r1_rapporte_en_plus"]
+         if regime == "SANS_VERDICT" else None),
+        red["n_avec_voisin_au_seuil"], red["proportion"], red["par_classe"],
+        red["quantiles_similarite_max"],
+        graine,
+        integrite["sha256_code"], integrite["sha256_config"],
+        integrite["sha256_gel"], integrite["sha256_protocole"],
+        integrite["commits_sources"], integrite["versions_logiciels"],
+        False,
+    ))
+
+
+def assembler_et_ecrire(gel: dict[str, Any],
+                        verdicts: dict[str, Any],
+                        destination: Path) -> Path:
+    """Point 10 — écrit le `verdict.json`. Jamais de résultat partiel."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporaire = destination.with_suffix(".json.partiel")
+    temporaire.write_text(
+        json.dumps(verdicts, ensure_ascii=False, indent=2, sort_keys=False),
+        encoding="utf-8")
+    temporaire.replace(destination)   # remplacement atomique
+    return destination
 
 
 def regime_du_tour(gel: dict[str, Any], tour: str) -> str:
@@ -1465,50 +1697,93 @@ def principal() -> Conclusion:
     etat = controles_du_paragraphe_0()
     gel = etat["gel"]
 
-    # --- À partir d'ici, le gel serait gelé et les données vérifiées. -------
+    # --- À partir d'ici, le gel est gelé et les données sont vérifiées. -----
     # Ce point n'est PAS atteint tant que le gel est en « redaction » : le
-    # contrôle de rang 2 a déjà levé GEL_PROVISOIRE.
-    #
-    # LE CORPS DE L'ÉVALUATION N'EST PAS ÉCRIT. Ce qui suit se borne à lire la
-    # graine et à exiger la déclaration préalable, puis refuse. Il n'y a ni
-    # chargement de données, ni construction de populations, ni boucle sur les
-    # colonnes, ni assemblage de verdict.json — voir le §0 du protocole.
+    # contrôle de rang 2 a déjà levé GEL_PROVISOIRE. Le corps est écrit, et il
+    # n'a jamais été exécuté.
     graine = graine_du_gel(gel, None)
+    champs = verifier_champs(gel)
 
     for tour in gel["tours"]["identifiants"]:
         exiger_declaration_prealable(gel, tour, graine)
 
-    # Points 1 à 8. Les points 9 — verdict — et 10 — assemblage et écriture du
-    # verdict.json — NE SONT PAS ÉCRITS, et aucune AUC n'est calculée ici.
-    prepares = {tour: preparer_tour(gel, tour)
-                for tour in gel["tours"]["identifiants"]}
-    for tour, prepare in prepares.items():
-        prepare["regime"] = regime_du_tour(gel, tour)
+    integrite = {
+        "sha256_code": empreinte_arborescence(RACINE / "src" / "criblage"),
+        "sha256_config": empreinte(GEL),
+        "sha256_gel": etat["integrite"]["empreinte_gel"],
+        "sha256_protocole": etat["integrite"]["empreinte_document"],
+        "commits_sources": [
+            {"id": s["id"], "commit": s["commit"]}
+            for s in gel["jeux"]["sources_autorisees"]
+        ],
+        "versions_logiciels": versions_logiciels(),
+    }
 
-    raise ErreurDiscipline(
-        "étape 8 : les points 9 et 10 de l'assemblage ne sont pas écrits",
-        remede=(
-            "écrire le point 9 (verdict) et le point 10 (assemblage et écriture), "
-            "puis passer le gel à « gele » par une décision datée au journal"
-        ),
-        details={
-            "version_du_gel": gel.get("version"),
-            "graine": graine,
-            "regimes": {t: p["regime"] for t, p in prepares.items()},
-            "points_ecrits": "1 à 8",
-            "points_manquants": "9 (verdict) et 10 (assemblage et écriture du verdict.json)",
-            "integrite": {
-                "empreinte_gel": etat["integrite"]["empreinte_gel"],
-                "empreinte_document": etat["integrite"]["empreinte_document"],
-                "n_fichiers_verifies": etat["integrite"]["n_fichiers_verifies"],
-            },
-            "provenance": {
-                "sha256_code": empreinte_arborescence(RACINE / "src" / "criblage"),
-                "sha256_script": empreinte(Path(__file__).resolve()),
-                "git": etat_git(),
-                "versions": versions_logiciels(),
-            },
-        },
+    verdict: dict[str, Any] = {
+        "etape": "08",
+        "version_du_gel": gel["version"],
+        "statut_du_gel": gel["statut"],
+        "git": etat_git(),
+        "tours": {},
+    }
+
+    for tour in gel["tours"]["identifiants"]:
+        # Points 1 à 8.
+        prepare = preparer_tour(gel, tour)
+        prepare["regime"] = regime_du_tour(gel, tour)
+        classes = prepare["classes"]
+        seuil = seuil_de_puissance(gel, tour, "regle_principale")
+
+        # Témoins : l'AUC reçoit l'intervalle, la statistique sans orientation
+        # est une valeur ponctuelle SEULE (gel, `deux_objets_deux_traitements`).
+        temoins: dict[str, Any] = {}
+        for nom, infos in prepare["temoins"].items():
+            mesure = evaluer_temoin(nom, infos["scores_liants"],
+                                    infos["scores_non_liants"], gel,
+                                    infos["graine_colonne"])
+            mesure["nom"] = nom
+            mesure["barre_sous_bruit_pur"] = barre_sous_bruit_pur(gel, tour)
+            temoins[nom] = mesure
+        meilleur_temoin = max(temoins.values(),
+                              key=lambda m: m["statistique_sans_orientation"])
+
+        # Point 9 — verdict par colonne, puis champs de tour.
+        colonnes: list[dict[str, Any]] = []
+        for identifiant, infos in prepare["colonnes"].items():
+            mesure = evaluer_colonne(identifiant, infos["scores_liants"],
+                                     infos["scores_non_liants"], gel,
+                                     infos["graine_colonne"])
+            mesure["population_reelle"] = infos["population_reelle"]
+            mesure["distribution"] = infos["distribution"]
+            colonnes.append(verdict_de_colonne(
+                gel, tour, infos["colonne"], mesure, prepare,
+                meilleur_temoin, seuil["auc_minimale_detectable"]))
+
+        verdict["tours"][tour] = {
+            "resume": verdict_du_tour(gel, tour, prepare, colonnes, temoins,
+                                      meilleur_temoin, seuil, integrite, graine),
+            "colonnes": colonnes,
+            "redondance": prepare["redondance"],
+            "collisions": prepare["collisions"],
+            "jointure": prepare["jointure"],
+            "resolution_des_colonnes": prepare["resolution_des_colonnes"],
+        }
+
+    # Point 10 — assemblage et écriture.
+    destination = dossier_de_resultat("08_validation_externe") / "verdict.json"
+    ecrit = assembler_et_ecrire(gel, verdict, destination)
+
+    tours = ", ".join(
+        "%s %s" % (t, v["resume"]["regime_du_tour"])
+        for t, v in verdict["tours"].items())
+    return Conclusion(
+        verdict="CONCLU",
+        message=("étape 8 : verdict écrit pour %s — %d champs par colonne, "
+                 "%d par tour, %s" % (tours, champs["n_par_colonne"],
+                                      champs["n_par_tour"], ecrit)),
+        favorable=None,
+        details={"verdict": str(ecrit), "champs": champs,
+                 "graine": graine, "integrite": integrite},
     )
 
 

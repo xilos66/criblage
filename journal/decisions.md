@@ -4091,3 +4091,74 @@ la même classe de défaut, dans la clause qui décide de la **direction** de ch
 ne produit pas d'erreur visible mais **une AUC symétrique parfaitement crédible**, 0,28 lue à
 l'endroit valant 0,72 dans l'autre sens. Un accident d'analyse de prose y inverserait un verdict
 en silence. Non corrigé ici, l'étape ne le demandait pas ; à trancher avant le gel.
+
+---
+
+## 2026-12-01 — Gel 08 en 0.12.0 : les points 9 et 10 écrits, et le gel mis en accord
+
+Gel 08 de **0.11.0 à 0.12.0**. Statut toujours **`redaction`**. Le corps de l'évaluation est
+**complet**, et il **n'a jamais été exécuté** : aucune AUC calculée, aucun `verdict.json`.
+
+### Point 9 — verdict
+
+Règle de décision sur **R2 seul** : `SEPARATION_ETABLIE` si la borne inférieure dépasse le seuil
+du gel, `NON_ETABLIE` sinon. Sur **R1**, toute colonne et tout témoin reçoivent **`SANS_VERDICT`**
+— le régime de la version 0.6.0, appliqué par `regime_du_tour`.
+
+Comparaison à la **meilleure des cinq** lignes de base triviales, sur la statistique **sans
+orientation** et en **valeur ponctuelle**, avec la lecture **asymétrique** du gel : un
+dépassement est rapporté `RESULTAT_FORT`, un non-dépassement `RESULTAT_AFFAIBLI` avec la mention
+que **cela ne démontre pas l'absence d'apport**.
+
+Franchissements **observés** rapportés à côté de l'**espérance sous H₀** lue du gel — 1,30 en R1,
+2,50 en R2 — les deux dans le même enregistrement, donc ensemble ou pas du tout. Sur R1, où nul
+verdict n'est rendu, c'est le compte d'AUC ponctuelles au-dessus du seuil détectable qui est
+rapporté, avec sa mention de non-informativité.
+
+### Point 10 — assemblage et écriture
+
+`verdict.json` écrit par **remplacement atomique** — écriture dans un fichier temporaire puis
+`replace` — de sorte qu'un verdict tronqué ne puisse pas subsister. `principal()` **rend
+désormais une `Conclusion`**, ce qu'il ne faisait pas.
+
+### La mise en accord du gel, dans le même commit
+
+**C'est le point à ne pas rater, et il est traité.** Le gel portait
+`point_d_entree_ne_calcule_pas_encore` et le §0 du `.md` listait les dix points comme manquants.
+Écrire 9 et 10 **rend ces deux énoncés faux**. Les laisser aurait fait **réacquérir au dépôt une
+affirmation fausse** — exactement le défaut corrigé le 2026-11-30, en sens inverse.
+
+Le bloc du gel est **renommé** `point_d_entree_calcule`, et non simplement modifié : l'ancien nom
+ne peut plus être lu comme encore valide. Le §0 du `.md` est remplacé par un constat daté.
+**L'entrée de journal du 2026-11-30 n'est pas réécrite** : elle disait vrai du 2026-11-30 au
+2026-12-01, et le passé se corrige par une entrée nouvelle.
+
+**Ce qui reste au passage à `gele`** n'est plus l'écriture du corps : c'est la **décision datée
+elle-même**, plus le **passage de `verifier_gel_08.py`**.
+
+**Ce que le constat ne dit pas** : que le corps soit **juste**. Il est écrit et complet au sens du
+graphe d'appels et des champs de sortie ; il n'a jamais tourné. Son exactitude n'est établie que
+pour ce qui est vérifiable sans calculer. **Tout ce qui dépend d'une AUC reste non éprouvé.**
+
+### Vérifications
+
+- **Graphe d'appels : 51 définies, 51 atteignables, AUCUNE morte.** Avant ce commit : 44 définies,
+  42 atteignables, `evaluer_colonne` et `evaluer_temoin` mortes.
+- **Champs de sortie : 24 par colonne + 39 par tour = 63, exactement les 63 de `sorties.champs`**,
+  sans manquant ni surnuméraire, les deux familles étant disjointes. Comparaison **statique**, et
+  `verifier_champs` refait le contrôle à l'exécution.
+- Les quatre vérificateurs sortent en **0** ; le point d'entrée en **`GEL_PROVISOIRE`, code 6**.
+- **Quatorze effectifs inchangés** ; 26/26 et 50/50 colonnes résolues et orientées.
+- Empreintes concordantes, blocs hérités égaux, `git diff` vide sur l'étape 7 et `src/criblage/`.
+
+### Quatre ambiguïtés, aucune tranchée
+
+| # | clause | ce qui manque |
+|---|---|---|
+| **E** | `sorties.champs` porte `sha256_config` | l'étape 8 **n'a pas de configuration** distincte du gel : le gel *est* la configuration. J'ai mis l'empreinte du gel, donc `sha256_config` et `sha256_gel` portent **la même valeur** — soit le champ est redondant, soit il attend un fichier qui n'existe pas |
+| **F** | `taux_non_expression_par_classe` | un design non exprimé **n'a pas de classe** : le taux « par classe » n'a pas de dénominateur évident. J'ai pris 0 chez les liants et les non-exprimés sur non-liants+non-exprimés, ce qui rend l'alerte tautologique comme le gel l'annonce — mais le gel ne définit pas le dénominateur |
+| **G** | `franchissements_observes` sur R1 | R1 ne rend aucun verdict, donc aucun franchissement n'y est défini. Je rends `null` et je remplis le champ R1 dédié ; le gel ne dit pas si `franchissements_observes` doit être nul ou absent |
+| **H** | `auc_sensibilite_majorite_cas_b` sur R2 | le cas b y est **vide** : la sensibilité n'y a pas d'objet. Je rends `null`, par cohérence avec la règle qui veut une ligne à zéro plutôt qu'omise — mais le gel ne le dit pas pour ce champ |
+
+Aucune ne bloque l'écriture ; les quatre portent sur **ce que le verdict affiche**, non sur un
+chiffre calculé. À trancher avant le gel.
