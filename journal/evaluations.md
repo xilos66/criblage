@@ -159,3 +159,17 @@ qui établit, pour un lecteur ultérieur, laquelle des déclarations est l'autor
 | déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
 
 **Motif.** Etape J8. Declaration ecrite juste avant le lancement qu elle autorise, conformement a la parade procedurale inscrite au journal des decisions le 2026-12-01 : rien n est execute entre cette declaration et le lancement. Les deux declarations R1 anterieures sont perimees de fait et leur peremption est consignee en prose dans journal/evaluations.md, le schema 2 du registre ne portant aucun champ qui puisse la recevoir sans fausse affirmation. Tour R1 seul, gel 0.15.0, empreinte bd313079, graine 20261129. R1 est declare SOUS-PUISSANT par le gel : il portera des chiffres et AUCUN verdict, ce qui est son resultat correct. R2 n est ni lance ni lu.
+
+## 2026-12-01 — étape 08, tour R2 — passage déclaré (verdict)
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour visé | **R2**, au singulier |
+| gel | version **0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129** |
+| déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
+
+**Motif.** Etape J12, LE LIVRABLE. Tour R2, le seul ou regle_decision s applique et ou des verdicts par colonne sont rendus. Declaration ecrite juste avant le lancement qu elle autorise, et commitee dans le meme mouvement pour que git.commit soit une provenance complete : sha256_code au verdict ne couvre que src/criblage et pas scripts/, de sorte que la correction du signalement de J11 n y serait pas visible autrement. Gel 0.15.0, empreinte bd313079, graine 20261129. Defaut connu et consigne : auc_sensibilite_seuil_kd_strict sortira a null nu, consequence assumee de ce_qui_cede_et_ce_qui_ne_cede_pas apres le refus de l amendement a J10. Le signalement du desaccord des bornes basses, corrige a J11, tourne ici pour la premiere fois.
