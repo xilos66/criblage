@@ -40,6 +40,7 @@ du point d'entrée. Aucune de ces valeurs n'est recalculée ici.
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -1716,14 +1717,28 @@ def exiger_declaration_prealable(gel: dict[str, Any], tour: str, graine: int) ->
             remede="déclarer le passage avec scripts/declarer_evaluation.py avant de lancer celui-ci",
         )
     inscrits = json.loads(registre.read_text(encoding="utf-8"))
-    entrees = inscrits if isinstance(inscrits, list) else inscrits.get("evaluations", [])
+    # Le registre est PARTAGÉ avec l'étape 7 : son conteneur de déclarations est
+    # `declarations`. La version antérieure lisait une clé `evaluations` qui
+    # n'existe pas, donc une liste vide, donc AUCUNE déclaration ne pouvait
+    # jamais être trouvée. L'absence du conteneur attendu sort en CONFORMITE —
+    # elle signale un registre d'une autre forme, non une absence de déclaration.
+    if not isinstance(inscrits, dict) or "declarations" not in inscrits:
+        raise ErreurConformite(
+            "le registre ne porte pas de conteneur `declarations`",
+            remede=(
+                "conclure à l'absence de déclaration sur un registre d'une autre "
+                "forme serait confondre « non déclaré » et « illisible »"
+            ),
+            details={"cles_trouvees": sorted(inscrits) if isinstance(inscrits, dict)
+                     else type(inscrits).__name__},
+        )
     attendu = {
         "etape": "08",
         "version_gel": gel["version"],
         "tour": tour,
         "graine": graine,
     }
-    for entree in entrees:
+    for entree in inscrits["declarations"]:
         if all(entree.get(k) == v for k, v in attendu.items()):
             return
     raise ErreurDiscipline(
@@ -1737,10 +1752,30 @@ def exiger_declaration_prealable(gel: dict[str, Any], tour: str, graine: int) ->
 
 
 def principal() -> Conclusion:
-    # Les quatre contrôles ordonnés du §0, AVANT tout calcul. Le rang 2 arrête
-    # l'exécution tant que le gel est en « redaction » — c'est le cas aujourd'hui.
+    # Le gel porte `tours.analyse_separee_obligatoire` et parle du « tour visé »
+    # AU SINGULIER dans la règle de déclaration : UN PASSAGE VISE UN TOUR. La
+    # version antérieure bouclait sur tous les tours et exigeait une déclaration
+    # pour chacun, ce qui rendait impossible un lancement sur un seul.
+    #
+    # `--tour` sélectionne CE QUI est traité, jamais LA MANIÈRE : la règle de
+    # travail du projet l'admet à ce titre.
+    analyseur = argparse.ArgumentParser(
+        description="Étape 8 — validation externe, sur UN tour.")
+    analyseur.add_argument("--tour", required=True,
+                           help="le tour visé, au singulier")
+    arguments = analyseur.parse_args()
+
+    # Les quatre contrôles ordonnés du §0, AVANT tout calcul.
     etat = controles_du_paragraphe_0()
     gel = etat["gel"]
+
+    tours_admis = gel["tours"]["identifiants"]
+    if arguments.tour not in tours_admis:
+        raise ErreurConfiguration(
+            f"tour « {arguments.tour} » hors des tours déclarés au gel",
+            remede="l'option sélectionne parmi des valeurs déclarées et refuse les autres",
+            details={"tours_admis": tours_admis})
+    tour_vise = arguments.tour
 
     # --- À partir d'ici, le gel est gelé et les données sont vérifiées. -----
     # Ce point n'est PAS atteint tant que le gel est en « redaction » : le
@@ -1749,8 +1784,7 @@ def principal() -> Conclusion:
     graine = graine_du_gel(gel, None)
     champs = verifier_champs(gel)
 
-    for tour in gel["tours"]["identifiants"]:
-        exiger_declaration_prealable(gel, tour, graine)
+    exiger_declaration_prealable(gel, tour_vise, graine)
 
     integrite = {
         # Pas de `sha256_config` : l'étape 8 n'a aucune configuration distincte
@@ -1775,7 +1809,7 @@ def principal() -> Conclusion:
         "tours": {},
     }
 
-    for tour in gel["tours"]["identifiants"]:
+    for tour in (tour_vise,):
         # Points 1 à 8.
         prepare = preparer_tour(gel, tour)
         prepare["regime"] = regime_du_tour(gel, tour)
@@ -1818,7 +1852,8 @@ def principal() -> Conclusion:
         }
 
     # Point 10 — assemblage et écriture.
-    destination = dossier_de_resultat("08_validation_externe") / "verdict.json"
+    destination = (dossier_de_resultat("08_validation_externe", tour_vise)
+                   / "verdict.json")
     ecrit = assembler_et_ecrire(gel, verdict, destination)
 
     tours = ", ".join(

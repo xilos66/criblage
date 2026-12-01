@@ -4634,3 +4634,80 @@ elle n'en autorisera jamais aucun.
 **Elle n'autorise rien non plus dans l'étape 7**, par le filtre sur `cible` établi ci-dessus.
 Elle demeure comme trace d'un outillage employé hors de son domaine, et la présente entrée est ce
 qui l'explique au lecteur qui la rencontrera.
+
+---
+
+## 2026-12-01 — Les quatre bogues du premier lancement corrigés. Le gel n'a pas bougé
+
+Correction d'implémentation, sous `frontiere_du_gel` : **le gel décrivait déjà le comportement
+visé, donc ce sont des bogues et non des amendements**. Aucun des commits de cette étape ne touche
+`protocoles/08_validation_externe.gel.json`, et la garde d'immuabilité en est la preuve —
+l'empreinte du gel reste `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`.
+
+**Ni déclaration ni lancement** : ils sont l'étape J5.
+
+### Bogue 1 — `scripts/declarer_evaluation_08.py`, outil séparé
+
+Outil **séparé** du script de validation : celui-ci ne doit pas écrire sa propre autorisation.
+Même séparation que `declarer_evaluation.py` face à `07_valider.py`, que le gel 08 adopte
+explicitement.
+
+Il écrit dans les **deux** registres nommés par le gel, et son entrée porte **exactement** ce que
+le gel exige : `etape: "08"`, `version_gel`, `sha256_gel`, `sha256_protocole`, `graine`, `tour` au
+singulier, `motif` écrit — plus `nature` et `consommee`. Le champ `etape` est ce qui rend la
+recherche possible dans un registre partagé, les entrées de l'étape 7 n'en portant aucun.
+
+**Il épingle le gel et la graine de l'étape 8** : `bd313079…` et **20261129**, lus du gel et non
+codés en dur. Il **préserve le schéma** `criblage/registre-evaluations/2` et n'écrit que dans
+`declarations`, sans jamais toucher aux entrées existantes — sous peine de casser
+`charger_registre()` de l'étape 7.
+
+Il refuse en outre de déclarer un passage si le gel n'est pas au statut `gele`, et refuse un tour
+hors de `tours.identifiants`.
+
+**Ce que ce nouvel outil ne dit pas de l'ancien** : `declarer_evaluation.py` n'est pas défectueux.
+Il fait ce que l'étape 7 lui demande. Le défaut était de l'avoir employé hors de son domaine.
+
+### Bogue 2 — la lecture du registre
+
+`08_valider_externe.py` lisait `inscrits.get("evaluations", [])`. **Cette clé n'existe pas** : le
+registre porte `entrees` et `declarations`. La liste lue était donc **toujours vide**, et aucune
+déclaration ne pouvait **jamais** y être trouvée — le refus était structurel, non conditionnel.
+
+Il lit désormais `declarations`, la clé réelle. Et l'**absence du conteneur attendu sort en
+`CONFORMITE`**, non en `DISCIPLINE` : conclure à l'absence de déclaration sur un registre d'une
+autre forme serait **confondre « non déclaré » et « illisible »**. Éprouvé — conteneur absent →
+`CONFORMITE` code 5 ; conteneur vide → `DISCIPLINE` code 7 ; déclaration conforme → acceptée.
+
+### Bogue 3 — le gel et la graine épinglés
+
+Traité par le bogue 1 : l'outil de l'étape 8 épingle `bd313079…` et 20261129, au lieu de
+`364cea31…` et 20261005 que l'outil de l'étape 7 inscrivait.
+
+### Bogue 4 — un lancement porte sur UN SEUL tour
+
+`principal()` bouclait sur `gel["tours"]["identifiants"]` et exigeait une déclaration **pour
+chaque** tour, ce qui rendait impossible un lancement sur R1 seul.
+
+Le gel porte `tours.analyse_separee_obligatoire` et parle du « **tour visé** » **au singulier**
+dans la règle de déclaration : **un passage vise un tour**. Le script prend donc `--tour` et
+n'exige la déclaration **que de celui-là**. L'option **sélectionne ce qui est traité, jamais la
+manière** : la règle de travail du projet l'admet à ce titre, et elle refuse toute valeur hors des
+tours déclarés au gel.
+
+Le dossier de résultat devient propre au tour, pour que deux passages sur deux tours n'écrivent
+pas au même endroit.
+
+Éprouvé : sans `--tour` → refus d'`argparse`, code 2 ; `--tour R3` → `CONFIGURATION` ; `--tour R1`
+→ `DISCIPLINE`, passage non déclaré, ce qui est le comportement attendu avant J5.
+
+### Vérifications
+
+- **Les cinq vérificateurs sortent en 0**, dont la **garde d'immuabilité** : l'empreinte du gel est
+  **inchangée**, ce qui est la preuve que ces corrections n'ont pas touché au gel.
+- `verifier_champs` : **62 = 62**, 24 par colonne + 38 par tour.
+- Graphe d'appels : `08_valider_externe` **52 définies, 52 atteignables, aucune morte** ;
+  `declarer_evaluation_08` **4 et 4, aucune morte**.
+- **Quatorze effectifs inchangés.**
+- `git diff` **vide** sur `protocoles/` en entier — pas seulement sur l'étape 7 — et sur
+  `src/criblage/`.
