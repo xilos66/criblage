@@ -12,14 +12,17 @@ le code est une VALEUR MACHINE et ne porte aucun commentaire ; la prose vit
 uniquement dans des champs nommés `annotation`, `motif*` ou `commentaire_*`,
 qu'aucun code ne lit jamais.
 
-Cinq refus :
+Six refus :
   1. un chemin ou un nom de colonne contenant une virgule, un point-virgule, un
      espace suspect ou deux-points ;
   2. une direction qui ne vaut pas EXACTEMENT `plus_grand_est_mieux` ou
      `plus_petit_est_mieux`, déclarée PAR COLONNE et jamais pour une famille ;
   3. une valeur de référence à une autre ligne — `idem` et analogues ;
   4. une clé de commentaire mêlée à une table de données ;
-  5. un champ attendu énuméré qui contient une phrase.
+  5. un champ attendu énuméré qui contient une phrase ;
+  6. l'absence d'un bloc structurant — un validateur qui ne vérifie pas la
+     présence de ce qu'il valide peut passer sur un gel dont la clause a
+     disparu, et c'est arrivé.
 
 SÉPARÉ du point d'entrée, pour tourner gel en `redaction` : il ne lit que le
 fichier de gel, ne touche à aucune donnée, et ne calcule aucune métrique.
@@ -184,6 +187,28 @@ def main() -> int:
                 refuser("4. clé de commentaire mêlée à une table de données",
                         f"{chemin}.{sous}", "table indexée par chemin de fichier")
 
+    # --- 6 : présence des blocs structurants -------------------------------
+    #
+    # Ajouté le 2026-12-01 après une régression réelle : le bloc
+    # `regle_de_forme_des_champs` — celui qui porte la règle que ce validateur
+    # fait respecter — a été SUPPRIMÉ PAR ACCIDENT au commit de l'étape H, par
+    # un remplacement de texte entre deux ancres qui l'encadraient. Aucun
+    # contrôle ne l'a signalé : le validateur ne vérifiait pas sa propre règle.
+    # Un validateur qui ne vérifie pas la présence de ce qu'il valide peut
+    # passer sur un gel dont la clause a disparu.
+    BLOCS_STRUCTURANTS = (
+        "regle_de_forme_des_champs", "frontiere_du_gel",
+        "controles_du_point_d_entree", "regle_decision", "traitement",
+        "colonnes_evaluees", "puissance", "sorties", "graine", "incertitude",
+        "lignes_base", "lignes_base_triviales", "statut_liaison_non_etabli",
+        "definition_liant", "codage_expression", "redondance_du_jeu",
+        "amendements_du_point_4", "point_d_entree_calcule",
+    )
+    for nom in BLOCS_STRUCTURANTS:
+        if nom not in gel:
+            refuser("6. bloc structurant absent du gel", nom,
+                    "une clause du gel a disparu sans être remplacée")
+
     # --- rapport ----------------------------------------------------------
     print("=" * 78)
     print("VALIDATEUR STRUCTUREL DU GEL 08 — version %s, statut %s"
@@ -214,7 +239,8 @@ def main() -> int:
     print("    aucune n'est déclarée pour une famille entière ;")
     print("  - aucune valeur ne renvoie à une autre ligne ;")
     print("  - aucune clé de commentaire n'est mêlée à une table de données ;")
-    print("  - aucun champ énuméré ne contient de phrase.")
+    print("  - aucun champ énuméré ne contient de phrase ;")
+    print("  - les 18 blocs structurants sont présents.")
     return 0
 
 

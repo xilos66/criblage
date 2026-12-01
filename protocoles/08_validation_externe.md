@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 0.12.0 |
+| Version | 0.13.0 |
 | Statut | **rédaction** — aucun calcul autorisé. `en_attente` est **vide**, et **le corps de l'évaluation est écrit** (voir §0) ; ce qui reste au passage à `gele` est la décision datée elle-même, plus le validateur structurel |
 | Date de rédaction | 2026-11-29 |
-| Dernière modification | 2026-12-01 — **points 9 et 10 écrits** : le corps de l'évaluation est complet, aucune fonction morte, 63 champs de sortie, et le gel est mis en accord |
+| Dernière modification | 2026-12-01 — **frontière du gel inscrite avant de geler**, `sha256_config` retiré, dénominateurs du taux de non-expression déclarés, règle du champ sans objet généralisée |
 | Gel associé | `protocoles/08_validation_externe.gel.json` |
-| Gel — version | 0.12.0 |
-| Gel — SHA-256 | `34ad0a79497951992ac1be95bf556a75d512809af17170e7c9c46d3a92381e6c` |
-| Gel — empreintes remplacées | 0.11.0 `bf7ca7f096984dda7bb869c622cc8b857a68ab36753ca47768bfacb7457ed673` · 0.10.0 `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` · 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
+| Gel — version | 0.13.0 |
+| Gel — SHA-256 | `1ca0784cb56ecfb9640a35ed1238246cf4a7717885fabfd593de57bf837726af` |
+| Gel — empreintes remplacées | 0.12.0 `34ad0a79497951992ac1be95bf556a75d512809af17170e7c9c46d3a92381e6c` · 0.11.0 `bf7ca7f096984dda7bb869c622cc8b857a68ab36753ca47768bfacb7457ed673` · 0.10.0 `da95aa1099f6723ad9e10ce405d0a575480f3acfb1060c2e7f9b46a4797ad5e8` · 0.9.0 `09458c7abe0763ef3dd58473b70b41731521fe739e9673c5cd1e0528c80fe360` · 0.8.0 `9cf656b0834ffa79c761d746a2c5b85b5c3155c6d4d12ac2537adf8594ce9e1f` · 0.7.0 `0093a29029dd84bcb4537fa262bbb36ad57e0f1185e8bdc1653fda527f0621de` · 0.6.0 `d69e4458aac599cf89648903607baa880ba719d0acc278c55e445d0e04f299e9` · 0.5.0 `3124c391ff357d0689bb948bb7828e053d5c821329efed3e17f7d3329bb3c04a` · 0.4.0 `305ac66443a86240772cf5e099ad335d7b1caf86d8f0f9196f978858c1f1128f` · 0.3.0 `88ea94f883c93c0e0f719407f8d9e8b3f51b6c5eac46282e58cb7749e5cc5079` · 0.2.0 `2acbcf4af7f21bb97a7f06c80dd144fa2ae225612413d8dec9af52398d3d61dd` · 0.1.0 `f0f137f4b83f60815e23dfce0012534808581db727f8ab40504a18379d0924a3` |
 | Inventaire source des levées | `journal/inventaire_adaptyv_egfr.md`, du 2026-11-29 |
 | Manifeste | `data/reference/adaptyv_egfr/MANIFESTE.json`, écrit le 2026-11-29 |
 | Hérite de | `protocoles/07_validation.gel.json` v0.9.0, SHA-256 `3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2` |
@@ -884,3 +884,26 @@ Liste tenue à jour à chaque version. **Deux limites de la version 0.3.0 ont ce
 10. **L'unité de `kd` est une déduction.** Elle n'est écrite dans aucune source (§7.0). La règle principale ne dépend pas d'elle — le drapeau `binding` n'a pas d'unité — mais la sensibilité déclarée en dépend entièrement.
 
 11. **Portée de l'héritage.** Les trois blocs importés du gel 07 portent sur la métrique et sur la quantification de l'incertitude. Ils ne transportent ni ses références opposables, ni ses cibles, ni sa règle intersection-union, ni ses lignes de base, ni ses contrôles de biais chimiques. Ce qui est hérité est la **manière de calculer une AUC et son intervalle** — rien de plus.
+
+---
+
+## 11. Frontière du gel — inscrite AVANT de geler
+
+> **Le corps n'a jamais tourné : le premier lancement échouera quelque part.** Sans cette frontière **écrite d'avance**, chaque erreur du premier lancement devient une **négociation** — on hésite entre corriger le code et assouplir la clause qui le contrarie — et **c'est exactement sous cette pression qu'un gel se défait**. Elle est donc posée maintenant, quand aucune erreur concrète ne pousse dans un sens.
+
+**Ce que le gel fige** : les **décisions** et les **valeurs opérationnelles** — métrique primaire, règle de décision et son seuil, définition de la classe positive, population d'évaluation et ses deux cas d'exclusion, listes de colonnes et leurs directions, graine et sa dérivation, seuils de puissance, seuil de redondance, espérances de franchissement, champs de sortie. **Les changer après le gel est interdit**, et un point levé après avoir vu un chiffre ne compte pas comme levé.
+
+**Ce que le gel ne fige pas** : l'**implémentation**. Corriger un bogue pour que le script se **conforme** au gel reste **permis** après le gel. Chaque correction est datée au journal, avec ce qu'elle corrige et en quoi le comportement corrigé est celui que le gel décrivait déjà.
+
+> **La distinction.** Une correction qui rend le script **conforme** au gel est un **bogue**. Une correction qui exige de **changer ce que le gel dit** est un **amendement**, et un amendement après le gel est **interdit**.
+>
+> **Si le premier lancement exige un amendement, c'est le lancement qui s'arrête, pas le gel qui cède.** Le script sort en code non nul, rien n'est consigné de ce passage, et la clause contrariée est réexaminée hors de toute exécution — ou bien elle est maintenue, et le protocole conclut qu'il ne peut pas évaluer ce jeu sous ses propres règles. **Ce serait un résultat livrable.**
+
+**Comment trancher un cas douteux.** La question à poser est : *le gel, lu **sans le code**, décrit-il déjà le comportement vers lequel je veux aller ?* Si oui, c'est un bogue. Si la réponse exige d'ajouter, de retirer ou de réinterpréter une clause, c'est un amendement. **En cas de doute persistant, le cas est traité comme un amendement** — le refus par défaut du §12 de `REPRISE.md` : une décision au journal peut se prendre à la légère, un refus par défaut oblige à écrire pourquoi on l'écarte.
+
+| | exemple |
+|---|---|
+| **bogue** | le script lève une exception parce qu'il lit un champ du gel sous un nom qu'il n'a pas — le gel dit déjà ce qu'il doit lire |
+| **amendement** | l'intervalle BCa est dégénéré à 8 positifs — s'en passer exigerait de changer le bloc d'incertitude hérité verbatim de 07 |
+
+**Ce que cette frontière n'autorise pas.** Qualifier de bogue une correction qui **change un chiffre rapporté**. Si une correction d'implémentation modifie une AUC, un effectif ou un verdict déjà consigné, elle est datée au journal **avec l'ancien et le nouveau chiffre**, et l'ancien n'est pas effacé.

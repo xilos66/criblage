@@ -4162,3 +4162,113 @@ pour ce qui est vérifiable sans calculer. **Tout ce qui dépend d'une AUC reste
 
 Aucune ne bloque l'écriture ; les quatre portent sur **ce que le verdict affiche**, non sur un
 chiffre calculé. À trancher avant le gel.
+
+---
+
+## 2026-12-01 — Gel 08 en 0.13.0 : les quatre derniers champs, et la frontière du gel
+
+Gel 08 de **0.12.0 à 0.13.0**. Statut toujours **`redaction`** ; le passage à `gele` est l'étape
+suivante.
+
+### E — `sha256_config` retiré
+
+L'étape 8 n'a **aucune configuration distincte du gel** : le gel **est** la configuration. Le
+champ dupliquait donc toujours `sha256_gel`, valeur pour valeur.
+
+**Un champ qui en duplique un autre par construction est pire qu'absent** : il laisse croire que
+**deux** empreintes confirment **indépendamment** quelque chose, alors qu'une seule est vérifiée
+deux fois. Un lecteur qui compte les empreintes au verdict en compterait une de trop.
+
+**Condition de retour inscrite** : si une configuration distincte apparaissait un jour, le champ
+revient **par amendement**, daté, avec le fichier qu'il désigne. Il ne revient **jamais** en
+repointant silencieusement un champ existant vers un fichier nouveau.
+
+`sorties.champs` passe de **63 à 62**, et `verifier_champs` suit : **24 par colonne, 38 par tour**.
+
+### F — les deux dénominateurs du taux de non-expression, déclarés
+
+**Un design non exprimé n'a pas de classe** : la classe n'est définie que pour les designs
+établis. Un « taux par classe » n'a donc pas de dénominateur évident, et **le code en choisissait
+un en silence**.
+
+Les deux sont désormais écrits en entier. **Liants** : numérateur 0, dénominateur = nombre de
+liants établis — nul par construction, un non exprimé n'ayant jamais atteint l'essai.
+**Non-liants** : numérateur = exclus du cas a, dénominateur = ce nombre **plus** les non-liants
+établis, c'est-à-dire que les non exprimés sont comptés **contre** les négatifs établis.
+
+> **Ce chiffre est une CONVENTION DE REPORT, non une estimation de ce que les non exprimés
+> auraient été.** Tel quel il se lit « environ 28 % des non-liants n'ont pas exprimé » et invite à
+> conclure que les non-liants s'expriment moins bien. **Cette lecture est fausse** : leur statut de
+> liaison est précisément **inconnu**, et les ranger au dénominateur des non-liants est une
+> convention. La réserve est portée au verdict à côté du chiffre, et rattachée à la note de
+> tautologie déjà présente — l'alerte des 5 points se déclenche nécessairement pour la même raison
+> de fond.
+
+### G et H — fermés par une règle générale, non par deux rustines
+
+La clause `cas_b_vide_en_r2` la contenait déjà pour un cas. Elle est **généralisée** dans
+`sorties` :
+
+> **Un champ sans objet est rendu à `null` AVEC SON MOTIF, jamais omis.**
+
+Motif : **une ligne absente se lirait comme un contrôle non fait**, et rien ne distingue au
+verdict un champ qu'on a omis d'un champ qu'on a oublié de calculer. Un `null` accompagné de son
+motif dit les deux choses — la valeur n'existe pas, et voici pourquoi.
+
+La règle vaut pour **tout champ futur** sans objet. Deux cas sont nommés :
+`franchissements_observes` sur **R1**, où nul verdict n'est rendu donc aucun franchissement n'est
+défini, avec `r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable` comme information de
+substitution ; et `auc_sensibilite_majorite_cas_b` sur **R2**, dont le cas b est vide.
+
+### La frontière du gel, inscrite AVANT de geler
+
+**C'est le point le plus important de cette étape.** Le corps n'a jamais tourné : le premier
+lancement échouera quelque part.
+
+- **Le gel fige** les décisions et les valeurs opérationnelles. Les changer après le gel est
+  **interdit**, et un point levé après avoir vu un chiffre ne compte pas comme levé.
+- **Le gel ne fige pas** l'implémentation. Corriger un bogue pour que le script se **conforme** au
+  gel reste **permis**, chaque correction datée au journal.
+- **La distinction** : une correction qui rend le script conforme au gel est un **bogue** ; une
+  correction qui exige de changer ce que le gel **dit** est un **amendement**, interdit après le
+  gel. **Si le premier lancement exige un amendement, c'est le lancement qui s'arrête, pas le gel
+  qui cède** — et si la clause est maintenue, le protocole conclut qu'il ne peut pas évaluer ce jeu
+  sous ses propres règles, ce qui est **un résultat livrable**.
+
+**Motif** : sans cette frontière écrite d'avance, chaque erreur du premier lancement devient une
+**négociation**, et c'est exactement sous cette pression qu'un gel se défait. Elle est posée
+maintenant, quand aucune erreur concrète ne pousse dans un sens.
+
+**Comment trancher un cas douteux** : le gel, lu **sans le code**, décrit-il déjà le comportement
+visé ? Si oui, bogue. Sinon, amendement. **En cas de doute persistant, c'est un amendement** —
+refus par défaut, conforme au §12. Deux exemples sont inscrits, un de chaque côté.
+
+**Ce que la frontière n'autorise pas** : qualifier de bogue une correction qui **change un chiffre
+rapporté**. Une telle correction est datée **avec l'ancien et le nouveau chiffre**, et l'ancien
+n'est pas effacé.
+
+### Une régression de ma part, trouvée en chemin
+
+En ajoutant la frontière, j'ai constaté que le bloc **`regle_de_forme_des_champs` avait disparu du
+gel**. Il a été **supprimé par accident au commit de l'étape H** : le remplacement du bloc
+`point_d_entree_ne_calcule_pas_encore` a été fait par découpage de texte **entre deux ancres**, et
+ce bloc se trouvait **entre elles**. Il a été englouti sans qu'aucun contrôle ne le signale.
+
+C'est précisément le bloc qui porte la règle que `verifier_gel_08.py` fait respecter — et **le
+validateur ne vérifiait pas sa propre présence au gel**. Un validateur qui ne vérifie pas la
+présence de ce qu'il valide peut passer sur un gel dont la clause a disparu, et c'est ce qui s'est
+produit : il est resté vert pendant toute l'étape H.
+
+Le bloc est **restauré à l'identique**, avec une note de régression qui dit ce qui s'est passé. Et
+un **sixième refus** est ajouté au validateur : **l'absence d'un bloc structurant**, sur une liste
+de dix-huit. **Éprouvé** : un gel privé de `regle_de_forme_des_champs` sort désormais en code 1,
+catégorie 6.
+
+### Vérifications
+
+- `verifier_champs` : **62 produits = 62 attendus**, 24 par colonne + 38 par tour.
+- Graphe d'appels : **52 définies, 52 atteignables, aucune morte.**
+- Les quatre vérificateurs sortent en **0** ; `verifier_gel_08` **vert**, 18 blocs présents.
+- Point d'entrée : **`GEL_PROVISOIRE`, code 6**. Au passage, le contrôle de rang 1 a correctement
+  sorti en `INTEGRITE` code 4 tant que l'en-tête du `.md` n'était pas à jour.
+- **Quatorze effectifs inchangés.**

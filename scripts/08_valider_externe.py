@@ -1465,8 +1465,7 @@ CHAMPS_PAR_TOUR = (
     "regime_du_tour", "r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable",
     "r1_mention_compte_non_informatif", "redondance_n_designs_avec_voisin_au_seuil",
     "redondance_proportion", "redondance_par_classe",
-    "redondance_quantiles_similarite_max", "graine", "sha256_code",
-    "sha256_config", "sha256_gel", "sha256_protocole", "commits_sources",
+    "redondance_quantiles_similarite_max", "graine", "sha256_code", "sha256_gel", "sha256_protocole", "commits_sources",
     "versions_logiciels", "post_hoc",
 )
 
@@ -1499,6 +1498,24 @@ def verifier_champs(gel: dict[str, Any]) -> dict[str, Any]:
     return {"n_produits": len(produits), "n_attendus": len(attendus),
             "n_par_colonne": len(CHAMPS_PAR_COLONNE),
             "n_par_tour": len(CHAMPS_PAR_TOUR)}
+
+
+def sans_objet(gel: dict[str, Any], champ: str, tour: str) -> dict[str, Any] | None:
+    """Rend la valeur d'un champ SANS OBJET : null avec son motif, jamais omis.
+
+    Gel, `sorties.champ_sans_objet_rendu_a_null`. La règle vaut pour TOUT champ
+    futur sans objet, et les cas nommés y sont déclarés. Un champ sans objet non
+    déclaré au gel rend `None` nu : c'est la seule forme qui n'invente pas de
+    motif, et elle est visible au verdict.
+    """
+    for cas in gel["sorties"]["champ_sans_objet_rendu_a_null"]["cas_nommes"]:
+        if cas["champ"] == champ and cas["sans_objet_sur"] == tour:
+            return {
+                "valeur": None,
+                "motif": cas["motif"],
+                "information_de_substitution": cas["information_de_substitution"],
+            }
+    return None
 
 
 def seuil_de_puissance(gel: dict[str, Any], tour: str, lecture_id: str) -> dict[str, Any]:
@@ -1572,7 +1589,8 @@ def verdict_de_colonne(gel: dict[str, Any], tour: str,
         auc - barre, depasse, lecture,
         colonne["derivee"], colonne["colonne_brute"],
         mesure.get("auc_sensibilite_seuil_kd_strict"),
-        mesure.get("auc_sensibilite_majorite_cas_b"),
+        mesure.get("auc_sensibilite_majorite_cas_b",
+                   sans_objet(gel, "auc_sensibilite_majorite_cas_b", tour)),
         auc < seuil_detectable,
     ))
 
@@ -1591,17 +1609,44 @@ def verdict_du_tour(gel: dict[str, Any], tour: str, prepare: dict[str, Any],
     attendus = mult["franchissements_attendus_sous_h0_par_tour"][tour]
     regime = regime_du_tour(gel, tour)
 
+    # Gel, `sorties.champ_sans_objet_rendu_a_null` : un champ sans objet est
+    # rendu à null AVEC SON MOTIF, jamais omis — une ligne absente se lirait
+    # comme un contrôle non fait.
     verdicts = [c["verdict_colonne"] for c in colonnes]
-    franchis = (verdicts.count(gel["regle_decision"]["verdict_si_franchi"])
-                if regime != "SANS_VERDICT" else None)
-    au_dessus = (sum(1 for c in colonnes
-                     if not c["auc_sous_le_seuil_detectable"])
-                 if regime == "SANS_VERDICT" else None)
+    if regime == "SANS_VERDICT":
+        franchis = sans_objet(gel, "franchissements_observes", tour)
+        au_dessus = sum(1 for c in colonnes if not c["auc_sous_le_seuil_detectable"])
+    else:
+        franchis = verdicts.count(gel["regle_decision"]["verdict_si_franchi"])
+        au_dessus = sans_objet(gel, "r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable", tour)
 
     nx = pop["exclus"]
     taux_global = nx["cas_a"] / pop["n_designs_distribues"]
-    taux_classe = {"liants": 0.0, "non_liants": nx["cas_a"] / max(1, nx["cas_a"] + pop["regle_principale"]["n_negatifs"])}
-    ecart = abs(taux_classe["non_liants"] - taux_classe["liants"]) * 100.0
+    # Gel, `denominateurs_du_taux_de_non_expression` : un design non exprimé N'A
+    # PAS DE CLASSE, donc les deux dénominateurs sont déclarés en entier, et le
+    # chiffre est une CONVENTION DE REPORT — non une estimation de ce que les
+    # non exprimés auraient été.
+    n_pos = pop["regle_principale"]["n_positifs"]
+    n_neg = pop["regle_principale"]["n_negatifs"]
+    taux_classe = {
+        "liants": {
+            "taux": 0.0,
+            "numerateur": 0, "denominateur": n_pos,
+            "motif": "nul par construction : un design non exprimé n'a jamais "
+                     "atteint l'essai de liaison, il ne peut donc pas être liant",
+        },
+        "non_liants": {
+            "taux": nx["cas_a"] / max(1, nx["cas_a"] + n_neg),
+            "numerateur": nx["cas_a"], "denominateur": nx["cas_a"] + n_neg,
+            "motif": "les non exprimés sont comptés contre les négatifs établis",
+        },
+        "nature": "CONVENTION DE REPORT, non une estimation",
+        "lecture_a_interdire": "ce chiffre NE DIT PAS que les non-liants "
+            "s'expriment moins bien : le statut de liaison des non exprimés est "
+            "précisément INCONNU, et les ranger au dénominateur des non-liants "
+            "est une convention, pas une mesure",
+    }
+    ecart = abs(taux_classe["non_liants"]["taux"] - taux_classe["liants"]["taux"]) * 100.0
     sa = gel["statut_liaison_non_etabli"]
 
     return _nommer(CHAMPS_PAR_TOUR, (
@@ -1628,7 +1673,7 @@ def verdict_du_tour(gel: dict[str, Any], tour: str, prepare: dict[str, Any],
         red["n_avec_voisin_au_seuil"], red["proportion"], red["par_classe"],
         red["quantiles_similarite_max"],
         graine,
-        integrite["sha256_code"], integrite["sha256_config"],
+        integrite["sha256_code"],
         integrite["sha256_gel"], integrite["sha256_protocole"],
         integrite["commits_sources"], integrite["versions_logiciels"],
         False,
@@ -1708,8 +1753,11 @@ def principal() -> Conclusion:
         exiger_declaration_prealable(gel, tour, graine)
 
     integrite = {
+        # Pas de `sha256_config` : l'étape 8 n'a aucune configuration distincte
+        # du gel — le gel EST la configuration — et le champ dupliquerait
+        # toujours `sha256_gel`. Retiré en version 0.13.0 ; il ne reviendra que
+        # par amendement, s'il désigne un jour un fichier réel.
         "sha256_code": empreinte_arborescence(RACINE / "src" / "criblage"),
-        "sha256_config": empreinte(GEL),
         "sha256_gel": etat["integrite"]["empreinte_gel"],
         "sha256_protocole": etat["integrite"]["empreinte_document"],
         "commits_sources": [

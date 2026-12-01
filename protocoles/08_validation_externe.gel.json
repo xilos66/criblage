@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "amendements_du_point_4": {
     "amende_en_version": "0.9.0",
     "date": "2026-11-30",
@@ -50,6 +50,74 @@
     "defaut_evite": "Laisser en place l'ancien bloc aurait fait reacquerir au depot une affirmation fausse — le corps n'est pas ecrit — exactement le defaut corrige le 2026-11-30 en sens inverse. Le bloc est donc remplace DANS LE MEME COMMIT que l'ecriture des points 9 et 10, et son nom change pour que l'ancien enonce ne puisse pas etre lu comme encore valide.",
     "historique_de_l_ancien_bloc": "L'ancien bloc 'point_d_entree_ne_calcule_pas_encore' disait vrai du 2026-11-30 au 2026-12-01, et il enumerait les dix points restant a ecrire. Les dix sont ecrits. L'entree de journal du 2026-11-30 n'est pas reecrite."
   },
+  "frontiere_du_gel": {
+    "inscrite_en_version": "0.13.0",
+    "date": "2026-12-01",
+    "inscrite_avant_le_gel": true,
+    "motif": "LE CORPS N'A JAMAIS TOURNE : le premier lancement echouera quelque part. Sans cette frontiere ECRITE D'AVANCE, chaque erreur du premier lancement devient une NEGOCIATION — on hesite entre corriger le code et assouplir la clause qui le contrarie — et c'est exactement sous cette pression qu'un gel se defait. La frontiere est donc posee avant de geler, quand aucune erreur concrete ne pousse dans un sens.",
+    "ce_que_le_gel_fige": "Les DECISIONS et les VALEURS OPERATIONNELLES : metrique primaire, regle de decision et son seuil, definition de la classe positive, population d'evaluation et ses deux cas d'exclusion, listes de colonnes et leurs directions, graine et sa derivation, seuils de puissance, seuil de redondance, esperances de franchissement, champs de sortie. Les changer apres le gel est INTERDIT. Un point leve apres avoir vu un chiffre NE COMPTE PAS comme leve, et le passage correspondant est etiquete post_hoc.",
+    "ce_que_le_gel_ne_fige_pas": "L'IMPLEMENTATION. Corriger un bogue pour que le script se CONFORME au gel reste PERMIS apres le gel. Chaque correction est datee au journal des decisions, avec ce qu'elle corrige et en quoi le comportement corrige est celui que le gel decrivait deja.",
+    "la_distinction": "Une correction qui rend le script CONFORME au gel est un BOGUE. Une correction qui exige de CHANGER CE QUE LE GEL DIT est un AMENDEMENT, et un amendement apres le gel est INTERDIT.",
+    "ce_qui_cede_et_ce_qui_ne_cede_pas": "SI LE PREMIER LANCEMENT EXIGE UN AMENDEMENT, C'EST LE LANCEMENT QUI S'ARRETE, PAS LE GEL QUI CEDE. Le script sort en code non nul, rien n'est consigne de ce passage, et la clause contrariee est reexaminee hors de toute execution — ou bien elle est maintenue et le protocole conclut qu'il ne peut pas evaluer ce jeu sous ses propres regles, ce qui est un resultat livrable.",
+    "comment_trancher_un_cas_douteux": "La question a poser est : le gel, lu SANS LE CODE, decrit-il deja le comportement vers lequel je veux aller ? Si oui, c'est un bogue et la correction est permise. Si la reponse exige d'ajouter, de retirer ou de reinterpreter une clause, c'est un amendement. En cas de doute persistant, le cas est traite comme un AMENDEMENT — le refus par defaut, conforme au paragraphe 12 de REPRISE.md : une decision au journal peut se prendre a la legere, un refus par defaut oblige a ecrire pourquoi on l'ecarte.",
+    "ce_que_cette_frontiere_n_autorise_pas": "Elle n'autorise pas a qualifier de bogue une correction qui change un chiffre rapporte. Si une correction d'implementation modifie une AUC, un effectif ou un verdict deja consigne, elle est datee au journal AVEC l'ancien et le nouveau chiffre, et l'ancien n'est pas efface.",
+    "exemple_de_bogue": "Le script leve une exception parce qu'il lit un champ du gel sous un nom qu'il n'a pas : le gel dit deja ce que le script doit lire, donc c'est un bogue et la correction est permise.",
+    "exemple_d_amendement": "Le script ne peut pas calculer l'intervalle BCa parce que le jackknife est degenere a 8 positifs : le gel exige BCa en controle, et s'en passer exigerait de changer le bloc d'incertitude herite verbatim de 07. C'est un amendement, donc le lancement s'arrete."
+  },
+  "regle_de_forme_des_champs": {
+    "inscrite_en_version": "0.11.0",
+    "date": "2026-11-30",
+    "regle": "UN CHAMP LU PAR LE CODE EST UNE VALEUR MACHINE ET NE PORTE AUCUN COMMENTAIRE. La prose vit uniquement dans des champs nommes 'annotation', 'motif*' ou 'commentaire_*', qu'aucun code ne lit jamais.",
+    "motif": "Quatre instances du meme defaut ont ete trouvees UNE PAR UNE, chacune a l'occasion d'un autre travail : une annotation en cle de table, une direction enoncee en prose pour une famille entiere, un 'idem' renvoyant a la ligne precedente, un commentaire mele aux donnees d'un dictionnaire. Trois corrections de plus ne garantissent rien. APRES LE GEL, TOUTE INSTANCE RESTANTE EST PERMANENTE : la regle est donc posee en general, et un validateur mecanique la fait respecter.",
+    "ou_la_prose_est_permise": [
+      "annotation",
+      "motif",
+      "motif_*",
+      "commentaire_*",
+      "note*",
+      "regle*",
+      "detail*",
+      "pourquoi_*",
+      "ce_que_*",
+      "consequence*",
+      "limite*",
+      "portee*",
+      "defaut_corrige",
+      "fait_mesure*",
+      "question",
+      "tranchee",
+      "clause*"
+    ],
+    "ce_que_la_regle_interdit": "Un chemin ou un nom de colonne portant une virgule, un point-virgule ou un espace. Une direction enoncee pour une famille au lieu d'une colonne. Une valeur renvoyant a une autre ligne, 'idem' et analogues. Une cle de commentaire melee a une table dont les cles sont des donnees. Un parametre numerique enferme dans une phrase ou dans un identifiant, que le code devrait extraire par chirurgie de chaine.",
+    "validateur": "scripts/verifier_gel_08.py",
+    "validateur_separe_du_point_d_entree": "Il ne lit que le fichier de gel, ne touche a aucune donnee et ne calcule aucune metrique : il tourne donc gel en 'redaction', ce que le point d'entree ne peut pas faire.",
+    "condition_du_passage_a_gele": "LE PASSAGE DE 'redaction' A 'gele' EXIGE QUE scripts/verifier_gel_08.py PASSE, code retour 0. C'est une condition au meme titre que la levee des points en attente, et elle s'ajoute a la decision datee au journal.",
+    "cinq_refus_du_validateur": [
+      "un chemin ou un nom de colonne contenant une virgule, un point-virgule ou un espace suspect",
+      "une direction qui ne vaut pas exactement 'plus_grand_est_mieux' ou 'plus_petit_est_mieux', declaree par colonne et jamais pour une famille",
+      "une valeur de reference a une autre ligne, 'idem' et analogues",
+      "une cle de commentaire melee a une table de donnees",
+      "un champ attendu enumere qui contient une phrase"
+    ],
+    "treize_instances_corrigees_en_0_11_0": [
+      "liste_r1.colonnes[].fichier : chemin exact, et les onze valeurs 'idem' remplacees",
+      "colonnes_derivees_r1 : liste de noms remplacee par des entrees a direction et fichier par colonne",
+      "liste_r2.colonnes_foldseek : liste de noms remplacee par des entrees a direction et fichier par colonne",
+      "liste_r2.destress_directions : la cle de commentaire sort de la table, en cle soeur",
+      "definition_liant.sensibilite_declaree.seuil : valeur et comparaison en champs machine",
+      "regle_decision : seuil, comparaison et les deux verdicts en champs machine",
+      "metriques_secondaires : famille et parametre en champs, au lieu d'etre extraits du nom",
+      "cle_de_jointure.suffixe_a_retirer : le suffixe en champ machine, non dans la prose de la regle",
+      "liste_r2.destress_colonnes_exclues_par_fichier : la colonne exclue en champ machine",
+      "puissance.seuils[].lecture_id : identifiant machine a cote du libelle",
+      "multiplicite_declaree : niveau et esperances par tour en champs machine",
+      "lignes_base_triviales.statistique_de_comparaison : identifiant au lieu d'une formule",
+      "graine.derivation_par_colonne : separateur, octets, boutisme et modulo en champs machine"
+    ],
+    "trois_instances_trouvees_par_le_validateur_lui_meme": "Les champs 'colonne' de definition_liant.sensibilite_declaree, codage_expression.r1 et codage_expression.r2 portaient la colonne, le fichier et le niveau dans une seule phrase. Aucun oeil ne les avait vus en quatre relectures ; le validateur les a trouves au premier passage.",
+    "restauree_en_version": "0.13.0",
+    "note_de_regression": "Ce bloc a ete SUPPRIME PAR ACCIDENT au commit de l'etape H, le 2026-12-01 : le remplacement du bloc 'point_d_entree_ne_calcule_pas_encore' a ete fait par decoupage de texte entre deux ancres, et ce bloc se trouvait ENTRE elles. Il a ete englouti sans qu'aucun controle ne le signale — le validateur structurel ne verifie pas sa propre presence au gel. Restaure a l'identique ici, avec cette note, et le validateur verifie desormais que le bloc existe."
+  },
   "controles_du_point_d_entree": {
     "amende_en_version": "0.7.0",
     "defaut_corrige": "Jusqu'en version 0.6.0 le paragraphe 0 du protocole enumerait quatre points dont le troisieme — 'n'ecrit jamais de resultat partiel silencieux' — N'EST PAS UN CONTROLE ORDONNE mais une propriete generale du point d'entree, et dont la liste OMETTAIT le controle d'integrite des fichiers de donnees contre le manifeste, alors que 'echec_si_source_introuvable' et 'substitution_silencieuse_interdite' l'exigent. La liste du paragraphe 0 et les controles effectifs ne concordaient pas.",
@@ -80,6 +148,12 @@
       }
     ],
     "ordre_est_normatif": "L'ordre des quatre est NORMATIF et non indicatif. Le controle de statut est au rang 2 et non au rang 1 : l'empreinte du gel est verifiee AVANT, de sorte qu'un gel altere soit detecte meme s'il se declare 'redaction'. Et les empreintes de donnees sont verifiees APRES le statut, pour qu'un passage interdit n'ait pas a lire les donnees pour etre refuse.",
+    "sha256_config_retire": {
+      "retire_en_version": "0.13.0",
+      "motif": "L'etape 8 n'a AUCUNE configuration distincte du gel : LE GEL EST LA CONFIGURATION. Le champ dupliquait donc toujours 'sha256_gel', valeur pour valeur. UN CHAMP QUI EN DUPLIQUE UN AUTRE PAR CONSTRUCTION EST PIRE QU'ABSENT : il laisse croire que DEUX empreintes confirment INDEPENDAMMENT quelque chose, alors qu'une seule est verifiee deux fois. Un lecteur qui compte les empreintes au verdict en compterait une de trop.",
+      "condition_de_retour": "Si une configuration distincte du gel apparaissait un jour pour l'etape 8, le champ revient PAR AMENDEMENT, date au journal, avec le fichier qu'il designe. Il ne revient JAMAIS en repointant silencieusement un champ existant vers un fichier nouveau.",
+      "effet_sur_le_compte": "Le compte de 'champs' passe de 63 a 62, et 'verifier_champs' suit : 24 champs par colonne et 38 par tour."
+    },
     "jamais_de_resultat_partiel_silencieux": {
       "nature": "propriete generale du point d'entree, NON un controle ordonne",
       "regle": "S'il ne peut pas conclure, le script sort en code retour NON NUL et n'ecrit AUCUN verdict.json, meme tronque. Cette propriete ne s'exerce pas a un rang de la liste : elle vaut a tout instant de l'execution, et elle est assuree par l'enveloppe 'executer' de src/criblage/erreurs.py, qui refuse toute sortie en 0 sans Conclusion explicite.",
@@ -947,6 +1021,15 @@
       }
     },
     "obligation_de_declaration": "Le taux de non-expression est consigne au verdict, globalement et par classe, de meme que les effectifs exclus au titre du cas a et du cas b, separement, par tour et par colonne. Si l'ecart entre les deux classes depasse 5,0 points, il est signale en toutes lettres.",
+    "denominateurs_du_taux_de_non_expression": {
+      "inscrite_en_version": "0.13.0",
+      "constat": "UN DESIGN NON EXPRIME N'A PAS DE CLASSE : la classe n'est definie que pour les designs dont le statut de liaison est ETABLI. Un 'taux de non-expression par classe' n'a donc pas de denominateur evident, et jusqu'en version 0.12.0 le code en choisissait un EN SILENCE.",
+      "denominateur_liants": "Zero par construction. Numerateur : le nombre de designs non exprimes dont la classe serait liante — necessairement nul, un design non exprime n'ayant jamais atteint l'essai de liaison. Denominateur : le nombre de liants etablis. Le taux vaut donc toujours 0.",
+      "denominateur_non_liants": "Numerateur : le nombre de designs exclus au cas a. Denominateur : ce meme nombre PLUS le nombre de non-liants etablis. Autrement dit, les non exprimes sont comptes contre les negatifs etablis, comme s'ils appartenaient a cette classe.",
+      "ce_que_ce_chiffre_est": "UNE CONVENTION DE REPORT, et NON une estimation de ce que les non exprimes auraient ete. Le denominateur des non-liants les y range par defaut parce qu'il faut bien un denominateur, non parce qu'on aurait une raison de croire qu'ils auraient ete negatifs.",
+      "lecture_a_interdire": "Tel quel, le chiffre se lit « environ 28 % des non-liants n'ont pas exprime » et invite a conclure que les non-liants s'expriment moins bien. CETTE LECTURE EST FAUSSE : le statut de liaison des non exprimes est precisement INCONNU, et les ranger au denominateur des non-liants est une convention, pas une mesure. Le verdict porte cette reserve a cote du chiffre.",
+      "rattachement": "Voir 'nature_tautologique_de_l_alerte' dans le meme bloc : l'alerte des 5 points se declenche necessairement, pour la meme raison de fond — un non exprime ne peut pas etre liant — et les deux notes se lisent ensemble."
+    },
     "nature_tautologique_de_l_alerte": "Le seuil de 5,0 points est conserve, mais son declenchement n'est PAS un constat sur ce jeu : il est tautologique. Un design non exprime n'a jamais atteint l'essai de liaison, il ne peut donc pas etre declare liant, et le taux de non-expression dans la classe des liants est nul par construction. L'inventaire du 2026-11-29 le confirme : 0 % chez les liants contre environ 28 % chez les non-liants en R1, et 0 % contre environ 6 % en R2. L'alerte se declenchera donc necessairement sur les deux tours. Elle est conservee parce que son chiffre renseigne sur l'ampleur de l'exclusion, et sa nature tautologique est inscrite ici pour qu'elle ne soit jamais lue comme un resultat.",
     "point_en_attente_attache": "Leve. Le codage reel de l'expression, qui conditionnait l'application de cette regle, est fixe au bloc 'codage_expression' depuis la version 0.3.0 (point 2 de 'en_attente', leve le 2026-11-29)."
   },
@@ -1154,14 +1237,39 @@
       "redondance_quantiles_similarite_max",
       "graine",
       "sha256_code",
-      "sha256_config",
       "sha256_gel",
       "sha256_protocole",
       "commits_sources",
       "versions_logiciels",
       "post_hoc"
     ],
+    "champ_sans_objet_rendu_a_null": {
+      "inscrite_en_version": "0.13.0",
+      "regle": "UN CHAMP SANS OBJET EST RENDU A null AVEC SON MOTIF, JAMAIS OMIS.",
+      "motif": "Generalisation de la clause 'cas_b_vide_en_r2' du bloc 'statut_liaison_non_etabli', qui la contenait deja pour un cas : une LIGNE ABSENTE SE LIRAIT COMME UN CONTROLE NON FAIT, et rien ne distingue au verdict un champ qu'on a omis d'un champ qu'on a oublie de calculer. Un null accompagne de son motif dit les deux choses : la valeur n'existe pas, et voici pourquoi.",
+      "vaut_pour_tout_champ_futur": "La regle vaut pour TOUT champ futur sans objet, et non pour les seuls cas nommes ci-dessous. Aucun champ de 'champs' n'est jamais omis d'un enregistrement.",
+      "cas_nommes": [
+        {
+          "champ": "franchissements_observes",
+          "sans_objet_sur": "R1",
+          "motif": "R1 ne rend AUCUN verdict par colonne — voir 'puissance.regime_de_r1_sans_verdict' — donc aucun franchissement n'y est defini : il n'y a pas de barre franchie ou non franchie a compter.",
+          "information_de_substitution": "r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable, qui porte l'information et sa mention de non-informativite, et qui est rapporte a cote de l'esperance sous H0."
+        },
+        {
+          "champ": "auc_sensibilite_majorite_cas_b",
+          "sans_objet_sur": "R2",
+          "motif": "Le cas b est VIDE en R2, son etiquette de liaison vivant au niveau du design : la sensibilite de majorite sur les replicats mesures n'y a aucun design a reintegrer.",
+          "information_de_substitution": null
+        }
+      ]
+    },
     "obligation_de_completude": "Toutes les colonnes evaluees figurent au verdict, y compris celles en NON_ETABLIE. Un verdict qui ne rapporterait que les colonnes favorables est une selection post hoc.",
+    "sha256_config_retire": {
+      "retire_en_version": "0.13.0",
+      "motif": "L'etape 8 n'a AUCUNE configuration distincte du gel : LE GEL EST LA CONFIGURATION. Le champ dupliquait donc toujours 'sha256_gel', valeur pour valeur. UN CHAMP QUI EN DUPLIQUE UN AUTRE PAR CONSTRUCTION EST PIRE QU'ABSENT : il laisse croire que DEUX empreintes confirment INDEPENDAMMENT quelque chose, alors qu'une seule est verifiee deux fois. Un lecteur qui compte les empreintes au verdict en compterait une de trop.",
+      "condition_de_retour": "Si une configuration distincte du gel apparaissait un jour pour l'etape 8, le champ revient PAR AMENDEMENT, date au journal, avec le fichier qu'il designe. Il ne revient JAMAIS en repointant silencieusement un champ existant vers un fichier nouveau.",
+      "effet_sur_le_compte": "Le compte de 'champs' passe de 63 a 62, et 'verifier_champs' suit : 24 champs par colonne et 38 par tour."
+    },
     "jamais_de_resultat_partiel_silencieux": "Si le script ne peut pas conclure, il sort en code non nul et n'ecrit pas de verdict.json tronque qui pourrait se lire comme un resultat."
   },
   "points_leves": [
