@@ -1643,7 +1643,21 @@ def verdict_de_colonne(gel: dict[str, Any], tour: str,
             {"lecture": "AUCUNE : la colonne est bloquée, elle n'est pas comparée "
                         "aux témoins", "detail": mesure["detail_rendu_par_la_fonction"]},
             colonne["derivee"], colonne["colonne_brute"],
-            None, None, None,
+            # `auc_sensibilite_seuil_kd_strict` reste à `None` nu : défaut
+            # consigné, dont la réparation est l'amendement refusé à J10.
+            #
+            # `auc_sensibilite_majorite_cas_b` passe en revanche par
+            # `sans_objet`, COMME DANS LA BRANCHE NORMALE. La version antérieure
+            # écrivait `None` nu ici, ce qui contredisait
+            # `sorties.champ_sans_objet_rendu_a_null.regle` — « UN CHAMP SANS
+            # OBJET EST RENDU A null AVEC SON MOTIF, JAMAIS OMIS » — pour les
+            # seules colonnes bloquées, alors que les 44 autres portaient bien
+            # leur motif dans le même lancement. Le motif n'est pas inventé : le
+            # cas nommé « cas b VIDE en R2 » existe déjà au gel, et il est vrai
+            # indépendamment du blocage de la colonne.
+            None,
+            sans_objet(gel, "auc_sensibilite_majorite_cas_b", tour),
+            None,
         ))
     # Bornes posées par `evaluer_colonne` : la basse est arbitrée entre
     # percentile et BCa, la haute est celle de la méthode primaire.
@@ -1931,6 +1945,105 @@ def signalement_du_desaccord(tour: str, identifiant: str,
     }
 
 
+def signaler_classement_inverse(gel: dict[str, Any], tour: str,
+                                colonnes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Gel, `regle_decision.commentaire_unilateral` : le cas unilatéral inverse
+    est « signale EN TOUTES LETTRES AU VERDICT ».
+
+    POURQUOI CE BLOC EST HORS DE `sorties.champs`, ET POURQUOI C'EST UN BOGUE.
+    `sorties.champs` énumère les champs des ENREGISTREMENTS — 24 par colonne,
+    38 par tour — et non les clés du DOCUMENT. Le verdict portait déjà, avant le
+    gel, sept clés qui n'y figurent pas : `etape`, `version_du_gel`,
+    `statut_du_gel`, `git`, `tours`, et par tour `resume`, `colonnes`,
+    `redondance`, `collisions`, `jointure`, `resolution_des_colonnes`. Le gel
+    énumère des champs EXIGÉS, non une liste fermée.
+
+    Le dépôt a déjà emprunté cette voie : le comptage et le nommage des colonnes
+    bloquées, que le gel exige aussi « NOMMEE AU VERDICT » et qu'aucun des 62
+    champs ne pouvait accueillir, ont été ajoutés dans `resolution_des_colonnes`
+    au commit `edf773c` (étape J7), qualifiés de bogue, `verifier_champs` restant
+    à 62 = 62. Le présent bloc est le même geste pour la même raison : refuser
+    cette voie ici tout en l'ayant retenue là serait une asymétrie que le texte
+    du gel ne porte pas.
+
+    POURQUOI EN TOUTES LETTRES, ET NON UN BOOLÉEN. Le cas est DÉDUCTIBLE des
+    champs présents — `ic95_haut < 0,5` se lit sur deux champs — mais le gel
+    distingue explicitement « signalé en toutes lettres » de « déductible » :
+    `alerte_ecart_non_expression_tautologique` existe précisément parce qu'un
+    chiffre qu'il faut interpréter n'est pas un signalement, et
+    `champ_sans_objet_rendu_a_null.motif` dit que « rien ne distingue au verdict
+    un champ qu'on a omis d'un champ qu'on a oublié de calculer ». Chaque colonne
+    concernée reçoit donc une PHRASE qui la nomme, donne sa borne haute, et
+    énonce les deux lectures que le gel attache au cas.
+
+    Le bloc est présent même quand aucune colonne n'est concernée, et il le dit :
+    une clé absente se lirait comme un contrôle non fait.
+    """
+    rd = gel["regle_decision"]
+    seuil = rd["seuil_borne_inferieure"]
+    bloc: dict[str, Any] = {
+        "clause_du_gel": rd["commentaire_unilateral"],
+        "unilateral": rd["unilateral"],
+        "regle_appliquee": (
+            "Une colonne tombe dans le cas unilatéral inverse lorsque la borne "
+            "HAUTE de son intervalle de confiance à 95 %% est strictement "
+            "inférieure à %s, c'est-à-dire lorsque l'intervalle entier est sous "
+            "le seuil. Le critère porte sur l'intervalle et non sur l'AUC "
+            "ponctuelle, par cohérence avec `auc_ponctuelle_insuffisante`." % seuil
+        ),
+    }
+
+    # `regle_decision.perimetre` : R2 uniquement. Sur R1 aucune colonne ne reçoit
+    # de verdict, donc aucune ne peut « ressortir en NON_ETABLIE » : la clause
+    # n'y a pas d'objet, et c'est écrit plutôt que laissé à l'absence.
+    if regime_du_tour(gel, tour) != "VERDICT_PAR_COLONNE":
+        bloc["sans_objet_sur_ce_tour"] = (
+            "La clause ne s'applique pas au tour %s : `regle_decision.perimetre` "
+            "la restreint à R2, et aucune colonne de ce tour ne reçoit de verdict "
+            "(`puissance.regime_de_r1_sans_verdict`). Les bornes sont néanmoins "
+            "rapportées par colonne, et un lecteur peut les examiner." % tour
+        )
+        bloc["n_colonnes_signalees"] = None
+        bloc["colonnes_signalees"] = None
+        return bloc
+
+    signalees: list[dict[str, Any]] = []
+    for c in colonnes:
+        haut = c["ic95_haut"]
+        if haut is None or haut >= seuil:
+            continue
+        signalees.append({
+            "colonne_metrique": c["colonne_metrique"],
+            "sens_declare": c["sens_declare"],
+            "auc": c["auc"],
+            "ic95_bas": c["ic95_bas"],
+            "ic95_haut": haut,
+            "verdict_colonne": c["verdict_colonne"],
+            "signalement": (
+                "L'intervalle de confiance à 95 %% de la colonne « %s » est "
+                "ENTIÈREMENT SOUS %s : sa borne haute vaut %.4f, pour une AUC de "
+                "%.4f, sous la direction déclarée « %s ». Cette colonne classe "
+                "donc significativement À L'ENVERS. Le gel y voit soit une "
+                "INVERSION DE SIGNE NON DÉTECTÉE (voir `sens_des_scores`), soit "
+                "un EFFET RÉEL OPPOSÉ À L'ATTENDU. Le test étant unilatéral, "
+                "elle ressort en %s et NON en résultat remarquable."
+                % (c["colonne_metrique"], seuil, haut, c["auc"],
+                   c["sens_declare"], c["verdict_colonne"])
+            ),
+        })
+
+    signalees.sort(key=lambda s: s["auc"])
+    bloc["n_colonnes_signalees"] = len(signalees)
+    bloc["colonnes_signalees"] = signalees
+    if not signalees:
+        bloc["mention_si_aucune"] = (
+            "Aucune colonne du tour %s ne tombe dans le cas unilatéral inverse : "
+            "aucune n'a de borne haute d'intervalle strictement inférieure à %s. "
+            "Le contrôle a été fait, et son résultat est négatif." % (tour, seuil)
+        )
+    return bloc
+
+
 def principal() -> Conclusion:
     # Le gel porte `tours.analyse_separee_obligatoire` et parle du « tour visé »
     # AU SINGULIER dans la règle de déclaration : UN PASSAGE VISE UN TOUR. La
@@ -2048,6 +2161,11 @@ def principal() -> Conclusion:
             "collisions": prepare["collisions"],
             "jointure": prepare["jointure"],
             "resolution_des_colonnes": resolution,
+            # Gel, `regle_decision.commentaire_unilateral`. Hors de
+            # `sorties.champs`, comme `resolution_des_colonnes` : voir
+            # `signaler_classement_inverse` pour le précédent et son motif.
+            "classement_inverse_signale": signaler_classement_inverse(
+                gel, tour, colonnes),
         }
 
     # Point 10 — assemblage et écriture.
