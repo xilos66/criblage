@@ -236,3 +236,60 @@ lancement est exécuté immédiatement, **sans rien entre les deux**. La présen
 | déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
 
 **Motif.** Etape J15. RELANCE POUR CONFORMITE, apres les deux corrections de l etape J14, commit cc386f3 : le signalement du cas unilateral inverse, exige par regle_decision.commentaire_unilateral et place hors de sorties.champs comme le comptage de J7 ; et le passage de la branche de blocage par sans_objet pour auc_sensibilite_majorite_cas_b, exige par champ_sans_objet_rendu_a_null.regle. Le verdict de J12 reste commite tel quel, comme l etat produit par le script d avant ces corrections : il n est pas reedite, et la comparaison champ par champ entre les deux documents est l objet de la presente etape. Deux ecarts seulement sont attendus, tout autre serait un defaut de determinisme. La declaration du 20:15:44Z est perimee de fait et sa peremption est consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129. auc_sensibilite_seuil_kd_strict reste a null nu, amendement refuse a J10.
+
+## 2026-12-01 — Péremption des quatre déclarations R1, consignée en prose
+
+**Écrit avant la déclaration de J16, et avant tout lancement.** En application de la règle inscrite
+le 2026-12-01 dans `journal/decisions.md`, section « PROCÉDURE SUR LES DÉCLARATIONS » : *« Si un
+lancement n'a pas lieu immédiatement après sa déclaration, la déclaration est périmée de fait et le
+journal doit le dire avant qu'un lancement ultérieur ne s'en serve. »*
+
+### Les quatre déclarations R1 encore à `consommee: false`
+
+| horodatage | forme | état |
+|---|---|---|
+| `2026-12-01T10:44:51Z` | écrite par `declarer_evaluation.py`, outil de l'étape 7 : `cible: R1`, **sans `etape`** | **périmée** ; déjà consignée comme telle le même jour |
+| `2026-12-01T10:58:00Z` | `etape: 08`, `tour: R1`, gel 0.15.0 | **périmée** ; déjà consignée comme telle le même jour |
+| `2026-12-01T19:04:29Z` | `etape: 08`, `tour: R1`, gel 0.15.0 | **périmée par la présente entrée** : elle a autorisé le lancement de J8, qui a eu lieu immédiatement après elle et a produit le verdict `…/R1/20261201T190455Z-bd313079/verdict.json`. Elle a donc servi, régulièrement ; mais le script n'écrit jamais au registre et ne l'a pas consommée |
+| `2026-12-01T20:15:44Z` | `etape: 08`, `tour: **R2**` | périmée le même jour ; **sans effet sur R1**, l'appariement portant sur le tour |
+
+**Aucune des quatre ne couvre le lancement de J16.** Trois corrections de code sont intervenues
+depuis le lancement de J8 : le signalement du désaccord des bornes basses (étape J11, commit
+`8b73d08`), puis le signalement du cas unilatéral inverse et le passage de la branche de blocage par
+`sans_objet()` (étape J14, commit `cc386f3`). La relance de J16 est faite **pour conformité**, sur un
+script différent de celui que la déclaration du `19:04:29Z` accompagnait. Une déclaration n'autorise
+pas rétroactivement un lancement d'un autre code.
+
+### Pourquoi en prose seulement, et dans aucun champ du registre
+
+Inchangé, et pour les trois mêmes raisons qu'aux entrées précédentes. Le registre porte le schéma
+`criblage/registre-evaluations/2`, **partagé avec le gel 07**, dont `charger_registre()` lève
+`ErreurConformite` si le schéma diffère. **Aucun champ n'a été ajouté, aucune entrée existante
+modifiée.**
+
+1. Aucun champ ne dénote la péremption : `consommee` et `consommee_par` dénotent la **consommation
+   par un passage effectué**.
+2. Les y écrire serait une fausse déclaration : `entrees` ne porte **aucun** passage de l'étape 08,
+   donc aucun horodatage à inscrire dans `consommee_par`.
+3. Le champ serait inopérant : `exiger_declaration_prealable` **ne lit jamais `consommee`**.
+
+### Conséquence assumée
+
+Les déclarations R1 périmées restent techniquement sélectionnables, et la boucle retourne au premier
+appariement. La parade est **procédurale** : la déclaration de J16 est écrite, commitée, puis le
+lancement est exécuté immédiatement, **sans rien entre les deux**. La présente entrée est ce qui
+établit, pour un lecteur ultérieur, laquelle des déclarations est l'autorisation de ce lancement-ci.
+
+## 2026-12-01 — étape 08, tour R1 — passage déclaré (verdict)
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour visé | **R1**, au singulier |
+| gel | version **0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129** |
+| déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
+
+**Motif.** Etape J16. RELANCE POUR CONFORMITE du tour R1, apres les trois corrections intervenues depuis le lancement de J8 : le signalement du desaccord des bornes basses (J11, commit 8b73d08), le signalement du cas unilateral inverse et le passage de la branche de blocage par sans_objet (J14, commit cc386f3). Le verdict de J8 reste commite tel quel et n est pas reedite ; la comparaison champ par champ est l objet de l etape. Attente a eprouver : une seule difference substantielle, l ajout de classement_inverse_signale avec sans_objet_sur_ce_tour, R1 ne rendant aucun verdict. Point d interet principal : R1 porte 8 positifs, ou le BCa est expose a la degenerescence, et le signalement du desaccord des bornes basses n a jamais tire jusqu ici, R2 ayant rendu zero alerte. Les quatre declarations R1 anterieures sont perimees de fait, peremption consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129.

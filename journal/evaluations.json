@@ -84,6 +84,18 @@
       "nature": "verdict",
       "motif": "Etape J15. RELANCE POUR CONFORMITE, apres les deux corrections de l etape J14, commit cc386f3 : le signalement du cas unilateral inverse, exige par regle_decision.commentaire_unilateral et place hors de sorties.champs comme le comptage de J7 ; et le passage de la branche de blocage par sans_objet pour auc_sensibilite_majorite_cas_b, exige par champ_sans_objet_rendu_a_null.regle. Le verdict de J12 reste commite tel quel, comme l etat produit par le script d avant ces corrections : il n est pas reedite, et la comparaison champ par champ entre les deux documents est l objet de la presente etape. Deux ecarts seulement sont attendus, tout autre serait un defaut de determinisme. La declaration du 20:15:44Z est perimee de fait et sa peremption est consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129. auc_sensibilite_seuil_kd_strict reste a null nu, amendement refuse a J10.",
       "consommee": false
+    },
+    {
+      "horodatage_utc": "2026-12-01T21:08:55Z",
+      "etape": "08",
+      "version_gel": "0.15.0",
+      "tour": "R1",
+      "graine": 20261129,
+      "sha256_gel": "bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5",
+      "sha256_protocole": "739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe",
+      "nature": "verdict",
+      "motif": "Etape J16. RELANCE POUR CONFORMITE du tour R1, apres les trois corrections intervenues depuis le lancement de J8 : le signalement du desaccord des bornes basses (J11, commit 8b73d08), le signalement du cas unilateral inverse et le passage de la branche de blocage par sans_objet (J14, commit cc386f3). Le verdict de J8 reste commite tel quel et n est pas reedite ; la comparaison champ par champ est l objet de l etape. Attente a eprouver : une seule difference substantielle, l ajout de classement_inverse_signale avec sans_objet_sur_ce_tour, R1 ne rendant aucun verdict. Point d interet principal : R1 porte 8 positifs, ou le BCa est expose a la degenerescence, et le signalement du desaccord des bornes basses n a jamais tire jusqu ici, R2 ayant rendu zero alerte. Les quatre declarations R1 anterieures sont perimees de fait, peremption consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129.",
+      "consommee": false
     }
   ]
 }
