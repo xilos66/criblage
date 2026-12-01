@@ -173,3 +173,66 @@ qui établit, pour un lecteur ultérieur, laquelle des déclarations est l'autor
 | déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
 
 **Motif.** Etape J12, LE LIVRABLE. Tour R2, le seul ou regle_decision s applique et ou des verdicts par colonne sont rendus. Declaration ecrite juste avant le lancement qu elle autorise, et commitee dans le meme mouvement pour que git.commit soit une provenance complete : sha256_code au verdict ne couvre que src/criblage et pas scripts/, de sorte que la correction du signalement de J11 n y serait pas visible autrement. Gel 0.15.0, empreinte bd313079, graine 20261129. Defaut connu et consigne : auc_sensibilite_seuil_kd_strict sortira a null nu, consequence assumee de ce_qui_cede_et_ce_qui_ne_cede_pas apres le refus de l amendement a J10. Le signalement du desaccord des bornes basses, corrige a J11, tourne ici pour la premiere fois.
+
+## 2026-12-01 — Péremption de la déclaration R2 de J12, consignée en prose
+
+**Écrit avant la déclaration de J15, et avant tout lancement.** En application de la règle inscrite
+le 2026-12-01 dans `journal/decisions.md`, section « PROCÉDURE SUR LES DÉCLARATIONS » : *« Si un
+lancement n'a pas lieu immédiatement après sa déclaration, la déclaration est périmée de fait et le
+journal doit le dire avant qu'un lancement ultérieur ne s'en serve. »*
+
+### Ce qui est périmé
+
+La déclaration **`2026-12-01T20:15:44Z`** — `etape: 08`, `tour: R2`, `version_gel: 0.15.0`,
+`graine: 20261129` — est **périmée de fait**. Elle avait autorisé le lancement de J12, qui a eu
+lieu immédiatement après elle et a produit le verdict
+`resultats/validation_externe/adaptyv_egfr/R2/20261201T201653Z-bd313079/verdict.json`. Elle a donc
+servi, et elle a servi régulièrement ; mais le script n'écrit jamais au registre et ne l'a pas
+consommée, de sorte qu'elle autoriserait un second lancement sans qu'aucune nouvelle déclaration
+soit écrite. C'est exactement ce que la règle de J7 interdit.
+
+**Elle ne couvre pas le lancement de J15.** Deux corrections de code sont intervenues depuis
+(étape J14, commit `cc386f3`) : le signalement du cas unilatéral inverse, et le passage de la
+branche de blocage par `sans_objet()`. La relance de J15 est faite **pour conformité**, sur un
+script différent de celui que la déclaration du `20:15:44Z` accompagnait. Une déclaration ne peut
+pas autoriser rétroactivement un lancement d'un autre code.
+
+Les **trois déclarations R1** encore à `consommee: false` — `10:44:51Z`, `10:58:00Z`, `19:04:29Z` —
+sont **également périmées de fait**, et leur péremption a déjà été consignée en prose le même jour
+pour les deux premières. Elles sont sans effet sur R2 : `exiger_declaration_prealable` apparie sur
+`{etape, version_gel, tour, graine}`, ce qui a été vérifié par appel de la fonction à l'étape J12.
+
+### Pourquoi en prose seulement, et dans aucun champ du registre
+
+Inchangé depuis la première fois que la question s'est posée, et pour les mêmes trois raisons. Le
+registre porte le schéma `criblage/registre-evaluations/2`, **partagé avec le gel 07**, dont
+`charger_registre()` lève `ErreurConformite` si le schéma diffère. **Aucun champ n'a été ajouté, et
+aucune entrée existante n'a été modifiée.**
+
+1. **Aucun champ ne dénote la péremption.** Les deux seuls candidats, `consommee` et
+   `consommee_par`, dénotent la **consommation par un passage effectué**, ce qui est autre chose.
+2. **Les y écrire serait une fausse déclaration.** `consigner_passage()` pose `consommee: true`
+   **avec** `consommee_par: <horodatage de l'entrée de passage>`. Or `entrees` ne porte **aucun**
+   passage de l'étape 08 — vérifié, zéro — et il n'existe donc aucun horodatage à inscrire.
+3. **Le champ serait inopérant.** `exiger_declaration_prealable` **ne lit jamais `consommee`**.
+
+### Conséquence assumée
+
+La déclaration du `20:15:44Z` restera techniquement sélectionnable, et la boucle retourne au premier
+appariement. La parade est **procédurale** : la déclaration de J15 est écrite, commitée, puis le
+lancement est exécuté immédiatement, **sans rien entre les deux**. La présente entrée est ce qui
+établit, pour un lecteur ultérieur, laquelle des déclarations est l'autorisation de ce lancement-ci.
+
+## 2026-12-01 — étape 08, tour R2 — passage déclaré (verdict)
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour visé | **R2**, au singulier |
+| gel | version **0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129** |
+| déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
+
+**Motif.** Etape J15. RELANCE POUR CONFORMITE, apres les deux corrections de l etape J14, commit cc386f3 : le signalement du cas unilateral inverse, exige par regle_decision.commentaire_unilateral et place hors de sorties.champs comme le comptage de J7 ; et le passage de la branche de blocage par sans_objet pour auc_sensibilite_majorite_cas_b, exige par champ_sans_objet_rendu_a_null.regle. Le verdict de J12 reste commite tel quel, comme l etat produit par le script d avant ces corrections : il n est pas reedite, et la comparaison champ par champ entre les deux documents est l objet de la presente etape. Deux ecarts seulement sont attendus, tout autre serait un defaut de determinisme. La declaration du 20:15:44Z est perimee de fait et sa peremption est consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129. auc_sensibilite_seuil_kd_strict reste a null nu, amendement refuse a J10.

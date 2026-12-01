@@ -72,6 +72,18 @@
       "nature": "verdict",
       "motif": "Etape J12, LE LIVRABLE. Tour R2, le seul ou regle_decision s applique et ou des verdicts par colonne sont rendus. Declaration ecrite juste avant le lancement qu elle autorise, et commitee dans le meme mouvement pour que git.commit soit une provenance complete : sha256_code au verdict ne couvre que src/criblage et pas scripts/, de sorte que la correction du signalement de J11 n y serait pas visible autrement. Gel 0.15.0, empreinte bd313079, graine 20261129. Defaut connu et consigne : auc_sensibilite_seuil_kd_strict sortira a null nu, consequence assumee de ce_qui_cede_et_ce_qui_ne_cede_pas apres le refus de l amendement a J10. Le signalement du desaccord des bornes basses, corrige a J11, tourne ici pour la premiere fois.",
       "consommee": false
+    },
+    {
+      "horodatage_utc": "2026-12-01T20:57:43Z",
+      "etape": "08",
+      "version_gel": "0.15.0",
+      "tour": "R2",
+      "graine": 20261129,
+      "sha256_gel": "bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5",
+      "sha256_protocole": "739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe",
+      "nature": "verdict",
+      "motif": "Etape J15. RELANCE POUR CONFORMITE, apres les deux corrections de l etape J14, commit cc386f3 : le signalement du cas unilateral inverse, exige par regle_decision.commentaire_unilateral et place hors de sorties.champs comme le comptage de J7 ; et le passage de la branche de blocage par sans_objet pour auc_sensibilite_majorite_cas_b, exige par champ_sans_objet_rendu_a_null.regle. Le verdict de J12 reste commite tel quel, comme l etat produit par le script d avant ces corrections : il n est pas reedite, et la comparaison champ par champ entre les deux documents est l objet de la presente etape. Deux ecarts seulement sont attendus, tout autre serait un defaut de determinisme. La declaration du 20:15:44Z est perimee de fait et sa peremption est consignee en prose dans journal/evaluations.md. Gel 0.15.0 inchange, empreinte bd313079, graine 20261129. auc_sensibilite_seuil_kd_strict reste a null nu, amendement refuse a J10.",
+      "consommee": false
     }
   ]
 }
