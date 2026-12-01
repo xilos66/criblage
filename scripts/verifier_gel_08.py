@@ -20,7 +20,9 @@ Six refus :
   3. une valeur de référence à une autre ligne — `idem` et analogues ;
   4. une clé de commentaire mêlée à une table de données ;
   5. un champ attendu énuméré qui contient une phrase ;
-  6. l'absence d'un bloc structurant — un validateur qui ne vérifie pas la
+  6. toute DIVERGENCE entre les clés de premier niveau du gel et celles qu'il
+     déclare geler — dans les deux sens : une clé déclarée mais absente, ou une
+     clé présente mais non déclarée. Un validateur qui ne vérifie pas la
      présence de ce qu'il valide peut passer sur un gel dont la clause a
      disparu, et c'est arrivé.
 
@@ -196,18 +198,29 @@ def main() -> int:
     # contrôle ne l'a signalé : le validateur ne vérifiait pas sa propre règle.
     # Un validateur qui ne vérifie pas la présence de ce qu'il valide peut
     # passer sur un gel dont la clause a disparu.
-    BLOCS_STRUCTURANTS = (
-        "regle_de_forme_des_champs", "frontiere_du_gel",
-        "controles_du_point_d_entree", "regle_decision", "traitement",
-        "colonnes_evaluees", "puissance", "sorties", "graine", "incertitude",
-        "lignes_base", "lignes_base_triviales", "statut_liaison_non_etabli",
-        "definition_liant", "codage_expression", "redondance_du_jeu",
-        "amendements_du_point_4", "point_d_entree_calcule",
-    )
-    for nom in BLOCS_STRUCTURANTS:
-        if nom not in gel:
-            refuser("6. bloc structurant absent du gel", nom,
-                    "une clause du gel a disparu sans être remplacée")
+    # Les clés attendues sont CELLES DU GEL COURANT, et non une liste tenue à
+    # la main : une liste tenue à la main dérive comme le gel a dérivé. Le gel
+    # déclare lui-même que l'ensemble de ses clés de premier niveau fait partie
+    # de ce qui est gelé (`cles_de_premier_niveau_gelees`), de sorte qu'une
+    # absence soit détectable sans entretenir une seconde liste.
+    #
+    # Première rédaction : dix-huit noms écrits en dur. Elle aurait fallu
+    # maintenir à chaque version, et c'est exactement le mode de défaillance
+    # qu'elle prétendait couvrir.
+    declarees = gel.get("cles_de_premier_niveau_gelees")
+    if not isinstance(declarees, list) or not declarees:
+        refuser("6. le gel ne déclare pas ses clés de premier niveau",
+                "cles_de_premier_niveau_gelees",
+                "sans cette déclaration, une absence n'est pas détectable")
+        declarees = []
+    manquantes = [n for n in declarees if n not in gel]
+    surnumeraires = [n for n in gel if n not in declarees]
+    for nom in manquantes:
+        refuser("6. clé de premier niveau déclarée mais absente du gel", nom,
+                "une clause du gel a disparu sans être remplacée")
+    for nom in surnumeraires:
+        refuser("6. clé de premier niveau présente mais non déclarée", nom,
+                "une clause a été ajoutée sans être inscrite aux clés gelées")
 
     # --- rapport ----------------------------------------------------------
     print("=" * 78)
@@ -240,7 +253,8 @@ def main() -> int:
     print("  - aucune valeur ne renvoie à une autre ligne ;")
     print("  - aucune clé de commentaire n'est mêlée à une table de données ;")
     print("  - aucun champ énuméré ne contient de phrase ;")
-    print("  - les 18 blocs structurants sont présents.")
+    print("  - les %d clés de premier niveau déclarées sont toutes présentes," % len(declarees))
+    print("    et aucune clé présente n'est non déclarée.")
     return 0
 
 

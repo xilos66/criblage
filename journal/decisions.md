@@ -4272,3 +4272,98 @@ catégorie 6.
 - Point d'entrée : **`GEL_PROVISOIRE`, code 6**. Au passage, le contrôle de rang 1 a correctement
   sorti en `INTEGRITE` code 4 tant que l'en-tête du `.md` n'était pas à jour.
 - **Quatorze effectifs inchangés.**
+
+---
+
+## 2026-12-01 — Complétude du gel vérifiée contre son historique, et les clés de premier niveau déclarées gelées
+
+Gel 08 de **0.13.0 à 0.14.0**. Statut toujours **`redaction`** ; le passage à `gele` est l'étape
+suivante.
+
+**Motif** : la régression de l'étape H a montré que **ni le validateur structurel ni l'empreinte
+ne protègent le gel contre une clause effacée par l'auteur lui-même**. L'empreinte certifiait
+fidèlement un gel mutilé — c'est sa fonction, non son défaut : elle est mise à jour dans le même
+commit. Et le validateur ne vérifiait pas la présence de ce qu'il validait. **Geler un gel dont on
+n'a pas vérifié la complétude serait la pire décision de toute la série.**
+
+### Le parcours de l'historique, de 0.1.0 à 0.14.0
+
+`scripts/verifier_historique_gel_08.py`, versionné, séparé du point d'entrée : il ne lit que git
+et le journal. Treize commits touchent le gel.
+
+| commit | version | clés | apparues | disparues |
+|---|---|---|---|---|
+| 2424691 | 0.1.0 | 27 | 27 fondatrices | — |
+| fd441ed | 0.2.0 | 28 | `designs_non_exprimes`, `incertitude_notes` | `echec_expression` ✓ |
+| f9a93b1 | 0.3.0 | 32 | `attestation_de_levee`, `codage_expression`, `definition_liant`, `points_leves`, `statut_liaison_non_etabli` | `designs_non_exprimes` ✓ |
+| e6f14c9 | 0.4.0 | 36 | `colonnes_evaluees`, `lignes_base_triviales`, `puissance`, `redondance_du_jeu` | — |
+| 7ae3ffb | 0.5.0 | 36 | — | — |
+| 41121f9 | 0.6.0 | 36 | — | — |
+| bf5dc68 | 0.7.0 | 39 | `controles_du_point_d_entree`, `graine`, `metriques_secondaires_notes` | — |
+| 5db435a | 0.8.0 | 40 | `point_d_entree_ne_calcule_pas_encore` | — |
+| bef7717 | 0.9.0 | 41 | `amendements_du_point_4` | — |
+| 687de5a | 0.10.0 | 41 | — | — |
+| 3faa73c | 0.11.0 | 43 | `commentaire_metriques_secondaires`, `regle_de_forme_des_champs` | — |
+| **5e02b51** | **0.12.0** | 42 | `point_d_entree_calcule` | `point_d_entree_ne_calcule_pas_encore` ✓ · **`regle_de_forme_des_champs` ← RÉGRESSION** |
+| ecd882e | 0.13.0 | 44 | `frontiere_du_gel`, `regle_de_forme_des_champs` | — |
+
+**Quatre disparitions : trois déclarées au journal du jour, une régression, zéro non justifiée.**
+
+**Et c'est la seule.** Le parcours descend jusqu'au premier commit et ne trouve **aucune autre
+disparition** que celle déjà corrigée à l'étape I. Les transitions 0.5.0, 0.6.0 et 0.10.0 ne
+touchent aucune clé de premier niveau — ce sont des versions qui n'ont modifié que du contenu.
+
+### Trois cas distingués, et non deux
+
+L'instruction demandait qu'une disparition soit un refus sauf déclaration au journal **du jour**.
+Appliquée seule, cette règle refuse **éternellement** : l'historique est immuable, et la
+régression de 0.12.0 n'était pas déclarée à l'époque — par construction, puisqu'elle était
+involontaire. Un refus perpétuel ferait de ce script **une alarme qu'on finirait par contourner**.
+
+Trois cas sont donc distingués : **DÉCLARÉE** au journal du jour ; **RÉPARÉE** depuis ; ou
+**REFUSÉE**. Une réparation exige **deux** choses — la clé est de retour dans le gel courant, **et**
+une entrée de journal la **nomme** comme régression. La seconde condition est ce qui empêche une
+réparation silencieuse de valoir justification.
+
+La régression de 0.12.0 ressort donc comme **RÉGRESSION RÉPARÉE**, nommément, avec le renvoi à
+l'entrée qui la répare — elle reste visible dans le rapport, elle ne bloque plus le gel.
+
+### La liste tenue à la main est remplacée
+
+La version 0.13.0 du validateur portait **dix-huit noms écrits en dur**. Elle aurait fallu
+maintenir à chaque version, et **c'est exactement le mode de défaillance qu'elle prétendait
+couvrir** : une liste tenue à la main dérive comme le gel a dérivé.
+
+Le gel déclare désormais **`cles_de_premier_niveau_gelees`** — ses 46 clés — et la règle qui
+l'accompagne : *l'ensemble des clés de premier niveau fait partie de ce qui est gelé*. La liste
+vit **au gel**, où elle est soumise aux mêmes empreintes, au même journal et au même validateur
+que le reste.
+
+**Détection dans les deux sens**, et le second importe autant : une clé **déclarée mais absente**
+— une clause disparue — et une clé **présente mais non déclarée** — une clause ajoutée sans être
+inscrite. Le second sens oblige à passer par la liste pour ajouter un bloc, donc à le déclarer.
+
+**Éprouvé sur trois gels perturbés** : clé déclarée retirée → code 1 ; clé ajoutée sans
+déclaration → code 1 ; déclaration elle-même supprimée → code 1, chacun dans la bonne catégorie.
+
+**Ce que cela ne remplace pas** : la vérification de l'**historique**. La liste protège l'état
+**courant** ; l'historique protège les **transitions**. La régression de 0.12.0 n'était détectable
+que par l'historique — l'état courant d'alors était cohérent avec lui-même.
+
+### Une tension dans la consigne, et la lecture retenue
+
+La consigne disait « aucune modification du gel » et, plus loin, « déclare au gel que l'ensemble
+des clés de premier niveau fait partie de ce qui est gelé ». Les deux ne peuvent pas être
+satisfaites ensemble. J'ai lu la première comme **aucune modification des décisions ni des valeurs
+opérationnelles** — et la déclaration n'en est pas une : elle énonce une propriété de forme du
+gel, comme `regle_de_forme_des_champs`. Elle reste une modification du fichier, donc la version
+passe à **0.14.0** et l'empreinte suit, selon la règle du §0.
+
+### Vérifications
+
+- **Les cinq vérificateurs sortent en 0** : gel structurel, historique, colonnes, populations,
+  contrôles 3 et 4.
+- Point d'entrée : **`GEL_PROVISOIRE`, code 6**.
+- **Quatorze effectifs inchangés** ; `verifier_champs` : **62 = 62**, 24 par colonne + 38 par tour.
+- Empreinte du gel au `.md` égale à l'empreinte réelle ; `sha256sum -c` passe ; blocs hérités
+  égaux ; `git diff` vide sur l'étape 7 et `src/criblage/`.
