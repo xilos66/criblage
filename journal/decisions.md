@@ -4471,3 +4471,77 @@ clones `r1` et `r2` intacts sur leurs commits épinglés.
 L'**étape J3**, séparée : déclarer le passage au registre `journal/evaluations.md` et
 `journal/evaluations.json`, avec la version du gel, les empreintes, la graine et le tour — puis
 lancer. **Le lancement n'a pas eu lieu.**
+
+---
+
+## 2026-12-01 — Premier lancement de l'étape 8 sur R1 : ÉCHEC en DISCIPLINE, quatre bogues, aucun amendement
+
+Le passage a été déclaré, puis lancé sur R1. **Il a échoué avant tout calcul.** Conformément à la
+consigne, **rien n'est corrigé** : le diagnostic est posé, et la correction sera une étape à
+elle, décidée à froid.
+
+```
+[DISCIPLINE] passage non déclaré au registre : étape 08, tour R1, gel 0.15.0
+CODE RETOUR : 7
+```
+
+Le script n'a atteint **aucun calcul** : il s'est arrêté à la porte de discipline, après les
+quatre contrôles du §0 qui, eux, ont tous passé. **Aucune AUC n'a été calculée, aucun
+`verdict.json` n'a été écrit.**
+
+### Les quatre défauts, établis factuellement
+
+| # | défaut | constat |
+|---|---|---|
+| 1 | **la clé du registre ne correspond pas** | `journal/evaluations.json` porte `entrees` et `declarations` ; `exiger_declaration_prealable` lit `inscrits.get("evaluations", [])`. La clé est absente, donc la liste lue est **vide**, et aucune déclaration ne peut jamais y être trouvée |
+| 2 | **l'outil de déclaration n'écrit pas les champs exigés** | le 08 exige `etape`, `version_gel`, `tour`, `graine` ; la déclaration écrite porte `cible`, `nature`, `motif`, `horodatage_utc`, `consommee`, `empreinte_globale`, `empreintes_par_groupe`. **Les quatre champs exigés valent `None`** |
+| 3 | **l'outil épingle le gel et la graine de l'étape 7** | gel inscrit `364cea31e3532d1d…`, celui de l'étape 7 ; gel 08 attendu `bd313079fd36d94e…`. Graine inscrite absente de la déclaration ; graine du gel 08 : 20261129 |
+| 4 | **un lancement sur un tour seul est impossible** | `principal()` boucle sur `gel["tours"]["identifiants"]` et exige une déclaration **pour chaque** tour. Même R1 correctement déclaré, R2 ferait échouer le passage |
+
+### Diagnostic sous la frontière : QUATRE BOGUES, AUCUN AMENDEMENT
+
+Le critère du §11 est : *le gel, lu **sans le code**, décrit-il déjà le comportement vers lequel
+je veux aller ?*
+
+**Défauts 1, 2 et 3 — bogues.** Le gel décrit déjà, mot pour mot, ce que la déclaration doit
+porter : « La declaration porte : la version du gel 08, l'empreinte SHA-256 du gel et celle du
+protocole, la graine employee, le tour vise, et le motif ecrit du passage. » Le gel dit donc
+exactement ce que l'implémentation ne fait pas. **Rien à amender** : il y a un outil qui n'écrit
+pas ce que le gel exige, et un lecteur qui lit une clé qui n'existe pas.
+
+**Défaut 4 — bogue également.** Le gel porte `tours.analyse_separee_obligatoire: true` et parle de
+« **le tour visé** » au singulier dans la règle de déclaration : un passage vise **un** tour.
+Exiger une déclaration pour tous les tours en un seul lancement contredit cette lecture. Le gel
+décrit déjà le comportement voulu.
+
+**Aucun amendement n'est requis.** Le cas que j'annonçais probable — le BCa dégénéré à huit
+positifs, qui aurait été un amendement — **n'a pas été atteint** : l'exécution s'est arrêtée bien
+avant tout calcul d'intervalle. Il reste donc entièrement devant nous.
+
+> **Le gel ne cède pas, et il n'a pas eu à céder.** C'est le lancement qui s'est arrêté, et les
+> quatre défauts sont du côté de l'implémentation, que le gel ne fige pas.
+
+### Ce que ce passage laisse dans le dépôt, et qui devra être traité
+
+Deux écritures ont eu lieu avant l'échec, et je les signale plutôt que de les défaire — défaire
+serait déjà une correction :
+
+- `journal/evaluations.json` porte désormais une **déclaration `cible: R1`** écrite par l'outil de
+  l'étape 7, dans le registre de l'étape 7. Elle est **inopérante** pour l'étape 8, et elle
+  **pollue sémantiquement** un registre dont les entrées désignaient jusqu'ici des cibles
+  d'étalonnage — `aces`, `casp3`, `esr1`. « R1 » n'est pas une cible, c'est un tour d'un jeu hors
+  étalonnage. La question de savoir si l'étape 8 doit partager le registre de l'étape 7 ou tenir
+  le sien **n'est pas tranchée par le gel**, et c'est une cinquième ambiguïté.
+- `journal/evaluations.md` porte la ligne datée du passage, avec les empreintes, la graine et le
+  motif. Elle est **juste** et reste valable : c'est la pièce que le gel exige pour le lecteur.
+
+### Ce qui est éprouvé, et ce qui ne l'est pas
+
+**Éprouvé par ce lancement** : les quatre contrôles du §0 sur un gel réellement gelé — empreinte
+du gel, statut, empreinte du protocole, empreintes des quatorze fichiers de données — tous
+passés ; et la porte de discipline, qui a **refusé un passage non déclaré au format attendu**,
+c'est-à-dire qu'elle a fait exactement son travail.
+
+**Non éprouvé** : tout le corps de l'évaluation. Le chargement, la jointure, les populations, les
+témoins, la boucle sur les colonnes, les intervalles, le verdict, l'écriture. **Zéro AUC
+calculée.** Le constat du gel — *il ne dit pas que le corps soit juste* — reste entier.

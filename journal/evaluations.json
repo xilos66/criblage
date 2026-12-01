@@ -21,5 +21,21 @@
       "motif_autorisation": "cible de développement : le §10.6 ne porte que sur les cibles d'étalonnage, et le §10.1 réserve tout réglage à celle-ci"
     }
   ],
-  "declarations": []
+  "declarations": [
+    {
+      "horodatage_utc": "2026-12-01T10:44:51Z",
+      "cible": "R1",
+      "nature": "verdict",
+      "motif": "Etape 8, validation externe sur le tour 1 du jeu Adaptyv EGFR, gel 0.15.0, graine 20261129. Premier lancement du corps de l evaluation, qui n a jamais tourne.",
+      "empreinte_globale": "a103819f3addf55f5c4be668812645ca69f9d11ac6cc130bdb5a7a95d046e752",
+      "empreintes_par_groupe": {
+        "configurations": "160b3e400320038771485ce76fe92f4295cdffc68bf19f3d90ab5266fedc34ed",
+        "code_etapes": "fbe0156d3da60d3f1897dc0a88e9456bafb3d25f4f8f82ba97121f3ba718ae6b",
+        "code_modules": "db48210541b4ceb7e6d944db3b3ac1905a93d0358fe834e81fdd1cc77a476445",
+        "gel": "364cea31e3532d1dcc61717e01edd29c804408eb6c5dd54aba51d9864d5b86ba",
+        "protocole": "72c84aca73603acd42187e7275f5bbbbd8da8201564dc2c868ebe5ef50fb15c7"
+      },
+      "consommee": false
+    }
+  ]
 }

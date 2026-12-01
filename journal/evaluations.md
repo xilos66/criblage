@@ -36,3 +36,33 @@ Comptage de motifs électrophiles, par `scripts/compter_motifs.py`. **Aucune AUC
 Ces lignes figurent au registre au titre de sa portée élargie du 2026-09-29 : il garde trace de **toute** exécution touchant `aces` ou `casp3`, non des seuls passages producteurs de verdict. Elles ne consomment pas le passage d'évaluation unique que le gel prévoit par cible.
 
 `esr1` n'y figure pas, étant la cible de développement et non une cible d'étalonnage — mais son comptage a bien été fait, et c'est lui qui donne le point de comparaison décisif.
+
+## 2026-12-01 — étape 8, validation externe, tour R1 — passage déclaré
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour | **R1** et R1 seul ; R2 fera l'objet d'une déclaration distincte |
+| gel | `protocoles/08_validation_externe.gel.json` **version 0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129**, seule valeur admise au gel |
+| nature | verdict |
+| déclaré par | `scripts/declarer_evaluation.py`, l'outil séparé — le script de validation ne s'autorise pas lui-même |
+
+**Motif du passage.** Premier lancement du corps de l'évaluation de l'étape 8, qui **n'a jamais
+tourné**. Le gel est gelé depuis le 2026-12-01 par décision de Djamal Lasri, ses six points sont
+levés avec `post_hoc: false`, et sa complétude est établie contre son historique. Ce qui est
+vérifiable sans calculer l'est : quatorze effectifs reproduits exactement, 26 colonnes de R1
+résolues et orientées, 62 champs de sortie, cinq vérificateurs verts. **Tout ce qui dépend d'une
+AUC reste non éprouvé**, et ce passage est précisément ce qui l'éprouvera.
+
+**R1 est déclaré SOUS-PUISSANT** par le gel : 8 liants, AUC minimale détectable 0,677, espérance
+de 1,30 franchissement fortuit. **Aucune de ses colonnes ne recevra de verdict** — régime
+`SANS_VERDICT` — et le passage ne peut donc pas produire de SEPARATION_ETABLIE sur ce tour. Il est
+lancé **pour complétude**, et pour éprouver le corps sur le tour le moins exposé.
+
+**Ce qui pourra être contesté plus tard.** Que R1 ait été lancé avant R2 alors qu'il ne rend aucun
+verdict : le motif est qu'un premier lancement doit échouer là où l'échec coûte le moins, et R1 ne
+porte aucune conclusion. Si l'ordre inverse était jugé préférable, la contestation portera sur ce
+choix-là, inscrit ici avant le lancement.
