@@ -5485,3 +5485,118 @@ passe par `git.commit`, que le verdict porte.
 quatorze effectifs, les populations, le bootstrap et ses 10 000 réplicats, `lignes_base_triviales`,
 `frontiere_du_gel` : inchangés. Cinq vérificateurs à 0, garde d'immuabilité verte, graphe à 54
 fonctions définies et **0 morte**.
+
+---
+
+## 2026-12-01 — Étape J14 : le point 2 de J13 était MAL TRANCHÉ. Deux bogues corrigés
+
+**Gel** : 0.15.0, empreinte `bd313079…`, statut `gele`. **Inchangé, pas un octet.** `git diff` vide
+sur `protocoles/` et sur `src/criblage/`. **Corrigé** : `scripts/08_valider_externe.py` seulement.
+
+### Je m'étais trompé à J13, et voici où
+
+J'avais conclu à l'amendement pour le signalement du cas unilatéral inverse, en n'examinant que
+**deux** issues : un 63ᵉ champ **dans** `sorties.champs`, ou la réinterprétation d'un champ déclaré.
+**Je n'avais pas examiné la troisième, que le dépôt avait déjà empruntée six étapes plus tôt.**
+
+### (a) Le signalement peut-il aller HORS de `sorties.champs` ? **OUI**
+
+`sorties.champs` énumère les champs des **enregistrements** — 24 par colonne, 38 par tour — et non
+les clés du **document**. Vérifié : **aucune** des clés de structure du verdict n'y figure. Ni
+`etape`, `version_du_gel`, `statut_du_gel`, `git`, `tours` au premier niveau, ni `resume`,
+`colonnes`, `redondance`, `collisions`, `jointure`, `resolution_des_colonnes` par tour. Onze clés,
+zéro dans les 62.
+
+Et `verifier_champs` ne regarde que les enregistrements :
+
+```python
+produits = set(CHAMPS_PAR_COLONNE) | set(CHAMPS_PAR_TOUR)
+attendus = set(gel["sorties"]["champs"])
+```
+
+Une clé de document nouvelle ne l'affecte donc pas, par construction et non par tolérance.
+
+**Le précédent est exact, daté et commité.** À l'étape J7, le gel exigeait qu'une colonne bloquée
+soit « NOMMEE AU VERDICT » et aucun des 62 champs ne pouvait l'accueillir — vérifié alors : aucun
+champ ne contenait « bloqu ». Le comptage et les noms sont allés dans `resolution_des_colonnes`,
+**hors de `sorties.champs`**, au commit **`edf773c`**, qualifiés de **bogue**, `verifier_champs`
+restant à 62 = 62. L'entrée de journal de ce jour l'écrit :
+
+> « `sorties.champs` énumère les champs des **enregistrements** du verdict, non les clés du
+> document : celui-ci portait déjà `etape`, `tours`, `colonnes`, `redondance`, `collisions`,
+> `jointure` et `resolution_des_colonnes`, dont aucune ne figure dans `champs`. Le gel ne les
+> interdit pas — il énumère des champs **exigés**, non une liste fermée. »
+
+### (b) Il n'y a aucune asymétrie à justifier, et c'est ce qui tranche
+
+Les deux cas sont **de la même forme, dans le même bloc de gel, avec la même force** :
+
+| | clause | exigence |
+|---|---|---|
+| J7 | `sens_des_scores.ordre_de_la_verification.echec_bloque_la_colonne` | la colonne « est **NOMMEE AU VERDICT** comme bloquee avec le detail rendu par la fonction » |
+| J14 | `regle_decision.commentaire_unilateral` | « Ce cas est **signale en toutes lettres au verdict** » |
+
+Les deux nomment le verdict. Les deux sont insatisfiables dans les 62. Aucun texte du gel ne
+distingue l'un de l'autre, ni par le rang, ni par la nature, ni par la destination. **Refuser cette
+voie en J14 tout en l'ayant retenue en J7 aurait été une asymétrie que le texte ne porte pas**, et
+elle aurait eu une conséquence inverse de celle visée : elle aurait rendu `edf773c` non conforme
+rétroactivement, alors que les verdicts de R1 et de R2 portent déjà son ajout.
+
+**La réserve de J7 est reconduite telle quelle**, pour que la lecture reste contestable : si l'on
+tenait `sorties.champs` pour une liste **fermée du document entier**, alors la structure du verdict
+serait hors gel **depuis l'étape H**, bien avant ces deux ajouts. La lecture retenue est celle qui
+rend le document conforme ; l'autre le rendrait non conforme depuis bien plus loin, et les deux
+ajouts n'y changeraient rien.
+
+### (c) Donc BOGUE, et corrigé — en toutes lettres
+
+Ajouté : `signaler_classement_inverse(gel, tour, colonnes)`, et une clé `classement_inverse_signale`
+par tour, **sœur de `resolution_des_colonnes`**, hors des 62.
+
+**Pourquoi des phrases et non un booléen.** Le cas est **déductible** — `ic95_haut < 0,5` se lit sur
+deux champs présents — mais le gel distingue explicitement « signalé en toutes lettres » de
+« déductible » : `alerte_ecart_non_expression_tautologique` existe parce qu'un chiffre qu'il faut
+interpréter n'est pas un signalement, et `champ_sans_objet_rendu_a_null.motif` dit que « rien ne
+distingue au verdict un champ qu'on a omis d'un champ qu'on a oublié de calculer ». Chaque colonne
+concernée reçoit donc une **phrase** qui la nomme, donne sa borne haute et son AUC, rappelle sa
+direction déclarée, et énonce **les deux lectures que le gel attache au cas** : inversion de signe
+non détectée, ou effet réel opposé à l'attendu.
+
+Le critère porte sur l'**intervalle** et non sur l'AUC ponctuelle, par cohérence avec
+`auc_ponctuelle_insuffisante`. Le bloc est présent **même quand aucune colonne n'est concernée**, et
+il le dit — une clé absente se lirait comme un contrôle non fait. Sur R1 il écrit que la clause n'a
+pas d'objet, `regle_decision.perimetre` la restreignant à R2.
+
+### Le second bogue, celui que J13 avait déjà bien tranché
+
+La branche de blocage de `verdict_de_colonne` écrivait `None` nu pour
+`auc_sensibilite_majorite_cas_b`, contre `sorties.champ_sans_objet_rendu_a_null.regle` — « UN CHAMP
+SANS OBJET EST RENDU A null **AVEC SON MOTIF**, JAMAIS OMIS » — alors que les **44** autres colonnes
+du même lancement portaient bien leur motif. Elle passe désormais par `sans_objet()`, comme la
+branche normale. **Aucun champ ajouté, aucun motif inventé** : le cas nommé « le cas b est VIDE en
+R2 » existe déjà au gel, et il est vrai indépendamment du blocage de la colonne.
+
+`auc_sensibilite_seuil_kd_strict` reste à `None` nu, **intouché** : sa réparation est l'amendement
+refusé à J10, et `sans_objet()` lui rend `null` faute de cas nommé — vérifié.
+
+### Éprouvé sans lancer
+
+Les deux fonctions appelées **seules**, sur les valeurs réelles du verdict de R2 déjà écrit :
+
+- `sans_objet(gel, "auc_sensibilite_majorite_cas_b", "R2")` rend le dictionnaire motivé, identique à
+  celui que portent les 44 colonnes non bloquées ;
+- `signaler_classement_inverse` sur les 50 colonnes réelles rend **8 colonnes signalées**, exactement
+  celles établies à J13, chacune avec sa phrase ;
+- sur les colonnes réelles de R1 il rend le bloc `sans_objet_sur_ce_tour` ;
+- sur une liste vide il rend `n_colonnes_signalees: 0` avec `mention_si_aucune`.
+
+**Ce que cela n'établit pas** : aucune des deux corrections n'a tourné dans un lancement. Les
+verdicts de R1 et de R2 déjà écrits **ne sont pas réédités** — un verdict est l'artefact d'un
+lancement.
+
+### Vérifications
+
+Cinq vérificateurs à 0. Garde d'immuabilité verte, empreinte `bd313079…`. `git diff` vide sur
+`protocoles/` et `src/criblage/`. `sha256sum -c` passe sur les protocoles 08 et 07. **24 + 38 = 62 =
+62**, `verifier_champs` passerait. Graphe : **55 fonctions définies, 0 morte**. Quatorze effectifs
+reproduits exactement.
