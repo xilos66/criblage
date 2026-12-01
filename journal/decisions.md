@@ -4711,3 +4711,59 @@ pas au même endroit.
 - **Quatorze effectifs inchangés.**
 - `git diff` **vide** sur `protocoles/` en entier — pas seulement sur l'étape 7 — et sur
   `src/criblage/`.
+
+---
+
+## 2026-12-01 — Le gel nomme le chemin du verdict. Règle de copie, et un cinquième bogue trouvé en vérifiant
+
+### Le gel le nomme
+
+`sorties.fichier` porte :
+
+```
+resultats/validation_externe/adaptyv_egfr/<tour>/<horodatage>-<sha-config>/verdict.json
+```
+
+**C'est donc la branche « on vit avec ».** Le chemin ne sera pas modifié pour y faire porter
+l'empreinte du code : il est fixé par le gel, et le changer serait un **amendement**.
+
+**Et le gel avait déjà prévu le risque.** Le chemin nommé porte un `<horodatage>` **et** une
+`<sha-config>` : deux lancements successifs, même sous deux codes différents, écrivent dans deux
+dossiers distincts par construction. L'inquiétude qui motivait cette vérification — une
+déclaration non consommée autorise plusieurs lancements, et deux lancements sous deux codes
+donneraient deux résultats dont un seul survivrait à un chemin fixe — **est déjà traitée par le
+gel lui-même**. Le chemin n'est pas fixe : il est horodaté et empreint.
+
+### La règle, inscrite
+
+> **Un verdict existant est copié ailleurs AVANT tout second lancement.**
+
+Elle est inscrite malgré ce qui précède, et pour deux raisons. D'abord parce que le chemin
+**réellement écrit** ne porte pas l'empreinte de configuration — voir le bogue ci-dessous — de
+sorte que deux lancements dans la même seconde, sous deux codes différents, collisionneraient.
+Ensuite parce qu'une règle de conservation ne doit pas dépendre d'un détail d'implémentation : un
+verdict est une pièce opposable, et on ne le laisse pas à la merci d'un second lancement.
+
+**Ce que la règle n'autorise pas** : copier un verdict pour en relancer un autre et ne garder que
+le second. La copie conserve, elle ne sélectionne pas. Les deux verdicts restent, avec leurs
+horodatages, et le journal dit lequel a été produit sous quel code.
+
+### Un cinquième bogue, trouvé en vérifiant, et NON corrigé
+
+Le chemin que le script écrit réellement **ne se conforme pas** à celui que le gel nomme :
+
+| | |
+|---|---|
+| **nommé au gel** | `resultats/validation_externe/adaptyv_egfr/<tour>/<horodatage>-<sha-config>/verdict.json` |
+| **écrit par le script** | `resultats/08_validation_externe/<tour>/<horodatage>/verdict.json` |
+| **écarts** | préfixe de dossier différent — `08_validation_externe` au lieu de `validation_externe/adaptyv_egfr` — et **empreinte de configuration absente** |
+
+**Diagnostic sous la frontière : BOGUE.** Le gel nomme le chemin ; le script en écrit un autre.
+Le gel décrit déjà le comportement voulu, donc la correction est permise — **mais elle n'est pas
+faite ici.** La consigne du lancement est de ne rien corriger dans le même mouvement, et elle vaut
+pour un bogue découvert en chemin autant que pour un bogue attendu.
+
+**Conséquence assumée pour le passage qui suit** : le verdict de R1, s'il est produit, sera écrit à
+un emplacement **non conforme au gel**. Ce n'est pas une corruption silencieuse — c'est un écart
+nommé, daté et diagnostiqué avant le lancement, et la correction sera décidée à froid. Le verdict
+restera lisible et son contenu ne dépend pas de son chemin.
