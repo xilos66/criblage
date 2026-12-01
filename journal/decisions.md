@@ -4545,3 +4545,92 @@ c'est-à-dire qu'elle a fait exactement son travail.
 **Non éprouvé** : tout le corps de l'évaluation. Le chargement, la jointure, les populations, les
 témoins, la boucle sur les colonnes, les intervalles, le verdict, l'écriture. **Zéro AUC
 calculée.** Le constat du gel — *il ne dit pas que le corps soit juste* — reste entier.
+
+---
+
+## 2026-12-01 — Ambiguïté 5 tranchée : REGISTRE PARTAGÉ. Et annulation de l'entrée parasite
+
+### La décision, et c'est la frontière qui l'a prise
+
+**Registre partagé.** L'étape 8 écrit dans `journal/evaluations.md` et
+`journal/evaluations.json`, les deux fichiers de l'étape 7.
+
+**Le gel l'avait déjà décidé**, et je ne l'avais pas vu : `heritage.registre_de_discipline_adopte.regle`
+**nomme explicitement** les deux fichiers — « CHAQUE passage de l'etape 8 est declare prealablement
+a journal/evaluations.md […] Le registre lisible par machine journal/evaluations.json est tenu dans
+le meme mouvement ». Un registre séparé **contredirait** le gel, serait donc un **amendement**, donc
+est **interdit** depuis le 2026-12-01.
+
+### L'alternative examinée, et rejetée
+
+**Un registre propre à l'étape 8 aurait mieux servi `hors_etalonnage`.** « R1 » n'est pas une cible
+d'étalonnage : c'est un tour d'un jeu externe, hors du critère de réussite du projet. L'inscrire
+dans un registre dont toutes les entrées désignaient `aces`, `casp3` ou `esr1` **pollue
+sémantiquement** un fichier dont la raison d'être était de tracer les passages sur les cibles
+d'étalonnage. Deux objets de nature différente y cohabitent désormais.
+
+> **C'est la frontière qui a tranché, contre la préférence.** Ce qui aurait été un meilleur dessin
+> est devenu, le jour du gel, un amendement interdit. Je l'écris sans l'atténuer : la décision n'est
+> pas celle que j'aurais prise à froid avant le gel, et c'est exactement ce que la frontière est
+> censée produire — elle ne garantit pas le meilleur dessin, elle garantit qu'on ne le change pas
+> après coup sous la pression d'un lancement raté.
+
+Si ce dessin doit être corrigé, ce sera par un **amendement daté du gel**, hors de toute exécution,
+et non à l'occasion d'une correction de bogue.
+
+### La conséquence opérationnelle, inscrite
+
+**Un même fichier tient désormais des entrées de deux formes.** Celles de l'étape 8 portent un champ
+**`etape: "08"`** ; celles de l'étape 7 **n'en portent aucun**. Une recherche sur `etape == "08"` ne
+rencontre donc **jamais** une entrée de l'étape 7, et réciproquement une lecture de l'étape 7 — qui
+filtre sur `cible` — ne rencontre jamais une entrée de l'étape 8, dont le `cible` vaut un tour.
+
+**Contrainte critique découverte en vérifiant** : `charger_registre()` de l'étape 7 **valide le
+schéma** du fichier, `criblage/registre-evaluations/2`, et lève `ErreurConformite` s'il diffère.
+Tout outil de l'étape 8 écrivant dans ce fichier **doit préserver ce schéma**, sous peine de casser
+l'étape 7. Les entrées de l'étape 8 vivent donc **dans le conteneur de l'étape 7**, avec des champs
+supplémentaires que l'étape 7 ignore.
+
+### Vérification exigée avant toute correction : l'étape 7 lit-elle ce registre ?
+
+**Oui, elle le lit** — `src/criblage/validation/discipline.py`. **Mais une entrée de cette forme ne
+peut pas affecter son comportement.** Les trois chemins de lecture, vérifiés un par un :
+
+| chemin | effet d'une entrée `cible: R1` |
+|---|---|
+| `verifier()` filtre `d.get("cible") == cible` | **aucun** : les cibles de l'étape 7 sont `aces`, `casp3`, `esr1` ; `R1` n'est jamais la cible visée, donc la déclaration n'est jamais sélectionnée |
+| `consigner_passage()` consomme par `horodatage_utc` de la déclaration **trouvée** | **aucun** : la nôtre n'est jamais trouvée, donc jamais consommée |
+| `controler_concordance_des_registres()` | **aucun** : elle ne lit que `registre["entrees"]`, et la nôtre est dans `declarations` |
+
+**Un seul effet mesurable**, et il est informationnel : le compteur
+`n_declarations_non_consommees_toutes_cibles`, affiché dans les `details` d'un refus
+`ErreurDiscipline`, passe de 0 à **1**. Il **ne décide ni du refus ni de son absence**. Je ne me
+suis donc pas arrêté — mais je le signale pour que la lecture puisse être contestée : si ce
+compteur était jugé « affectant le comportement », la conclusion changerait et il faudrait traiter
+l'entrée parasite avant toute correction de l'étape 8.
+
+### Annulation de l'entrée parasite
+
+`journal/evaluations.json`, bloc `declarations`, porte une déclaration :
+
+```
+cible      R1
+nature     verdict
+horodatage 2026-12-01 (voir le fichier)
+```
+
+**Elle est annulée par la présente entrée, et non supprimée.** Le passé se corrige par une entrée
+nouvelle, jamais par réécriture — c'est la règle appliquée depuis la correction du 2026-11-30.
+
+**D'où elle vient** : de `scripts/declarer_evaluation.py`, l'outil de l'étape 7, seul outil de
+déclaration existant à ce moment. Je l'ai employé pour déclarer le passage R1 de l'étape 8.
+
+**Pourquoi elle est inopérante** : l'outil de l'étape 7 n'écrit ni `etape`, ni `version_gel`, ni
+`tour`, ni `graine` — les quatre champs que le gel 08 exige et que `08_valider_externe.py`
+recherche. Il épingle de surcroît le gel et la graine de l'**étape 7**, `364cea31…` et 20261005, non
+ceux de l'étape 8, `bd313079…` et 20261129. **Elle n'autorise donc aucun passage de l'étape 8**, et
+elle n'en autorisera jamais aucun.
+
+**Elle n'autorise rien non plus dans l'étape 7**, par le filtre sur `cible` établi ci-dessus.
+Elle demeure comme trace d'un outillage employé hors de son domaine, et la présente entrée est ce
+qui l'explique au lecteur qui la rencontrera.
