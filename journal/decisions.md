@@ -5140,3 +5140,217 @@ disponible, et elle vaut tant que le gel vaut.
 **Ce qu'elle n'autorise pas** : déclarer « au cas où », ni laisser une déclaration ouverte entre
 deux séances. Si un lancement n'a pas lieu immédiatement après sa déclaration, la déclaration est
 **périmée de fait** et le journal doit le dire avant qu'un lancement ultérieur ne s'en serve.
+
+---
+
+## 2026-12-01 — Étape J10 : l'amendement 0.16.0 est REFUSÉ. Le gel reste en 0.15.0
+
+**Version du gel** : `08_validation_externe.gel.json` **0.15.0**, inchangée
+**Empreinte** : `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`, inchangée
+**Statut** : `gele`, inchangé
+**Effet sur le gel, le protocole et leur `.sha256`** : **aucun**. Aucun octet modifié.
+
+L'étape J10 demandait d'amender le gel en version 0.16.0, sur quatre décisions. Elle demandait
+aussi, en premier point, d'établir **comment on amende**, et de s'arrêter si la procédure n'est pas
+écrite. **Elle ne l'est pas, et mieux : le gel interdit l'opération en propres termes.** Le présent
+amendement n'a donc pas lieu, et les quatre décisions sont consignées ici comme **demandées et
+refusées**, avec ce qui les rouvrirait.
+
+### 1. Ce que les textes disent — il n'y a pas de procédure, il y a une interdiction
+
+**`frontiere_du_gel.la_distinction`**, inscrite en version 0.13.0 **avant** le gel, précisément pour
+que la question ne se négocie pas après :
+
+> « Une correction qui rend le script CONFORME au gel est un BOGUE. Une correction qui exige de
+> CHANGER CE QUE LE GEL DIT est un AMENDEMENT, **et un amendement apres le gel est INTERDIT**. »
+
+**`frontiere_du_gel.ce_qui_cede_et_ce_qui_ne_cede_pas`** :
+
+> « SI LE PREMIER LANCEMENT EXIGE UN AMENDEMENT, **C'EST LE LANCEMENT QUI S'ARRETE, PAS LE GEL QUI
+> CEDE**. […] la clause contrariee est reexaminee hors de toute execution — ou bien elle est
+> maintenue et le protocole conclut qu'il ne peut pas evaluer ce jeu sous ses propres regles, **ce
+> qui est un resultat livrable**. »
+
+**`commentaire_statut`** :
+
+> « Statut 'gele' depuis le 2026-12-01. Le gel est OPPOSABLE. Les decisions et les valeurs
+> operationnelles ne se modifient plus […] un amendement, **desormais interdit**. »
+
+**Et la garde est mécanique, pas seulement déclarative.** `scripts/verifier_historique_gel_08.py`,
+fonction `garde_d_immuabilite` :
+
+> « **APRÈS LE GEL, LE FICHIER DE GEL NE CHANGE PLUS.** Si `statut` vaut « gele », l'empreinte du gel
+> doit être IDENTIQUE à celle consignée dans l'entrée de journal du gel. **Toute différence est un
+> refus, quelle qu'en soit la raison, y compris une coquille corrigée dans un motif.** […] Une
+> coquille se signale par une **ENTRÉE DE JOURNAL, pas par une édition du fichier** — sans quoi
+> « gelé » ne désigne plus un état mais une intention, et chaque édition suivante se justifie d'être
+> plus petite que la précédente. »
+
+**Réponses aux quatre questions posées au point 1 de J10 :**
+
+| question | réponse établie |
+|---|---|
+| quel **statut intermédiaire** ? | **aucun n'est défini.** Le seul passage écrit est `redaction` → `gele` (`regle_de_forme_des_champs.condition_du_passage_a_gele` et `seconde_condition_le_verificateur_d_historique`). Aucun texte ne décrit de sortie de `gele`, ni de retour à `redaction` |
+| dans quel **ordre** l'empreinte du `.md` et le `.sha256` se régénèrent ? | **non écrit pour un gel gelé.** La règle du §0 du protocole 08 — mise à jour du `.sha256` dans le même commit — couvre une modification du **protocole**, pas une montée de version du **gel** après gel |
+| où s'inscrit la **nouvelle empreinte** ? | `gel_entree_de_journal` désigne « l'entree du 2026-12-01 sur le passage du gel 08 a 'gele' », et `garde_d_immuabilite` compare l'empreinte réelle à **celle-là**. Une empreinte nouvelle inscrite ailleurs ne serait pas lue ; inscrite là, elle réécrirait une entrée de journal passée, ce que l'en-tête de `decisions.md` interdit : « **Ajout seul : aucune entree n'est reecrite ni supprimee** » |
+| ce qu'exige `cles_de_premier_niveau_gelees` | la liste est **normative dans les deux sens** : « une cle declaree et absente, comme une cle presente et non declaree, est un refus du validateur structurel ». La décision (d) n'ajoute aucune clé de premier niveau, mais la décision (a) en ajouterait une si elle était logée dans un bloc neuf — il faudrait alors l'inscrire **dans la liste gelée elle-même**, c'est-à-dire modifier `cles_de_premier_niveau_gelees`, qui figure dans sa propre liste |
+
+**Le cercle est fermé par construction**, et ce n'est pas un oubli : il n'existe aucune façon
+d'écrire 0.16.0 dans le fichier sans que `garde_d_immuabilite` refuse, parce qu'elle ne se déclenche
+que sur `statut == "gele"` et que le seul moyen de la contourner — changer `statut` — est lui-même
+l'édition interdite.
+
+### 2. Les deux clauses qui envisagent un amendement futur, et ce qu'elles ne donnent pas
+
+Honnêteté de lecture : **deux textes nomment un amendement à venir.**
+
+- `sorties.sha256_config_retire.condition_de_retour` : « le champ revient **PAR AMENDEMENT**, date au
+  journal, avec le fichier qu'il designe. »
+- l'entrée du 2026-12-01 sur le registre partagé : « Si ce dessin doit être corrigé, ce sera par un
+  **amendement daté du gel**, hors de toute exécution. »
+
+**Ils nomment une issue, ils ne décrivent aucune procédure** — ni statut, ni ordre de régénération,
+ni lieu d'inscription de l'empreinte. Le concept existe au gel ; le mode opératoire, non. Et
+`frontiere_du_gel.comment_trancher_un_cas_douteux` tranche ce genre de tension dans un seul sens :
+
+> « En cas de doute persistant, le cas est traite comme un **AMENDEMENT** — le refus par defaut […]
+> un refus par defaut oblige a ecrire pourquoi on l'ecarte. »
+
+### 3. Le précédent du dépôt va dans le même sens
+
+`amendements_du_point_4` a été inscrit **en version 0.9.0, le 2026-11-30**, c'est-à-dire **quand le
+gel était en `redaction`**. Ce n'est donc pas un précédent d'amendement après gel.
+
+Le vrai précédent est celui du 2026-12-01, sur l'exemple d'amendement mal choisi du §11 du
+protocole :
+
+> « Ce sera à corriger, et ce sera **un amendement du protocole**, pas un bogue — **donc interdit sur
+> le gel gelé. L'exemple restera, avec cette entrée pour le démentir.** »
+
+Un défaut connu, reconnu, **laissé en place et démenti au journal**. C'est le traitement que les
+quatre décisions de J10 reçoivent ici.
+
+### 4. Les quatre décisions, demandées et refusées, avec leur motif intact
+
+Elles sont consignées pour qu'elles soient reprises telles quelles si le gel est un jour rouvert par
+décision de Djamal Lasri, hors de toute exécution.
+
+**(a) Forme des deux lectures de sensibilité — AUC avec intervalle, même machinerie que la lecture
+principale, tirage bootstrap partagé sur les designs communs.** Motif reconnu solide :
+`graine.derivation_par_colonne.consequence_sur_les_sensibilites` présuppose déjà le tirage partagé —
+« les deux lectures **partagent ainsi le meme tirage bootstrap** sur les designs communs » — et
+`sensibilite_declaree_cas_b.ce_que_la_variante_permettra_de_verifier` parle de « montrer si le
+**verdict** de R1 tient », lequel repose sur une borne basse : un flottant nu n'y suffit pas.
+**Refusée** : le gel ne nomme nulle part la forme du champ, et la fixer est une valeur
+opérationnelle, que `frontiere_du_gel.ce_que_le_gel_fige` range explicitement parmi ce qui est figé —
+« **champs de sortie** ».
+
+**(b) Cohérence de signe sous une lecture de sensibilité — elle s'applique, et son échec bloque
+cette seule lecture.** Motif reconnu solide : une lecture de sensibilité éprouve un verdict, elle
+n'en rend pas et n'en annule pas. **Refusée** : `sens_des_scores.ordre_de_la_verification` ne règle
+que la lecture principale, et étendre sa portée est une réinterprétation de clause, donc un
+amendement au sens de `comment_trancher_un_cas_douteux`.
+
+**(c) Sensibilité d'une colonne bloquée sous la règle principale — `null` avec motif.** C'est la
+forme qu'impose déjà `sorties.champ_sans_objet_rendu_a_null.regle` : « UN CHAMP SANS OBJET EST RENDU
+A null **AVEC SON MOTIF**, JAMAIS OMIS. » **Refusée quand même**, et le motif du refus est précis :
+la règle existe, mais son bloc `cas_nommes` ne nomme que deux cas — `franchissements_observes` sur
+R1, `auc_sensibilite_majorite_cas_b` sur **R2**. Ajouter un cas nommé est une écriture dans le gel.
+C'est la décision la plus proche d'être un bogue, et c'est pourquoi elle est la plus dangereuse à
+traiter comme tel.
+
+**(d) Les cinq champs de ventilation entrent dans `sorties.champs`.** Motif reconnu solide, et
+chiffré : la règle de désaccord des bornes basses **a joué deux fois chez les témoins** de R1 —
+`longueur_sequence`, écart 0,03281, borne retenue celle du BCa ; `fraction_aromatique`, écart
+0,01070, idem — et elle reste **invérifiable sur les 26 colonnes**, qui porteront les verdicts de R2.
+**Refusée** : `frontiere_du_gel.ce_que_le_gel_fige` nomme les « champs de sortie » parmi les valeurs
+opérationnelles figées. Le compte passerait de **62 à 67** ; il reste à **62**.
+
+### 5. Ce que J9 avait établi, et qui reste acquis
+
+**(1) La direction des colonnes `par_residu` est juste.** Les douze colonnes `par_residu` de R1 —
+sur quinze déclarées au gel, trois étant R2-seules — portent chacune la direction de la brute dont
+elles dérivent, par une chaîne de dérivation **unique** : `08_valider_externe.py:1249-1253` lit
+`colonnes_derivees_r1`, pose `colonne_brute = nom[:-len("_par_residu")]` ; `:1328-1343` divise par
+`len(sequence)` **puis** oriente ; `:581-591` nie la valeur pour `plus_petit_est_mieux`. Le gel le
+dit : « Chaque colonne porte sa direction, **celle de la brute dont elle derive** : la division par
+un entier positif preserve l'ordre a longueur egale. » Les AUC basses sont le **résultat annoncé par
+le gel**, `reserve_sur_bsa` : « la division par la longueur **SUR-CORRIGE** : la colonne derivee
+**decroitra avec la taille** la ou la brute croissait » — et le témoin `longueur_sequence` chiffre
+que les liants sont longs, 141,5 contre 85,5. Ce sont des **résultats négatifs légitimes**, et c'est
+exactement l'information que `ce_que_chaque_paire_repond` demandait.
+
+**(1 bis) Limite reconnue — le motif affiché par le contrôle de signe est de la prose héritée du gel
+07.** Le détail rendu pour `desolv_best_par_residu@classeur` affirme : « la convention de signe est
+inversée quelque part. Le score de classement est l'opposé de l'**affinité Vina** […] l'**agrégation
+« max »** du gel porte sur ce score de classement ». **Ni l'un ni l'autre n'existe dans le protocole
+08** : `traitement.agregation` vaut `"aucune"`, `note_agregation` dit qu'« un 'max' sur un groupe de
+taille un serait une operation sans contenu », et les deux seules occurrences de « Vina » au gel 08
+sont dans `lignes_base_de_07_non_transposables`, pour dire qu'« il n'y a pas d'amarrage Vina de
+petite molecule ». Le texte vient de `src/criblage/validation/noyau.py:272`, dans
+`verifier_coherence_de_signe`, **couche héritée du gel 07**. Il ne se corrige pas sans amender le gel
+07, qui est gelé depuis le 2026-09-25. **La limite est donc déclarée et non résolue.** Elle est sans
+effet sur un chiffre : le contrôle a bloqué la bonne colonne, seul son libellé est inapplicable.
+
+De surcroît, le blocage lui-même n'atteste pas une inversion : moyennes orientées **−0,210** contre
+**−0,206**, AUC **0,5043**. Moyenne et rang se contredisent sur un effet **nul**, par asymétrie de
+distribution. Le contrôle est bloquant par construction et a fait ce qu'il doit ; son diagnostic
+n'est pas étayé par ces données.
+
+**(2) Les cinq champs de ventilation ne figurent pas dans les 62.** Vérifié : `bornes_retenues`,
+`ic95_percentile`, `ic95_bca`, `tirage_bootstrap` et `coherence_de_signe` sont absents de
+`sorties.champs`. Les valeurs **sont calculées** — `evaluer_colonne` les rend toutes, `:737-751` —
+mais l'enregistrement d'une colonne est assemblé par `_nommer(CHAMPS_PAR_COLONNE, …)` dont les 24
+noms ne les contiennent pas, tandis qu'un témoin est écrit comme le dictionnaire entier rendu par
+`evaluer_temoin`. **L'asymétrie vient du chemin d'écriture, pas d'une exigence du gel.**
+`verifier_champs` sort 62 = 62, et c'est exact : 24 par colonne + 38 par tour. **Aucun vérificateur
+n'est à durcir ici** — un contrôle de complétude par enregistrement signalerait ces cinq champs à
+tort, le gel ne les demandant pas.
+
+**(3) Les deux AUC de sensibilité à `null` sur R1 sont un défaut réel.** Le gel les exige sur R1 par
+trois textes : `sensibilite_declaree_cas_b.effectifs_sous_la_variante` chiffre « **R1** : classe
+negative portee de 119 a 139 designs […] population d'evaluation portee de 127 a 147» ;
+`ce_que_la_variante_permettra_de_verifier` parle d'éprouver le verdict de R1 ;
+`champ_sans_objet_rendu_a_null.cas_nommes` ne déclare `auc_sensibilite_majorite_cas_b` sans objet que
+**sur R2**, « le cas b est VIDE en R2 » — donc il a un objet sur R1, où le cas b compte 20 designs.
+Mécanisme : `:1682-1684`, **aucune des deux clés n'est jamais posée dans `mesure`**, `.get()` retombe
+sur `None` nu ; `populations` ne produit que des comptes, `:1115-1118`, jamais les appartenances ; et
+la réintégration majoritaire du cas b **n'existe nulle part dans le dépôt**.
+
+**Ce défaut reste donc en place après J10**, et les deux champs resteront à `null` nu au prochain
+lancement. C'est la conséquence assumée de `ce_qui_cede_et_ce_qui_ne_cede_pas` : le gel ne cède pas,
+et un protocole qui ne peut pas produire une de ses propres sorties déclarées **le consigne au lieu
+de se réécrire**.
+
+### 6. Ce que J10 a effectivement changé
+
+Rien au gel, rien au protocole, rien dans `src/criblage/`. Deux points de tenue de dépôt :
+
+**(i) Le quatrième fichier modifié au lancement de R1 — établi.** Le verdict porte
+`n_fichiers_modifies: 4` et le commit `ca04984` n'a porté que 3 fichiers. Les deux comptes ne
+mesurent pas la même chose. `src/criblage/provenance.py:168-173` compte **les lignes de `git status
+--porcelain`**, non suivies comprises. À l'instant de l'échantillonnage — avant l'écriture du
+verdict, `etat_git()` étant assemblé bien avant `:1812` — les quatre lignes étaient :
+`M journal/evaluations.json`, `M journal/evaluations.md`, `?? data/reference/adaptyv_egfr/r1/`,
+`?? data/reference/adaptyv_egfr/r2/`. **Deux des quatre ne sont pas des fichiers mais les deux
+dépôts clonés**, et `resultats/validation_externe/` n'y figurait pas encore, ce qui date
+l'échantillon. Il ne manque donc aucun fichier au commit.
+
+**(ii) `r1/` et `r2/` exclus du suivi de version.** Ce sont des **dépôts git clonés** : un `git add`
+les aurait inscrits en **gitlinks**, pointeurs de commit sans contenu, qu'un clone extérieur du dépôt
+verrait vides. La négation `!/data/**/` les re-incluait en tant que répertoires, d'où leur présence
+permanente en non suivis. Ils sont désormais exclus nommément. **Vérifié que la négation qui garde
+les manifestes reste opérante** : `data/reference/adaptyv_egfr/MANIFESTE.json` — qui vit
+**au-dessus** d'eux, et non dedans — reste suivi, comme `data/CHECKSUMS.sha256` et les 36 autres
+manifestes ; aucun des 37 fichiers suivis sous `data/` n'est devenu ignoré. Aucun `MANIFESTE.json`
+n'existe à l'intérieur de `r1/` ni de `r2/`, ce qui a été vérifié avant d'écrire la règle — l'eût-il
+été, l'exclusion du répertoire parent l'aurait rendu irrécupérable, git ne permettant pas de
+re-inclure un fichier sous un répertoire exclu.
+
+### Ce qui rouvrirait les quatre décisions
+
+Une décision de Djamal Lasri, datée au journal, **hors de toute exécution**, qui écrirait d'abord la
+procédure manquante : quel statut porte un gel en cours d'amendement, où l'empreinte nouvelle
+s'inscrit sans réécrire une entrée passée, et dans quel ordre le `.md` et le `.sha256` se
+régénèrent. Tant que cette procédure n'est pas écrite, l'amendement ne s'improvise pas — et c'est la
+consigne de J10 elle-même qui le demandait.
