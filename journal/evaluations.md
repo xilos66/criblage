@@ -80,3 +80,82 @@ choix-là, inscrit ici avant le lancement.
 | déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
 
 **Motif.** Premier lancement du protocole 08, sur R1, le tour sous-puissant, lance en PREMIER a dessein pour qu un echec eventuel soit traite avant que les chiffres de R2 soient vus.
+
+## 2026-12-01 — Péremption des deux déclarations R1 antérieures, consignée en prose
+
+**Écrit avant la déclaration de J8, et avant tout lancement.** En application de la règle inscrite
+le 2026-12-01 dans `journal/decisions.md`, section « PROCÉDURE SUR LES DÉCLARATIONS » : *« Si un
+lancement n'a pas lieu immédiatement après sa déclaration, la déclaration est périmée de fait et le
+journal doit le dire avant qu'un lancement ultérieur ne s'en serve. »*
+
+### Les deux déclarations périmées
+
+Le registre `journal/evaluations.json` porte **deux** déclarations à `consommee: false`, et non une.
+Les deux sont **périmées de fait** : aucun lancement n'a suivi immédiatement l'une ni l'autre, et
+`entrees` ne porte **aucun passage de l'étape 08**.
+
+| horodatage | écrite par | forme | correspond aux quatre critères du 08 |
+|---|---|---|---|
+| `2026-12-01T10:44:51Z` | `declarer_evaluation.py`, l'outil de l'étape 7 | `cible: R1`, sans `etape` | **non** |
+| `2026-12-01T10:58:00Z` | `declarer_evaluation_08.py` | `etape: 08`, `version_gel: 0.15.0`, `tour: R1`, `graine: 20261129` | **oui** |
+
+**Précision sur la première.** Elle est celle de J5. Elle ne porte pas de champ `etape`, donc
+`exiger_declaration_prealable` ne peut jamais la sélectionner : elle est inerte pour l'étape 08. Elle
+est inerte aussi pour l'étape 7, dont `verifier()` filtre sur `cible` parmi `aces`, `casp3`, `esr1`.
+Sa péremption est donc consignée pour l'ordre du registre, non parce qu'elle autoriserait quoi que ce
+soit.
+
+**La seconde est celle qui compte.** Elle correspond exactement aux quatre critères que
+`exiger_declaration_prealable` exige, et elle autoriserait un lancement à l'instant. C'est elle que
+la présente entrée périme.
+
+### Pourquoi en prose seulement, et dans aucun champ du registre
+
+Le registre porte le schéma `criblage/registre-evaluations/2`, **partagé avec l'étape 7**, dont
+`charger_registre()` lève `ErreurConformite` si le schéma diffère. Aucun champ n'a été ajouté et
+aucune entrée existante n'a été modifiée. La question posée était : le schéma 2 permet-il de
+consigner la péremption dans un champ qui existe déjà ? **Non**, pour trois raisons distinctes.
+
+1. **Aucun champ ne dénote la péremption.** L'union des champs d'une déclaration sous schéma 2 est
+   `cible`, `consommee`, `consommee_par`, `empreinte_globale`, `empreintes_par_groupe`,
+   `horodatage_utc`, `motif`, `nature`, `sha256_gel`, `sha256_protocole`, `tour`, `version_gel`,
+   `etape`, `graine`. Les deux seuls candidats, `consommee` et `consommee_par`, dénotent la
+   **consommation par un passage effectué**, ce qui est autre chose.
+2. **Les y écrire serait une fausse déclaration.** `consigner_passage()` pose `consommee: true` et
+   `consommee_par: <horodatage de l'entrée de passage>`. Or `entrees` ne porte aucun passage de
+   l'étape 08 : il n'existe aucun horodatage à inscrire. Poser `consommee: true` affirmerait au
+   registre qu'un passage a eu lieu, alors qu'aucun n'a eu lieu. Une entrée de registre qui affirme
+   un passage inexistant est pire qu'une absence.
+3. **Le champ serait inopérant de toute façon.** `exiger_declaration_prealable`
+   (`scripts/08_valider_externe.py`) apparie sur `etape`, `version_gel`, `tour` et `graine`, et
+   **ne lit jamais `consommee`**. Marquer la déclaration consommée ne la retirerait donc pas de
+   celles qui autorisent un lancement de l'étape 08. Le champ qui ressemble au bon n'a pas le
+   pouvoir qu'on lui prêterait.
+
+Rien n'a été inventé : ni champ, ni valeur, ni convention. La péremption vit dans la présente prose,
+et c'est la seule place que le schéma gelé lui laisse.
+
+### Conséquence assumée, et non masquée
+
+Parce que `consommee` n'est pas lu, la déclaration du `10:58:00Z` **restera techniquement
+sélectionnable** par le prochain lancement, et c'est elle, non la nouvelle, que la boucle
+rencontrera peut-être d'abord — la boucle retourne au premier appariement. La parade n'est pas
+technique : le gel interdit au script d'écrire au registre
+(`registre_de_discipline_adopte.separation_des_roles_conservee`), et le combler serait un amendement,
+interdit. La parade est **procédurale**, et elle est appliquée ici : la déclaration de J8 est écrite,
+puis le lancement est exécuté immédiatement, **sans rien entre les deux**. La présente entrée est ce
+qui établit, pour un lecteur ultérieur, laquelle des déclarations est l'autorisation de ce lancement.
+
+## 2026-12-01 — étape 08, tour R1 — passage déclaré (verdict)
+
+| | |
+|---|---|
+| étape | **08** — validation externe, hors étalonnage |
+| tour visé | **R1**, au singulier |
+| gel | version **0.15.0**, statut `gele` |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
+| empreinte du protocole | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
+| graine | **20261129** |
+| déclaré par | `scripts/declarer_evaluation_08.py`, outil séparé |
+
+**Motif.** Etape J8. Declaration ecrite juste avant le lancement qu elle autorise, conformement a la parade procedurale inscrite au journal des decisions le 2026-12-01 : rien n est execute entre cette declaration et le lancement. Les deux declarations R1 anterieures sont perimees de fait et leur peremption est consignee en prose dans journal/evaluations.md, le schema 2 du registre ne portant aucun champ qui puisse la recevoir sans fausse affirmation. Tour R1 seul, gel 0.15.0, empreinte bd313079, graine 20261129. R1 est declare SOUS-PUISSANT par le gel : il portera des chiffres et AUCUN verdict, ce qui est son resultat correct. R2 n est ni lance ni lu.

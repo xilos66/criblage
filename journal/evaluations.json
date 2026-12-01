@@ -48,6 +48,18 @@
       "nature": "verdict",
       "motif": "Premier lancement du protocole 08, sur R1, le tour sous-puissant, lance en PREMIER a dessein pour qu un echec eventuel soit traite avant que les chiffres de R2 soient vus.",
       "consommee": false
+    },
+    {
+      "horodatage_utc": "2026-12-01T19:04:29Z",
+      "etape": "08",
+      "version_gel": "0.15.0",
+      "tour": "R1",
+      "graine": 20261129,
+      "sha256_gel": "bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5",
+      "sha256_protocole": "739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe",
+      "nature": "verdict",
+      "motif": "Etape J8. Declaration ecrite juste avant le lancement qu elle autorise, conformement a la parade procedurale inscrite au journal des decisions le 2026-12-01 : rien n est execute entre cette declaration et le lancement. Les deux declarations R1 anterieures sont perimees de fait et leur peremption est consignee en prose dans journal/evaluations.md, le schema 2 du registre ne portant aucun champ qui puisse la recevoir sans fausse affirmation. Tour R1 seul, gel 0.15.0, empreinte bd313079, graine 20261129. R1 est declare SOUS-PUISSANT par le gel : il portera des chiffres et AUCUN verdict, ce qui est son resultat correct. R2 n est ni lance ni lu.",
+      "consommee": false
     }
   ]
 }
