@@ -5600,3 +5600,127 @@ Cinq vérificateurs à 0. Garde d'immuabilité verte, empreinte `bd313079…`. `
 `protocoles/` et `src/criblage/`. `sha256sum -c` passe sur les protocoles 08 et 07. **24 + 38 = 62 =
 62**, `verifier_champs` passerait. Graphe : **55 fonctions définies, 0 morte**. Quatorze effectifs
 reproduits exactement.
+
+---
+
+## 2026-12-01 — Étape J15 : relance de R2. Le protocole est DÉTERMINISTE, et `sha256_code` est aveugle à `scripts/`
+
+**Gel** : 0.15.0, empreinte `bd313079…`, statut `gele`, **inchangé**. `git diff` vide sur
+`protocoles/` et `src/criblage/`. **Aucun verdict antérieur réédité.**
+
+Relance unique de R2 après les deux corrections de J14, déclaration écrite puis **commitée** juste
+avant, rien entre les deux. Code retour **5 `CONFORMITE` avec verdict écrit**, 6 colonnes bloquées —
+identique à J12.
+
+| | |
+|---|---|
+| verdict J12 | `…/R2/20261201T201653Z-bd313079/verdict.json`, `ec5dacdf263fa37f…`, 1 325 268 o |
+| verdict J15 | `…/R2/20261201T210109Z-bd313079/verdict.json` |
+
+### L'ensemble des champs volatiles, construit et non reçu
+
+Un champ n'est volatile que s'il **peut** légitimement différer. Onze candidats recensés, confrontés
+un par un dans les deux documents :
+
+| candidat | diffère ? | justification |
+|---|---|---|
+| `git.commit` | **OUI** | empreinte de HEAD au lancement. Le second lancement a lieu **après le commit de sa propre déclaration**, donc sur un HEAD différent. Il **doit** différer |
+| `git.branche` | non | `main` dans les deux ; différerait si l'on relançait ailleurs |
+| `git.arbre_propre` | non | `true` dans les deux ; les deux lancements faits arbre propre |
+| `git.n_fichiers_modifies` | non | `0` dans les deux |
+| `resume.sha256_code` | non | voir ci-dessous : **ne peut pas** changer, la correction portant sur `scripts/` |
+| `resume.sha256_gel` | non | le gel est gelé ; toute différence serait une rupture d'immuabilité |
+| `resume.sha256_protocole` | non | document inchangé |
+| `resume.graine` | non | `graine.valeurs_admises = [20261129]` : ne peut pas différer |
+| `resume.versions_logiciels` | non | même environnement ; différerait entre deux machines |
+| `resume.commits_sources` | non | épinglés au gel : ne peuvent pas différer |
+| `resume.post_hoc` | non | dépend de la discipline, pas de l'exécution |
+
+**Aucun champ d'horodatage dans le document** : `horodatage`, `timestamp`, `date_execution`,
+`date_lancement` → 0 occurrence. L'horodatage ne vit que dans le **nom du répertoire**.
+
+> **Ensemble des volatiles = { `git.commit` }**, et lui seul. Les dix autres candidats *pourraient*
+> différer en d'autres circonstances mais sont identiques ici, et **leur identité est elle-même un
+> résultat, non une dispense**.
+
+### La comparaison, et l'assertion
+
+Comparaison des deux documents **par chemin et par valeur**, listes de dictionnaires indexées par
+leur identifiant pour que le résultat ne dépende pas de l'ordre. **8 chemins différents en tout.**
+Moins le volatile : **7 écarts substantiels.**
+
+```
+VALEUR  .git.commit                                                      [volatile]
+AJOUTE  .tours.R2.classement_inverse_signale
+TYPE    .tours.R2.colonnes[alntmscore_swissprot@foldseek].auc_sensibilite_majorite_cas_b
+TYPE    .tours.R2.colonnes[budeff_total_per_aa@destress_binder_only].auc_sensibilite_majorite_cas_b
+TYPE    .tours.R2.colonnes[esm_pll@result].auc_sensibilite_majorite_cas_b
+TYPE    .tours.R2.colonnes[packing_density@destress_binder_only].auc_sensibilite_majorite_cas_b
+TYPE    .tours.R2.colonnes[prob_swissprot@foldseek].auc_sensibilite_majorite_cas_b
+TYPE    .tours.R2.colonnes[ttmscore_swissprot@foldseek].auc_sensibilite_majorite_cas_b
+```
+
+Les 6 colonnes modifiées sont **exactement** les 6 bloquées, vérifié par égalité d'ensembles.
+
+> **ASSERTION VÉRIFIÉE.** L'ensemble des écarts vaut exactement
+> `{ classement_inverse_signale ajouté, auc_sensibilite_majorite_cas_b motivé sur les 6 bloquées }`.
+
+**Aucun autre écart.** Aucune AUC, aucune borne, aucun effectif, aucune métrique secondaire, aucun
+contrôle de distribution, aucune mesure de redondance, aucun témoin n'a bougé d'une décimale. Les
+50 colonnes × 24 champs, les 38 champs de tour, les 5 témoins et les blocs de structure sont
+identiques. Contre-épreuve sur les grandeurs les plus exposées au hasard — le bootstrap à 10 000
+réplicats — en comparaison de flottants exacte et non arrondie :
+
+| colonne | `auc` | `ic95_bas` | `ic95_haut` |
+|---|---|---|---|
+| `esm_pll_par_residu@result` | 0,7307982583454281 = | 0,6631172413246065 = | 0,7934978229317852 = |
+| `evoef2_ref_total_per_aa@destress_binder_with_egfr` | 0,5990711175616836 = | 0,510711175616836 = | 0,682965166908563 = |
+| `hydrophobic_fitness_per_aa@destress_binder_with_egfr` | 0,34037735849056605 = | 0,26995645863570394 = | 0,41486357039187227 = |
+
+**C'est la propriété que le gel visait en fixant la graine et sa dérivation par colonne** : deux
+exécutions séparées rendent les mêmes chiffres au dernier bit. Elle n'avait jamais été éprouvée
+avant ce soir, le corps n'ayant tourné qu'une fois par tour.
+
+### `sha256_code` est aveugle à `scripts/` — démontré
+
+`resume.sha256_code` est **identique** dans les deux verdicts :
+`agregat_sha256: 79b75fc80f4c89d3…`, `racine: "src/criblage"`, `motif: "*.py"`, `n_fichiers: 40`,
+et un `par_fichier` qui énumère les 40 fichiers de `src/criblage` — **aucun de `scripts/`**.
+
+Or le script **a changé** entre les deux lancements : `cc386f3` a modifié
+`scripts/08_valider_externe.py`, et c'est ce changement qui produit les 7 écarts. **Le champ
+d'empreinte de code du verdict ne l'enregistre pas.**
+
+C'est exactement la limite signalée à l'étape J11, à l'époque par lecture du périmètre. Elle est
+désormais **démontrée par deux artefacts** : deux verdicts dont le `sha256_code` est identique et
+dont le contenu diffère, parce que le code qui les a produits diffère hors de son périmètre.
+
+> **Limite déclarée du schéma de provenance.** Comparer le `sha256_code` de deux verdicts **ne
+> prouve pas** que le code qui les a produits est identique. Il prouve seulement que
+> `src/criblage/**/*.py` est identique. Le seul rattachement complet est `git.commit`, et il ne vaut
+> que si l'arbre est propre au lancement — ce que le verdict dit par `git.arbre_propre`, `true` dans
+> les deux cas. C'est la raison pour laquelle les déclarations de J12 et de J15 ont été **commitées
+> avant** leur lancement, et cette pratique devient la règle.
+
+**Ce n'est pas corrigé, et le dire est le point.** Étendre le périmètre de `sha256_code` à
+`scripts/` changerait la valeur d'un champ des 62 ; `sorties.champs` le déclare, et
+`frontiere_du_gel.ce_que_le_gel_fige` range les champs de sortie parmi les valeurs figées. Ce serait
+un **amendement**, donc interdit. La limite est consignée, non résolue.
+
+### `classement_inverse_signale`, première exécution
+
+**8 colonnes signalées, exactement les 8 établies à J13**, vérifié par égalité d'ensembles.
+Chacune porte sa phrase. La première :
+
+> « L'intervalle de confiance à 95 % de la colonne « `hydrophobic_fitness_per_aa@destress_binder_with_egfr` »
+> est **ENTIÈREMENT SOUS 0.5** : sa borne haute vaut 0.4149, pour une AUC de 0.3404, sous la
+> direction déclarée « plus_petit_est_mieux ». Cette colonne classe donc significativement **À
+> L'ENVERS**. Le gel y voit soit une **INVERSION DE SIGNE NON DÉTECTÉE** (voir `sens_des_scores`),
+> soit un **EFFET RÉEL OPPOSÉ À L'ATTENDU**. Le test étant unilatéral, elle ressort en NON_ETABLIE
+> et NON en résultat remarquable. »
+
+### Ce qui reste en l'état
+
+`auc_sensibilite_seuil_kd_strict` vaut `null` **nu** sur les 50 colonnes, y compris les bloquées —
+vérifié. Amendement refusé à J10, intouché. R1 n'a pas été relancé : son verdict reste celui du
+script d'avant les corrections, et une relance est une décision à part.
