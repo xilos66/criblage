@@ -1,6 +1,6 @@
 {
   "schema": "criblage/gel-validation-externe/1",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "amendements_du_point_4": {
     "amende_en_version": "0.9.0",
     "date": "2026-11-30",
@@ -92,6 +92,7 @@
     "validateur": "scripts/verifier_gel_08.py",
     "validateur_separe_du_point_d_entree": "Il ne lit que le fichier de gel, ne touche a aucune donnee et ne calcule aucune metrique : il tourne donc gel en 'redaction', ce que le point d'entree ne peut pas faire.",
     "condition_du_passage_a_gele": "LE PASSAGE DE 'redaction' A 'gele' EXIGE QUE scripts/verifier_gel_08.py PASSE, code retour 0. C'est une condition au meme titre que la levee des points en attente, et elle s'ajoute a la decision datee au journal.",
+    "seconde_condition_le_verificateur_d_historique": "LE PASSAGE EXIGE EGALEMENT QUE scripts/verifier_historique_gel_08.py PASSE, code retour 0. Ajoutee en version 0.15.0. Motif : les deux controles ne couvrent pas la meme chose — la liste 'cles_de_premier_niveau_gelees' protege l'ETAT COURANT, le parcours de l'historique protege les TRANSITIONS. La regression du 2026-12-01, le bloc 'regle_de_forme_des_champs' englouti a la version 0.12.0, N'ETAIT DETECTABLE QUE PAR LE SECOND : l'etat courant d'alors etait coherent avec lui-meme, et l'empreinte certifiait fidelement un gel mutile. Exiger le seul validateur structurel aurait laisse passer exactement le defaut qui a motive son ecriture.",
     "cinq_refus_du_validateur": [
       "un chemin ou un nom de colonne contenant une virgule, un point-virgule ou un espace suspect",
       "une direction qui ne vaut pas exactement 'plus_grand_est_mieux' ou 'plus_petit_est_mieux', declaree par colonne et jamais pour une famille",
@@ -121,6 +122,7 @@
   "cles_de_premier_niveau_gelees": [
     "amendements_du_point_4",
     "attestation_de_levee",
+    "ce_que_le_gel_ne_dit_pas",
     "ce_que_le_gel_ne_verrouille_pas",
     "ce_que_le_gel_verrouillera",
     "cles_de_premier_niveau_gelees",
@@ -134,6 +136,10 @@
     "definition_liant",
     "en_attente",
     "frontiere_du_gel",
+    "gel_conditions_remplies",
+    "gel_decide_le",
+    "gel_decide_par",
+    "gel_entree_de_journal",
     "graine",
     "heritage",
     "hors_etalonnage",
@@ -217,9 +223,20 @@
       "motif_du_deplacement": "La compter parmi les controles ordonnes laissait croire qu'elle etait verifiee une fois, a un moment donne. Elle est structurelle, et c'est plus fort."
     }
   },
-  "statut": "redaction",
+  "statut": "gele",
   "date_redaction": "2026-11-29",
-  "commentaire_statut": "Statut 'redaction' : le gel n'est pas opposable et aucun calcul n'est autorise. Le passage a 'gele' est une decision distincte, a consigner au journal, et ne peut intervenir qu'une fois tous les points de 'en_attente' leves, et AVANT tout calcul sur le jeu externe. Un point leve apres avoir vu un chiffre ne compte pas comme leve.",
+  "commentaire_statut": "Statut 'gele' depuis le 2026-12-01. Le gel est OPPOSABLE. Les decisions et les valeurs operationnelles ne se modifient plus : voir 'frontiere_du_gel' pour la distinction entre un bogue, dont la correction reste permise, et un amendement, desormais interdit. La convention est celle de l'etape 7, gelee en 0.9.0 : C'EST LE STATUT QUI PORTE LE GEL, PAS UN NUMERO EN 1.0.0.",
+  "gel_decide_le": "2026-12-01",
+  "gel_decide_par": "Djamal Lasri",
+  "gel_entree_de_journal": "journal/decisions.md, entree du 2026-12-01 sur le passage du gel 08 a 'gele'",
+  "gel_conditions_remplies": {
+    "en_attente_vide": true,
+    "six_points_leves_post_hoc_false": true,
+    "validateur_structurel_vert": "scripts/verifier_gel_08.py, code retour 0",
+    "verificateur_d_historique_vert": "scripts/verifier_historique_gel_08.py, code retour 0",
+    "completude_etablie_contre_l_historique": "Treize commits parcourus de 0.1.0 a 0.14.0 : quatre disparitions de cles de premier niveau, trois declarees au journal du jour, une regression reparee et nommee, zero non justifiee."
+  },
+  "ce_que_le_gel_ne_dit_pas": "IL NE DIT PAS QUE LE CORPS SOIT JUSTE. Le corps de l'evaluation est COMPLET au sens du graphe d'appels — 52 fonctions definies, 52 atteignables depuis principal() — et au sens des champs de sortie — 62 produits, exactement les 62 declares. IL N'A JAMAIS TOURNE. Tout ce qui depend d'une AUC reste NON EPROUVE, et le premier lancement echouera probablement quelque part : voir 'frontiere_du_gel' pour ce qui cede alors, et ce qui ne cede pas.",
   "objet": "Evaluer des metriques in silico comme classeurs de designs proteiques, sur un jeu externe issu de la competition EGFR d'Adaptyv Bio (deux tours). La question posee est : une metrique calculee avant la manipulation separe-t-elle les designs liants des non-liants mieux que le hasard ? Ce protocole ne juge pas le pipeline de criblage de petites molecules et n'entre pas dans son etalonnage.",
   "heritage": {
     "gel_source": "protocoles/07_validation.gel.json",

@@ -4367,3 +4367,107 @@ passe à **0.14.0** et l'empreinte suit, selon la règle du §0.
 - **Quatorze effectifs inchangés** ; `verifier_champs` : **62 = 62**, 24 par colonne + 38 par tour.
 - Empreinte du gel au `.md` égale à l'empreinte réelle ; `sha256sum -c` passe ; blocs hérités
   égaux ; `git diff` vide sur l'étape 7 et `src/criblage/`.
+
+---
+
+## 2026-12-01 — PASSAGE DU GEL 08 À « gele ». Décision de Djamal Lasri
+
+Gel 08 de **0.14.0 à 0.15.0**. Le statut passe de `redaction` à **`gele`**. Le gel est désormais
+**opposable**.
+
+> **La décision est celle de Djamal Lasri.** Je l'écris, je ne la prends pas. Un script — ou son
+> auteur automatique — qui se consignerait lui-même comme décideur commettrait la même faute que
+> s'écrire sa propre autorisation, celle que le protocole interdit explicitement en séparant
+> `declarer_evaluation.py` du script de validation.
+
+**Convention de numérotation** : celle de l'étape 7, gelée en 0.9.0. **C'est le statut qui porte
+le gel, pas un numéro en 1.0.0.** Le gel 08 est donc gelé en 0.15.0, et le numéro continuera
+d'avancer si une correction de bogue impose une mise à jour du document.
+
+### Ce qui est gelé
+
+Les **décisions** et les **valeurs opérationnelles**, par renvoi à `frontiere_du_gel` : métrique
+primaire, règle de décision et son seuil, définition de la classe positive, population
+d'évaluation et ses deux cas d'exclusion, listes de colonnes et leurs directions, graine et sa
+dérivation, seuils de puissance, seuil de redondance, espérances de franchissement, champs de
+sortie, et l'ensemble des clés de premier niveau.
+
+**Ce qui n'est PAS gelé : l'implémentation.** Corriger un bogue pour que le script se **conforme**
+au gel reste permis, et chaque correction est datée ici. Une correction qui exigerait de **changer
+ce que le gel dit** est un **amendement**, désormais **interdit** — et si le premier lancement en
+exige un, **c'est le lancement qui s'arrête, pas le gel qui cède**.
+
+### Les conditions, et qu'elles sont remplies
+
+| condition | état |
+|---|---|
+| `en_attente` vide | **oui** — les cinq points d'origine levés, plus le point 6 ajouté en 0.4.0 |
+| six points levés avec `post_hoc: false` | **oui** — tous levés après inventaire et avant tout calcul |
+| validateur structurel vert | **oui** — `scripts/verifier_gel_08.py`, code retour **0** |
+| vérificateur d'historique vert | **oui** — `scripts/verifier_historique_gel_08.py`, code retour **0** |
+| complétude établie contre l'historique | **oui** — treize commits parcourus de 0.1.0 à 0.14.0 : quatre disparitions de clés de premier niveau, **trois déclarées** au journal du jour, **une régression réparée et nommée**, **zéro non justifiée** |
+
+Le **vérificateur d'historique est ajouté aux conditions en 0.15.0**, à côté du validateur
+structurel. Motif : les deux ne couvrent pas la même chose. La liste
+`cles_de_premier_niveau_gelees` protège l'**état courant** ; le parcours de l'historique protège
+les **transitions**. La régression du 2026-12-01 — le bloc `regle_de_forme_des_champs` englouti à
+la version 0.12.0 — **n'était détectable que par le second** : l'état courant d'alors était
+cohérent avec lui-même, et l'empreinte certifiait fidèlement un gel mutilé. **Exiger le seul
+validateur structurel aurait laissé passer exactement le défaut qui a motivé son écriture.**
+
+### Les empreintes AU MOMENT DU GEL
+
+```
+gel 08, version 0.15.0   bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5
+protocole 08, v0.15.0    739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe
+gel 07 épinglé, v0.9.0   3b8f94a989d9f1a55cbf101baefa2ae8dd02814aee3b9c09a7655b8e72ad8ca2
+```
+
+Commits des deux sources, épinglés et vérifiés intacts :
+
+```
+R1  adaptyv_depot_1  71e0d5a0bb2760dba7d98d1dbd830288ba952b9d
+R2  adaptyv_depot_2  7076113f1a68873ff9ebdbef5a7369b90f4d920f
+```
+
+### Ce que le gel NE dit PAS
+
+> **Il ne dit pas que le corps soit juste.**
+
+Le corps de l'évaluation est **complet** en deux sens vérifiables sans calculer : le **graphe
+d'appels** — 52 fonctions définies, 52 atteignables depuis `principal()`, aucune morte — et les
+**champs de sortie** — 62 produits, exactement les 62 déclarés, 24 par colonne et 38 par tour.
+
+**Il n'a jamais tourné.** Aucune AUC n'a été calculée sur ce jeu, aucun `verdict.json` n'existe.
+Ce qui est établi l'est pour ce qui se vérifie sans calculer : les quatorze effectifs reproduits
+exactement, les 26 et 50 colonnes résolues et orientées, les huit scénarios des contrôles 3 et 4,
+la complétude du gel. **Tout ce qui dépend d'une AUC reste non éprouvé**, et le premier lancement
+échouera probablement quelque part — la frontière du §11 dit d'avance ce qui cède alors, et ce qui
+ne cède pas.
+
+### Vérifications après la bascule, sur le gel réellement gelé
+
+| vérificateur | code |
+|---|---|
+| `verifier_gel_08.py` | **0** |
+| `verifier_historique_gel_08.py` | **0** |
+| `verifier_colonnes_08.py` | **0** |
+| `verifier_populations_08.py` | **0** |
+| `eprouver_controles_3_et_4.py` | **0** |
+
+**Le point d'entrée ne sort plus en `GEL_PROVISOIRE`.** Il sort en **`DISCIPLINE`, code 7** :
+*passage non déclaré au registre, étape 08, tour R1, gel 0.15.0*. C'est le comportement attendu —
+le contrôle de rang 2 passe désormais, et c'est la déclaration préalable au registre qui manque.
+**Le script ne s'autorise pas lui-même**, et la déclaration est l'étape J3.
+
+Autres contrôles : empreinte du gel inscrite au `.md` égale au gel écrit · versions concordantes à
+**0.15.0** · `sha256sum -c` passe · **quatorze effectifs inchangés** · `verifier_champs` **62 =
+62** · 51 clés de premier niveau présentes et toutes déclarées · blocs hérités du gel 07 égaux par
+comparaison simple · `git diff` **vide** sur `protocoles/07_validation.*` et `src/criblage/` ·
+clones `r1` et `r2` intacts sur leurs commits épinglés.
+
+### Ce qui reste
+
+L'**étape J3**, séparée : déclarer le passage au registre `journal/evaluations.md` et
+`journal/evaluations.json`, avec la version du gel, les empreintes, la graine et le tour — puis
+lancer. **Le lancement n'a pas eu lieu.**
