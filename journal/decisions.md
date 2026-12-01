@@ -5354,3 +5354,134 @@ procédure manquante : quel statut porte un gel en cours d'amendement, où l'emp
 s'inscrit sans réécrire une entrée passée, et dans quel ordre le `.md` et le `.sha256` se
 régénèrent. Tant que cette procédure n'est pas écrite, l'amendement ne s'improvise pas — et c'est la
 consigne de J10 elle-même qui le demandait.
+
+---
+
+## 2026-12-01 — Étape J11 : `regle_desaccord` exige un signalement, qui n'existait pour aucune colonne. BOGUE corrigé
+
+**Gel** : `08_validation_externe.gel.json` **0.15.0**, empreinte `bd313079…`, statut `gele`.
+**Inchangé, pas un octet.** `git diff` vide sur `protocoles/` **et** sur `src/criblage/`.
+**Corrigé** : `scripts/08_valider_externe.py` seulement.
+
+### La question, et pourquoi celle de J9 n'était pas la bonne
+
+J'avais posé à J9 une question de **format** — les cinq champs de ventilation sont-ils parmi les 62 ?
+Non, donc amendement. C'était la mauvaise question : elle portait sur un **moyen**. La question de
+**conformité** est : *le gel exige-t-il que le désaccord des bornes basses soit signalé ?*
+
+### Les textes
+
+Seul le bloc `incertitude`, importé verbatim du gel 07 v0.9.0, porte la règle :
+
+> `"seuil_desaccord_bornes_basses": 0.01`
+> `"regle_desaccord": "retenir_la_borne_basse_la_plus_basse_et_signaler"`
+
+Recherche exhaustive dans le gel 08 : **aucun autre texte ne reprend ce signalement.** Les deux
+autres occurrences de « desaccord » portent sur autre chose — `metriques_secondaires_notes`
+(nom contre borne du logAUC) et `definition_liant.desaccord_entre_les_deux_codages` (kd contre
+drapeau). `incertitude_notes` ne le mentionne pas. Le protocole `.md` §9.3 le reprend en prose — « si
+les bornes basses diffèrent de plus de 0,01, l'écart est signalé » — sans nommer de destination non
+plus.
+
+### (a) Le gel exige-t-il un signalement ? **OUI**
+
+`regle_desaccord` est une **conjonction** : « retenir la borne basse la plus basse **ET SIGNALER** ».
+Le second membre est une obligation, pas un commentaire. Il est de surcroît porté par un identifiant
+machine, donc soumis à `regle_de_forme_des_champs` : ce n'est pas de la prose décorative.
+
+### (b) Au verdict, ou une sortie d'exécution suffit-elle ? **Le gel ne nomme pas le verdict**
+
+**Là où le gel veut le verdict, il le dit.** Trois contre-exemples dans le même gel :
+
+- `regle_decision.commentaire_unilateral` : « Ce cas est signale en toutes lettres **AU VERDICT** » ;
+- `definition_liant.desaccord_entre_les_deux_codages.obligation` : « Le design en desaccord est
+  **NOMME au verdict** » ;
+- contrôle de distribution : « le **verdict** doit l'ecrire en toutes lettres ».
+
+`regle_desaccord` ne le dit pas. Et surtout : **`sorties.champs` n'ouvre aucun champ pour lui.** Or le
+contenu du verdict y est fixé exhaustivement — `champ_sans_objet_rendu_a_null` : « Aucun champ de
+'champs' n'est jamais omis d'un enregistrement » — et `frontiere_du_gel.ce_que_le_gel_fige` range les
+« **champs de sortie** » parmi les valeurs figées. Lire `regle_desaccord` comme exigeant le verdict
+rendrait donc la clause **insatisfiable pour les 26 colonnes sans amendement**, c'est-à-dire, par
+`ce_qui_cede_et_ce_qui_ne_cede_pas`, interdirait à jamais d'évaluer R2. Ce n'est pas une lecture
+tenable. **Le gel exige un signalement et laisse sa destination ouverte** — ce qu'il ferme, c'est le
+verdict, dont la liste est gelée.
+
+### (c) Le verdict de R1 porte-t-il ce signalement ?
+
+| | signalement émis ? |
+|---|---|
+| les 5 témoins | **OUI, au verdict** — le champ 36 `lignes_base_triviales` reçoit le dictionnaire entier rendu par `evaluer_temoin`, `bornes_retenues.ecart_signale` compris. Il a joué **deux fois** : `longueur_sequence` écart 0,032812, `fraction_aromatique` écart 0,010702, toutes deux tranchées par la borne du BCa |
+| les 26 colonnes du jeu | **NON, nulle part** |
+| la sortie d'exécution | **NON, rien** — le lancement de J8 n'a imprimé que deux lignes |
+
+### Le diagnostic : BOGUE, et le motif est net
+
+**`arbitrer_bornes` produit déjà `ecart_signale`, et personne ne le consommait.** `grep ecart_signale`
+sur tout le dépôt ne le trouve qu'aux **deux lignes de `incertitude.py` qui l'écrivent**. Il
+n'atteignait le verdict que pour les témoins, **en passager** du dictionnaire entier, par accident du
+chemin d'écriture et non par dessein. Pour les 26 colonnes — celles qui porteront les verdicts de
+R2 — il était calculé puis **jeté**.
+
+Test de `frontiere_du_gel.comment_trancher_un_cas_douteux` — « le gel, lu SANS LE CODE, decrit-il deja
+le comportement vers lequel je veux aller ? » : le gel dit « et_signaler », et un signalement émis
+nulle part pour 26 des 31 séries évaluées ne satisfait pas cette clause. **Rendre le signalement
+effectif conforme le script au gel. C'est un bogue, et la correction est permise.**
+
+### La correction, et pourquoi elle va là
+
+Ajoutée : `signalement_du_desaccord(tour, identifiant, bornes)`, appelée dans la boucle des colonnes
+de `principal()`. Elle lit `mesure["bornes_retenues"]`, déjà calculé, et rend une alerte quand
+`ecart_signale` est vrai. **Destination : le mécanisme que le dépôt possède déjà pour exactement cette
+classe de contrôle** — `criblage.alertes`, bandeau de rappel et registre `journal/alertes.md` — dont
+l'en-tête décrit le cas mot pour mot :
+
+> « un contrôle dont l'échec n'alimente qu'un chiffre **ne se voit que si quelqu'un lit le chiffre** »
+> « pour qu'une alerte ne puisse pas se perdre dans un manifeste que personne n'ouvre »
+
+Ce n'est donc pas une destination inventée : c'est la convention du dépôt, utilisée telle quelle par
+`02_preparer_ligands.py`, et déjà câblée dans `executer` via `details["alertes_detaillees"]`.
+
+**Quatre points de placement, chacun motivé :**
+
+1. **Après l'écriture du verdict.** Une alerte consignée pour un passage qui n'a rien écrit décrirait
+   un passage qui n'a pas eu lieu.
+2. **Avant la branche du code non nul**, et le bandeau est imprimé **par le script lui-même** :
+   `executer` n'affiche son bandeau que sur le chemin `Conclusion`, et sur le chemin `Echec` il
+   n'imprime que le message. Laisser le bandeau à `executer` l'aurait perdu **exactement quand une
+   colonne est bloquée** — le cas de R1, et peut-être de R2. `alertes_detaillees` n'est donc **pas**
+   passé aux `details`, où il déclencherait un second bandeau.
+3. **Les témoins ne sont pas redoublés** : leur signalement existe déjà au verdict. Le strict
+   nécessaire est de signaler ce qui ne l'était pas, et `rien de plus`.
+4. **Aucun champ ajouté au verdict.** `CHAMPS_PAR_COLONNE` reste à 24, `CHAMPS_PAR_TOUR` à 38, union
+   **62 = 62**. Les cinq champs de ventillation restent hors des 62 : ils seraient l'amendement refusé
+   à J10, et cette correction ne les fait pas entrer par la fenêtre.
+
+### Éprouvé sans lancer
+
+La fonction a été appelée **seule**, sur les cinq `bornes_retenues` réelles du verdict de R1 : elle
+déclenche sur les deux témoins dont `ecart_signale` est vrai, reste muette sur les trois autres, rend
+`None` pour une colonne bloquée — dont `bornes_retenues` vaut `null` — et traite le cas « BCa non
+calculable », où `arbitrer_bornes` force `ecart_signale` à vrai sans écart chiffrable. **Les témoins
+n'ont servi que d'échantillon réel** : en production la fonction n'est câblée que sur les colonnes.
+
+**Ce que cela n'établit pas** : la correction n'a pas tourné dans un lancement. Le comportement sur
+les 26 colonnes de R1 reste non éprouvé, et le sera au prochain lancement, sous nouvelle déclaration.
+
+### Une conséquence de traçabilité, déclarée
+
+`sha256_code` au verdict vaut `empreinte_arborescence(src/criblage)` : il **ne couvre pas**
+`scripts/`. Un verdict produit après la présente correction portera donc **le même `sha256_code`**
+qu'avant elle, et rien dans le verdict ne dira que le script a changé. C'est une propriété
+préexistante du périmètre d'empreinte, pas un effet de cette correction ; elle est inscrite ici pour
+que la comparaison de deux verdicts ne soit pas lue comme prouvant un code identique. Le rattachement
+passe par `git.commit`, que le verdict porte.
+
+### Ce que J11 n'a pas touché
+
+`noyau.py` et toute la couche héritée du gel 07 : **intacts**, `git diff` vide sur `src/criblage/`.
+`arbitrer_bornes` n'a pas été modifiée — elle produisait déjà la bonne chose. Le verdict de R1 déjà
+écrit n'a pas été réédité : un verdict est l'artefact d'un lancement. `regle_decision`, `graine`, les
+quatorze effectifs, les populations, le bootstrap et ses 10 000 réplicats, `lignes_base_triviales`,
+`frontiere_du_gel` : inchangés. Cinq vérificateurs à 0, garde d'immuabilité verte, graphe à 54
+fonctions définies et **0 morte**.
