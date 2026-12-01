@@ -620,19 +620,48 @@ def evaluer_colonne(nom: str,
     # (4) si et seulement si il passe : intervalles, secondaires, verdict.
     auc = auc_mann_whitney(scores_liants, scores_non_liants)
 
-    signe = verifier_coherence_de_signe(scores_liants, scores_non_liants, auc)
-    if not signe.get("coherent", True):
-        # La colonne est BLOQUÉE : aucun intervalle, aucune secondaire, aucun
-        # verdict. Elle est nommée au verdict, et l'exécution sort en code non
-        # nul — ici par ErreurConformite, code 5.
-        raise ErreurConformite(
-            f"colonne {nom} : incohérence de signe, colonne bloquée",
-            remede=(
-                "l'orientation déclarée contredit ce que les données montrent ; "
-                "ni intervalle ni verdict ne sont produits sur cette colonne"
+    # Gel, `sens_des_scores.ordre_de_la_verification.echec_bloque_la_colonne` :
+    # « Un echec de verification BLOQUE LA COLONNE : aucun intervalle n'est
+    # calcule, aucune metrique secondaire n'est produite, aucun verdict n'est
+    # rendu, et la colonne est NOMMEE AU VERDICT comme bloquee avec le detail
+    # rendu par la fonction. L'execution sort en CODE RETOUR NON NUL. »
+    #
+    # LA COLONNE, non le lancement. Les trois sous-clauses ne tiennent ensemble
+    # que d'une seule façon : on ne peut pas NOMMER une colonne dans un document
+    # qui ne sera jamais écrit. Donc verdict écrit avec les autres colonnes, et
+    # code retour non nul rendu APRÈS l'écriture.
+    #
+    # `verifier_coherence_de_signe` est HÉRITÉE de la couche du gel 07 et sert
+    # l'étalonnage : elle n'est pas touchée. Son refus est CAPTURÉ ici, et c'est
+    # la seule chose que le gel 08 gouverne.
+    try:
+        signe = verifier_coherence_de_signe(scores_liants, scores_non_liants, auc)
+    except ErreurConformite as refus:
+        return {
+            "colonne": nom,
+            "auc": auc,
+            "n_liants": len(scores_liants),
+            "n_non_liants": len(scores_non_liants),
+            "bloquee": True,
+            "motif_blocage": "incoherence_de_signe",
+            "detail_rendu_par_la_fonction": {
+                "message": refus.message,
+                "remede": refus.remede,
+                **(refus.details or {}),
+            },
+            "ic95_bas": None,
+            "ic95_haut": None,
+            "ic95_percentile": None,
+            "ic95_bca": None,
+            "bornes_retenues": None,
+            "tirage_bootstrap": None,
+            "metriques_secondaires": None,
+            "motif_champs_nuls": (
+                "colonne bloquée pour incohérence de signe : le gel interdit de "
+                "calculer un intervalle, une métrique secondaire ou un verdict "
+                "sur une grandeur dont le sens est contredit par les données"
             ),
-            details={"colonne": nom, "auc_brute": auc, "coherence_de_signe": signe},
-        )
+        }
 
     incert = gel["incertitude"]
 
@@ -1592,6 +1621,29 @@ def verdict_de_colonne(gel: dict[str, Any], tour: str,
     """
     rd = gel["regle_decision"]
     auc = mesure["auc"]
+
+    if mesure.get("bloquee"):
+        # Colonne NOMMÉE au verdict comme bloquée, sans verdict ni intervalle.
+        # « aucun verdict n'est rendu » : BLOQUEE n'est ni SEPARATION_ETABLIE ni
+        # NON_ETABLIE, c'est l'absence de verdict, déclarée.
+        return _nommer(CHAMPS_PAR_COLONNE, (
+            colonne["identifiant"], colonne["direction"],
+            auc, None, None, "BLOQUEE_INCOHERENCE_DE_SIGNE",
+            mesure["n_liants"], mesure["n_non_liants"],
+            None,
+            mesure.get("population_reelle"),
+            (mesure.get("population_reelle") or {}).get("n_positifs"),
+            (mesure.get("population_reelle") or {}).get("n_negatifs"),
+            (mesure.get("population_reelle") or {}).get("designs_hors_population_reelle"),
+            mesure.get("distribution"),
+            ((mesure.get("distribution") or {}).get("cas_a", {}).get("exclus", {})
+             or {}).get("n"),
+            None, None, None,
+            {"lecture": "AUCUNE : la colonne est bloquée, elle n'est pas comparée "
+                        "aux témoins", "detail": mesure["detail_rendu_par_la_fonction"]},
+            colonne["derivee"], colonne["colonne_brute"],
+            None, None, None,
+        ))
     # Bornes posées par `evaluer_colonne` : la basse est arbitrée entre
     # percentile et BCa, la haute est celle de la méthode primaire.
     bas = mesure["ic95_bas"]
@@ -1871,6 +1923,7 @@ def principal() -> Conclusion:
         "versions_logiciels": versions_logiciels(),
     }
 
+    total_bloquees = 0
     verdict: dict[str, Any] = {
         "etape": "08",
         "version_du_gel": gel["version"],
@@ -1911,6 +1964,15 @@ def principal() -> Conclusion:
                 gel, tour, infos["colonne"], mesure, prepare,
                 meilleur_temoin, seuil["auc_minimale_detectable"]))
 
+        bloquees = [c["colonne_metrique"] for c in colonnes
+                    if c["verdict_colonne"] == "BLOQUEE_INCOHERENCE_DE_SIGNE"]
+        resolution = {
+            **prepare["resolution_des_colonnes"],
+            "n_colonnes_bloquees_incoherence_de_signe": len(bloquees),
+            "colonnes_bloquees_nommees": bloquees,
+        }
+        total_bloquees += len(bloquees)
+
         verdict["tours"][tour] = {
             "resume": verdict_du_tour(gel, tour, prepare, colonnes, temoins,
                                       meilleur_temoin, seuil, integrite, graine),
@@ -1918,12 +1980,36 @@ def principal() -> Conclusion:
             "redondance": prepare["redondance"],
             "collisions": prepare["collisions"],
             "jointure": prepare["jointure"],
-            "resolution_des_colonnes": prepare["resolution_des_colonnes"],
+            "resolution_des_colonnes": resolution,
         }
 
     # Point 10 — assemblage et écriture.
     destination = chemin_du_verdict(gel, tour_vise, integrite["sha256_gel"])
     ecrit = assembler_et_ecrire(gel, verdict, destination)
+
+    # Gel, `echec_bloque_la_colonne` : « L'execution sort en CODE RETOUR NON
+    # NUL. » Le code non nul vient APRÈS l'écriture, jamais à sa place : la même
+    # clause exige que la colonne soit NOMMÉE AU VERDICT, et on ne nomme pas une
+    # colonne dans un document qui n'existe pas.
+    #
+    # Articulation avec `jamais_de_resultat_partiel_silencieux` — « Si le script
+    # ne peut pas conclure, il sort en code non nul et n'ecrit pas de
+    # verdict.json tronque ». Ce « ne peut pas conclure » NE COUVRE PAS un
+    # lancement qui conclut sur les autres colonnes et déclare celle-ci bloquée :
+    # le verdict écrit n'est pas TRONQUÉ, il est COMPLET et porte le blocage en
+    # toutes lettres. Un verdict tronqué serait un verdict où la colonne bloquée
+    # manquerait en silence — c'est exactement ce que cette correction évite.
+    if total_bloquees:
+        raise ErreurConformite(
+            f"{total_bloquees} colonne(s) bloquée(s) pour incohérence de signe",
+            remede=(
+                "le verdict EST écrit et nomme les colonnes bloquées ; le code "
+                "retour non nul est exigé par le gel, il ne signale pas un "
+                "résultat manquant"
+            ),
+            details={"verdict": str(ecrit), "n_colonnes_bloquees": total_bloquees,
+                     "champs": champs, "graine": graine},
+        )
 
     tours = ", ".join(
         "%s %s" % (t, v["resume"]["regime_du_tour"])

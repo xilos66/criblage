@@ -5000,3 +5000,143 @@ existent, et le choix engage le gel :
 peut pas évaluer R1 sous ses propres règles.** Ce serait un résultat, et il faudrait l'écrire comme
 tel. La décision est à prendre à froid, hors de tout lancement — c'est précisément le cas que la
 `frontiere_du_gel` a été écrite pour arbitrer, et le premier qui s'y présente vraiment.
+
+---
+
+## 2026-12-01 — Le quatrième défaut établi sur le texte : BOGUE du code appelant. Et la procédure sur les déclarations
+
+**Votre hypothèse était exacte** : la clause est bien
+`sens_des_scores.ordre_de_la_verification.echec_bloque_la_colonne`. Rien à corriger sur le nom.
+
+### Le bloc entier, texte brut
+
+```
+amende_en_version : 0.7.0
+
+clause_remplacee : La version 0.6.0 exigeait que verifier_coherence_de_signe soit appelee
+  'AVANT TOUT CALCUL DE METRIQUE'. Cette clause etait IRREALISABLE telle qu'ecrite : la
+  fonction de src/criblage/validation/noyau.py prend l'AUC EN ARGUMENT, et ne peut donc pas
+  preceder son calcul. C'EST LA CLAUSE QUI EST CORRIGEE, NON LA FONCTION : l'etape 7 est gelee
+  depuis le 2026-09-25 et le present protocole s'y appuie sans y toucher.
+
+regle : La verification porte sur l'AUC BRUTE et precede tout INTERVALLE de confiance, tout
+  VERDICT et tout REPORT au verdict. Elle ne precede pas le calcul de l'AUC elle-meme, qui en
+  est l'argument.
+
+ordre_impose :
+  1. orientation de la colonne selon sa direction declaree
+  2. AUC de Mann-Whitney
+  3. verifier_coherence_de_signe sur cette AUC
+  4. si et seulement si elle passe : bootstrap, intervalles, metriques secondaires, verdict
+
+echec_bloque_la_colonne : Un echec de verification BLOQUE LA COLONNE : aucun intervalle n'est
+  calcule, aucune metrique secondaire n'est produite, aucun verdict n'est rendu, et la colonne
+  est NOMMEE AU VERDICT comme bloquee avec le detail rendu par la fonction. L'execution sort en
+  CODE RETOUR NON NUL.
+
+pourquoi_bloquant : Une incoherence de signe signifie que l'orientation declaree de la colonne
+  contredit ce que les donnees montrent. Poursuivre produirait un intervalle et un verdict sur
+  une grandeur dont on ne sait plus dans quel sens la lire — et une AUC lue a l'envers est
+  parfaitement credible, comme le dit le motif de ce bloc. Mieux vaut ne rien rendre sur cette
+  colonne.
+```
+
+### Les trois réponses
+
+**(c) L'échec bloque LA COLONNE, pas le lancement.** Le champ s'appelle littéralement
+`echec_bloque_la_colonne` et dit « Un echec de verification **BLOQUE LA COLONNE** ». Et
+`pourquoi_bloquant` conclut : « Mieux vaut ne rien rendre sur **cette colonne** » — au singulier,
+et sur la colonne, non sur le passage.
+
+**(d) OUI, le gel exige que la colonne bloquée soit NOMMÉE AU VERDICT**, et il le dit en
+capitales : « la colonne est **NOMMEE AU VERDICT** comme bloquee **avec le detail rendu par la
+fonction** ».
+
+**(e) Du code retour, il dit** : « L'execution sort en **CODE RETOUR NON NUL**. » Sans préciser
+lequel.
+
+### Ce que les trois sous-clauses déterminent ensemble
+
+**Votre raisonnement tient, et c'est lui qui tranche.** Avorter le lancement entier est
+**inconciliable** avec (d) : *on ne peut pas nommer une colonne dans un document qui ne sera
+jamais écrit.* La seule lecture où les trois sous-clauses tiennent ensemble est donc :
+
+> colonne bloquée · nommée au verdict avec son détail · verdict écrit avec les autres colonnes ·
+> code retour non nul **après** l'écriture.
+
+**C'est donc un BOGUE du code appelant**, et il est corrigé. Ce que le code faisait : `evaluer_colonne`
+levait elle-même une `ErreurConformite`, qui remontait et tuait le passage — rendant (d)
+impossible à satisfaire.
+
+**Articulation avec `jamais_de_resultat_partiel_silencieux`**, dont le texte est : « Si le script
+ne peut pas conclure, il sort en code non nul et n'ecrit pas de verdict.json **tronque** qui
+pourrait se lire comme un resultat. »
+
+Ce « ne peut pas conclure » **ne couvre pas** un lancement qui conclut sur 25 colonnes et déclare
+la 26ᵉ bloquée. Le verdict écrit **n'est pas tronqué, il est complet** : il porte les 26 colonnes,
+dont une avec `verdict_colonne: "BLOQUEE_INCOHERENCE_DE_SIGNE"`, son détail, et ses champs
+d'intervalle à `null` avec leur motif. **Un verdict tronqué serait celui où la colonne bloquée
+manquerait en silence** — c'est précisément ce que cette correction évite. La propriété est donc
+respectée, pas contournée.
+
+### La contrainte préalable, honorée
+
+`verifier_coherence_de_signe` est **héritée** de la couche du gel 07 et sert l'étalonnage AChE /
+caspase-3. **Elle n'est pas touchée** : ni sa tolérance, ni son seuil, ni son retour.
+`src/criblage/validation/noyau.py` n'a pas bougé depuis `c73ce86`, le commit de l'étape 7.
+
+La correction porte **uniquement** sur la façon dont le point d'entrée du 08 traite son échec :
+son refus est **capturé** par `evaluer_colonne`, qui rend un enregistrement de colonne bloquée au
+lieu de laisser l'exception remonter. C'est la seule chose que le gel 08 gouverne.
+
+### Le comptage, et pourquoi il n'exige aucun champ nouveau
+
+Vérifié d'abord, comme demandé : **aucun champ de `sorties.champs` ne compte les colonnes
+bloquées** — aucun ne contient « bloqu ».
+
+Mais le comptage n'en exige pas. Le verdict porte déjà, **hors de `sorties.champs`**, un bloc
+`resolution_des_colonnes` qui contient `n_colonnes` — c'est-à-dire **exactement le nombre de
+colonnes évaluées**. Le compte des bloquées et leurs noms y sont ajoutés, « à côté du nombre de
+colonnes évaluées » au sens littéral.
+
+`sorties.champs` énumère les champs des **enregistrements** du verdict, non les clés du document :
+celui-ci portait déjà `etape`, `tours`, `colonnes`, `redondance`, `collisions`, `jointure` et
+`resolution_des_colonnes`, dont aucune ne figure dans `champs`. Le gel ne les interdit pas — il
+énumère des champs **exigés**, non une liste fermée. **`verifier_champs` reste à 62 = 62.**
+
+*Réserve, pour que la lecture soit contestable* : si l'on tenait `sorties.champs` pour une liste
+**fermée** du document entier, alors toute cette structure serait déjà hors gel depuis l'étape H,
+et le comptage ne changerait rien à ce constat. La lecture retenue est celle qui rend le document
+actuel conforme ; l'autre le rendrait non conforme depuis bien avant cette étape.
+
+### Ce que cette correction ne dit PAS
+
+Elle ne dit pas que le phénomène est bénin. **Le constat de J6 tient** : le contrôle refuse
+structurellement des colonnes sans signal — AUC 0,5043, moyennes à quatre millièmes en sens
+inverse — et R1, dont l'AUC minimale détectable est 0,677, en porte probablement une majorité.
+
+Ce que la correction change, c'est **qui** en pâtit : plus le lancement entier, mais chaque colonne
+concernée, nommément, dans un verdict qui sera lisible. **Le phénomène devient mesurable au lieu
+d'être bloquant** — et c'est exactement ce que le gel prescrivait, lu en entier.
+
+### PROCÉDURE SUR LES DÉCLARATIONS
+
+Le gel interdit au script d'écrire au registre —
+`registre_de_discipline_adopte.separation_des_roles_conservee` : « scripts/08_valider_externe.py
+LIT le registre et refuse en DISCIPLINE si le passage n'y est pas declare ; **il n'y ecrit
+jamais** ». Une déclaration **ne peut donc pas être consommée** par le lancement qu'elle autorise.
+
+**Conséquence** : une déclaration autorise un lancement **à tout moment**, y compris par
+inadvertance — je l'ai éprouvé à l'étape J6 en croyant ne vérifier qu'une porte.
+
+> **La parade est PROCÉDURALE et non technique : une déclaration s'écrit juste avant le lancement
+> qu'elle autorise, et RIEN D'AUTRE n'est exécuté entre les deux.**
+
+**Le trou est gelé.** Le combler — faire consommer la déclaration par le script — exigerait de lui
+donner le droit d'écrire au registre, c'est-à-dire de **contredire la clause de séparation des
+rôles**. Ce serait un **amendement**, interdit. La règle ci-dessus est donc la seule parade
+disponible, et elle vaut tant que le gel vaut.
+
+**Ce qu'elle n'autorise pas** : déclarer « au cas où », ni laisser une déclaration ouverte entre
+deux séances. Si un lancement n'a pas lieu immédiatement après sa déclaration, la déclaration est
+**périmée de fait** et le journal doit le dire avant qu'un lancement ultérieur ne s'en serve.
