@@ -55,6 +55,7 @@ from typing import Any, Sequence
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "src"))
 
+from criblage.alertes import bandeau, consigner  # noqa: E402
 from criblage.erreurs import (  # noqa: E402
     Conclusion,
     DonneeIntrouvable,
@@ -1873,6 +1874,63 @@ def exiger_declaration_prealable(gel: dict[str, Any], tour: str, graine: int) ->
     )
 
 
+def signalement_du_desaccord(tour: str, identifiant: str,
+                             bornes: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Gel, `incertitude.regle_desaccord` : « ...**et_signaler** ».
+
+    LE GEL EXIGE UN SIGNALEMENT, ET N'EN NOMME PAS LA DESTINATION. Là où il veut
+    le verdict, il le dit : `regle_decision.commentaire_unilateral` — « signale
+    en toutes lettres AU VERDICT » ; `desaccord_entre_les_deux_codages` — « est
+    NOMME au verdict ». `regle_desaccord` ne le dit pas, et `sorties.champs`
+    n'ouvre AUCUN champ pour lui : y en ajouter un serait un amendement, refusé
+    à l'étape J10. Le signalement va donc là où le dépôt met déjà les contrôles
+    non bloquants — `criblage.alertes`, bandeau de rappel et registre
+    `journal/alertes.md` — dont l'en-tête décrit exactement ce cas : « un
+    contrôle dont l'échec n'alimente qu'un chiffre ne se voit que si quelqu'un
+    lit le chiffre ».
+
+    Pourquoi c'était un BOGUE et non un amendement. `arbitrer_bornes` PRODUIT
+    déjà `ecart_signale` — couche héritée, non touchée — et **personne ne le
+    consommait** : `grep ecart_signale` ne le trouvait qu'aux deux lignes qui
+    l'écrivent. Il n'atteignait le verdict que pour les cinq témoins, en
+    passager du dictionnaire entier écrit sous le champ 36
+    `lignes_base_triviales`, par accident du chemin d'écriture. Pour les 26
+    colonnes — celles qui porteront les verdicts de R2 — il n'était émis
+    NULLE PART. Le gel, lu sans le code, exigeait déjà ce signalement : le
+    rendre effectif conforme le script, donc c'est un bogue.
+
+    Les témoins ne sont PAS redoublés ici : leur signalement existe déjà au
+    verdict. Le strict nécessaire est de signaler ce qui ne l'était pas.
+    """
+    if not bornes or not bornes.get("ecart_signale"):
+        return None
+    ecart = bornes.get("ecart_bornes_basses")
+    if ecart is None:
+        # `arbitrer_bornes` force `ecart_signale` à vrai quand le BCa n'a pas pu
+        # être calculé : le gel l'exige en contrôle, son absence se signale.
+        return {
+            "objet": "desaccord_bornes_basses",
+            "mesure": f"{tour}/{identifiant}",
+            "message": (
+                "BCa non calculable, donc aucun contrôle de la borne basse : "
+                "borne retenue %.6f par percentile. Motif : %s"
+                % (bornes.get("borne_retenue"), bornes.get("motif_bca"))
+            ),
+        }
+    return {
+        "objet": "desaccord_bornes_basses",
+        "mesure": f"{tour}/{identifiant}",
+        "message": (
+            "bornes basses en désaccord de %.6f, au-delà du seuil de %s : "
+            "percentile %.6f, BCa %.6f. Borne retenue %.6f, par %s — la plus "
+            "basse, comme l'exige regle_desaccord."
+            % (ecart, bornes.get("seuil_de_signalement"),
+               bornes.get("ic_bas_percentile"), bornes.get("ic_bas_bca"),
+               bornes.get("borne_retenue"), bornes.get("source"))
+        ),
+    }
+
+
 def principal() -> Conclusion:
     # Le gel porte `tours.analyse_separee_obligatoire` et parle du « tour visé »
     # AU SINGULIER dans la règle de déclaration : UN PASSAGE VISE UN TOUR. La
@@ -1924,6 +1982,11 @@ def principal() -> Conclusion:
     }
 
     total_bloquees = 0
+    # Gel, `incertitude.regle_desaccord` : « ...et_signaler ». Voir
+    # `signalement_du_desaccord` pour pourquoi ces alertes ne vont pas au
+    # verdict — `sorties.champs` n'y ouvre aucun champ, et en ajouter un serait
+    # l'amendement refusé à l'étape J10.
+    alertes_desaccord: list[dict[str, Any]] = []
     verdict: dict[str, Any] = {
         "etape": "08",
         "version_du_gel": gel["version"],
@@ -1960,6 +2023,10 @@ def principal() -> Conclusion:
                                      infos["graine_colonne"])
             mesure["population_reelle"] = infos["population_reelle"]
             mesure["distribution"] = infos["distribution"]
+            signalement = signalement_du_desaccord(
+                tour, identifiant, mesure.get("bornes_retenues"))
+            if signalement is not None:
+                alertes_desaccord.append(signalement)
             colonnes.append(verdict_de_colonne(
                 gel, tour, infos["colonne"], mesure, prepare,
                 meilleur_temoin, seuil["auc_minimale_detectable"]))
@@ -1987,6 +2054,23 @@ def principal() -> Conclusion:
     destination = chemin_du_verdict(gel, tour_vise, integrite["sha256_gel"])
     ecrit = assembler_et_ecrire(gel, verdict, destination)
 
+    # Le signalement du gel est émis APRÈS l'écriture du verdict : une alerte
+    # consignée pour un passage qui n'a rien écrit décrirait un passage qui n'a
+    # pas eu lieu. Et il est émis AVANT la branche du code non nul, sinon il
+    # serait perdu exactement quand une colonne est bloquée — `executer`
+    # n'affiche son bandeau que sur le chemin `Conclusion`. Le bandeau est donc
+    # affiché ici, pour les deux chemins, et `alertes_detaillees` n'est pas
+    # passé aux `details` : il y déclencherait un second bandeau.
+    n_consignees = consigner("08 — validation externe", tour_vise,
+                             alertes_desaccord)
+    for ligne in bandeau(alertes_desaccord):
+        print(ligne)
+    trace_desaccord = {
+        "n_alertes_desaccord_bornes_basses": len(alertes_desaccord),
+        "n_consignees_au_registre": n_consignees,
+        "registre_des_alertes": "journal/alertes.md",
+    }
+
     # Gel, `echec_bloque_la_colonne` : « L'execution sort en CODE RETOUR NON
     # NUL. » Le code non nul vient APRÈS l'écriture, jamais à sa place : la même
     # clause exige que la colonne soit NOMMÉE AU VERDICT, et on ne nomme pas une
@@ -2008,7 +2092,7 @@ def principal() -> Conclusion:
                 "résultat manquant"
             ),
             details={"verdict": str(ecrit), "n_colonnes_bloquees": total_bloquees,
-                     "champs": champs, "graine": graine},
+                     "champs": champs, "graine": graine, **trace_desaccord},
         )
 
     tours = ", ".join(
@@ -2021,7 +2105,7 @@ def principal() -> Conclusion:
                                       champs["n_par_tour"], ecrit)),
         favorable=None,
         details={"verdict": str(ecrit), "champs": champs,
-                 "graine": graine, "integrite": integrite},
+                 "graine": graine, "integrite": integrite, **trace_desaccord},
     )
 
 
