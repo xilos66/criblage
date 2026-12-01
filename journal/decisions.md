@@ -5724,3 +5724,128 @@ Chacune porte sa phrase. La première :
 `auc_sensibilite_seuil_kd_strict` vaut `null` **nu** sur les 50 colonnes, y compris les bloquées —
 vérifié. Amendement refusé à J10, intouché. R1 n'a pas été relancé : son verdict reste celui du
 script d'avant les corrections, et une relance est une décision à part.
+
+---
+
+## 2026-12-01 — Étape J16 : relance de R1. Le signalement du désaccord TIRE, 18 fois sur 25
+
+**Gel** : 0.15.0, empreinte `bd313079…`, **inchangé**. `git diff` vide sur `protocoles/` et
+`src/criblage/`. **Les trois verdicts antérieurs restent intacts et non réédités.**
+
+Relance unique de R1, déclaration écrite puis **commitée** juste avant, rien entre les deux.
+Code retour **5 `CONFORMITE` avec verdict écrit**, 1 colonne bloquée — identique à J8.
+
+| | |
+|---|---|
+| verdict J8 | `…/R1/20261201T190455Z-bd313079/verdict.json` |
+| verdict J16 | `…/R1/20261201T210935Z-bd313079/verdict.json` |
+
+### L'ensemble des volatiles, construit comme à J15
+
+Onze candidats recensés, confrontés un par un. **Trois diffèrent ici, contre un seul à J15**, et la
+raison est documentée :
+
+| candidat | diffère ? | justification |
+|---|---|---|
+| `git.commit` | **OUI** | HEAD au lancement ; le second a lieu après le commit de sa propre déclaration |
+| `git.arbre_propre` | **OUI** | `false` → `true`. **À J8 l'arbre était SALE** : la déclaration n'avait pas été commitée avant le lancement. La règle n'a été adoptée qu'à J12, et cet écart en est la trace |
+| `git.n_fichiers_modifies` | **OUI** | `4` → `0`. Même motif. Les 4 de J8 étaient les 2 registres modifiés plus les **2 dépôts clonés non suivis**, désormais ignorés depuis J10 |
+| `git.branche` | non | `main` |
+| `resume.sha256_code` | non | les trois corrections portent sur `scripts/`, hors périmètre — limite démontrée à J15 |
+| `resume.sha256_gel` | non | gel gelé |
+| `resume.sha256_protocole` | non | document inchangé |
+| `resume.graine` | non | `valeurs_admises = [20261129]` |
+| `resume.versions_logiciels` | non | même environnement |
+| `resume.commits_sources` | non | épinglés au gel |
+| `resume.post_hoc` | non | discipline, pas exécution |
+
+> **Volatiles = { `git.commit`, `git.arbre_propre`, `git.n_fichiers_modifies` }**
+
+### La comparaison, et l'assertion
+
+**4 chemins différents** en tout, moins les trois volatiles : **1 écart substantiel.**
+
+```
+VALEUR  .git.arbre_propre                      false -> true     [volatile]
+VALEUR  .git.commit                            edf773c -> 074931f [volatile]
+VALEUR  .git.n_fichiers_modifies               4 -> 0            [volatile]
+AJOUTE  .tours.R1.classement_inverse_signale
+```
+
+> **ASSERTION VÉRIFIÉE.** Une seule différence substantielle, `classement_inverse_signale` ajouté,
+> avec `sans_objet_sur_ce_tour` citant `regle_decision.perimetre` et
+> `puissance.regime_de_r1_sans_verdict`, `n_colonnes_signalees: null`. **Aucun autre écart.**
+
+**Le raisonnement sur l'autre correction de J14 est juste, et il a été éprouvé AVANT le lancement
+plutôt que vérifié après.** `auc_sensibilite_majorite_cas_b` vaut `null` nu sur les **26** colonnes,
+avant comme après : la branche normale appelait déjà `sans_objet()`, qui ne trouve aucun cas nommé
+pour R1 — `cas_nommes` ne déclare ce champ sans objet que **sur R2** — et la branche de blocage écrit
+désormais la même chose. 26/26 avant, 26/26 après, inchangé.
+
+**Une précision qui corrige la formulation, sans changer la conclusion.** Sur R1 ce `null` n'est
+**pas** un null « sans objet » : le cas b y compte **20 designs**, et
+`sensibilite_declaree_cas_b.effectifs_sous_la_variante` chiffre la variante — « R1 : classe negative
+portee de 119 a 139 designs […] population d'evaluation portee de 127 a 147 ». La variante **a un
+objet sur R1**, et elle n'est pas calculée. Ce `null` relève donc du défaut de J9 point 3 — la
+sensibilité jamais implémentée, amendement refusé à J10 — et non de la règle
+`champ_sans_objet_rendu_a_null`. Le champ sort `null` pour la bonne raison technique et la mauvaise
+raison de fond, et les deux ne se confondent pas.
+
+**Déterminisme reconfirmé** : les flottants sont identiques, comparaison exacte, sur
+`vdw_mean@classeur`, `plddt@result` et `bsa_mean_par_residu@classeur` — AUC et les deux bornes.
+
+### Le signalement du désaccord des bornes basses : 18 alertes sur 25 colonnes
+
+Câblé à J11, il n'avait **jamais tiré** : R2 avait rendu zéro alerte, ses cinq témoins ayant des
+écarts de 0,0003 à 0,0018 à 55 positifs. **Sur R1, à 8 positifs, il tire 18 fois.**
+
+| | |
+|---|---|
+| alertes émises | **18** |
+| alertes consignées à `journal/alertes.md` | **18** — le registre passe de 4 à 22 lignes |
+| bandeau imprimé | **oui**, 18 alertes en tête de sortie, avant le verdict |
+| colonnes à bornes | 25 — la 26ᵉ, `desolv_best_par_residu@classeur`, est bloquée et n'a pas de bornes |
+| **taux** | **18 sur 25, soit 72 %** |
+
+**Branche qui a tiré, pour chacune : les 18 sont de la branche « désaccord chiffré ».** Zéro de la
+branche « BCa non calculable » — compté sur le texte des lignes du registre.
+
+Écarts de 0,010804 à 0,024638. Les plus grands : `vdw_best@classeur` 0,024638, `plddt@result`
+0,020408, `bsa_mean_par_residu@classeur` 0,015978, `total_mean_par_residu@classeur` et
+`composite_score_best_par_residu@classeur` 0,015942. Borne retenue par **BCa** sur 7 colonnes, par
+**percentile** sur 11 — la plus basse dans tous les cas, comme l'exige `regle_desaccord`.
+
+### Combien de colonnes ont un BCa non calculable ? **Zéro** — et le verdict ne le dit pas
+
+Le verdict n'écrit pas `ic95_bca.calculable` pour les colonnes : c'est la ventilation absente, hors
+des 62, dont l'ajout serait l'amendement refusé à J10. **La réponse se déduit néanmoins du code,
+sans recalcul.** `arbitrer_bornes`, couche héritée :
+
+```python
+if not bca.get("calculable"):
+    return {..., "ecart_bornes_basses": None, "ecart_signale": True, ...}
+```
+
+Un BCa non calculable force `ecart_signale` à **vrai inconditionnellement**. Toute colonne dans ce
+cas produit donc une alerte, et cette alerte emprunte la branche « BCa non calculable » de
+`signalement_du_desaccord`, dont le texte est distinct. **18 alertes, 18 du texte « désaccord », 0
+du texte « BCa non calculable » ⇒ aucune des 25 colonnes à bornes n'a de BCa non calculable.**
+
+Confirmation directe sur les cinq témoins, seules séries dont le verdict écrit le détail : les cinq
+portent `calculable: true`, avec des accélérations de −0,0299 à +0,0089 et `degenere: false`.
+
+**Ce que cela règle, et c'est une prédiction du gel qui tombe.**
+`frontiere_du_gel.exemple_d_amendement` donnait pour exemple : « Le script ne peut pas calculer
+l'intervalle BCa parce que le jackknife est degenere a 8 positifs ». L'entrée du 2026-12-01 avait
+déjà noté que l'implémentation traite ce cas en déclarant son échec. **R1 établit maintenant que le
+cas ne se présente même pas** : à 8 positifs, sur 25 colonnes, le BCa est calculable partout.
+L'exemple du §11 était doublement mal choisi, et c'est désormais mesuré et non plus supposé.
+
+### Ce qui reste en l'état
+
+`auc_sensibilite_seuil_kd_strict` à `null` nu sur les 26 colonnes, et
+`auc_sensibilite_majorite_cas_b` à `null` nu sur les 26 : amendement refusé à J10, intouché. Les
+deux témoins de R1 dont l'écart dépasse le seuil — `longueur_sequence` 0,0328 et
+`fraction_aromatique` 0,0107 — ne figurent **pas** au registre d'alertes : leur signalement vit au
+verdict, sous le champ 36 `lignes_base_triviales`, et le choix de ne pas les redoubler est celui
+inscrit à J11.
