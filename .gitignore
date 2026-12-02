@@ -43,3 +43,4 @@ dist/
 # --- Environnement --------------------------------------------------------
 .venv/
 env/versions.lock.tmp
+/.claude/settings.local.json
