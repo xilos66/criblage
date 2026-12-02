@@ -3,27 +3,38 @@
   "permissions": {
     "defaultMode": "default",
     "allow": [
-      "Edit(/protocoles/**)",
       "Edit(/journal/**)",
-      "Edit(/src/**)",
       "Edit(/scripts/**)",
       "Edit(/tests/**)",
       "Edit(/config/**)",
       "Bash(curl -sS -L --max-time 30 https://*)",
       "Bash(curl -sSI -L --max-time 30 https://*)",
       "Bash(git add *)",
-      "Bash(git commit *)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
+      "Bash(conda run *)",
+      "Bash(sha256sum *)",
       "WebSearch",
       "WebFetch"
     ],
+    "ask": [
+      "Bash(*08_valider_externe*)",
+      "Bash(*declarer_evaluation_08*)",
+      "Bash(git commit *)"
+    ],
     "deny": [
-      "Bash(rm -rf *)",
+      "Edit(/protocoles/**)",
+      "Edit(/resultats/**)",
+      "Edit(/src/criblage/**)",
+      "Bash(rm *)",
       "Bash(git push *)",
+      "Bash(git add -A)",
+      "Bash(git add .)",
+      "Bash(git add --all)",
       "Bash(curl * | bash)",
-      "Bash(curl * | sh)"
+      "Bash(curl * | sh)",
+      "Bash(sudo *)"
     ]
   }
 }
