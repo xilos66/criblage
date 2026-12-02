@@ -28,6 +28,34 @@ Consigné avant les calculs également : **l'échec est l'issue la plus probable
 6. Classement consensus
 7. Validation sur jeux de référence
 
+## Comment Python se lance ici
+
+**Il n'y a ni `python` ni `python3` sur le système.** Seul `conda` existe
+(`/home/xilos/miniforge3/condabin/conda`). L'interpréteur du projet est celui de
+l'environnement conda `criblage` — Python 3.11.16. Une session fraîche n'a pas à
+le redécouvrir, et surtout pas à conclure d'un `python: command not found` qu'il
+manque une dépendance.
+
+Deux formes, et le choix n'est pas indifférent :
+
+```bash
+# 1. Travail long, arrière-plan, sortie à surveiller. Forme à préférer.
+export PATH=~/miniforge3/envs/criblage/bin:$PATH
+python -u scripts/<script>.py …
+
+# 2. Commande unique, sans surveillance.
+conda run -n criblage python <…>
+```
+
+**`conda run` retient la sortie jusqu'à la fin du processus**, même avec
+`python -u` : mesuré le 2026-12-02 — 0 ligne après 3 s, les 6 à la terminaison.
+`conda run --no-capture-output` la rend au fil de l'eau. Pour un travail long,
+cela décide entre surveiller et attendre (voir `REPRISE.md` §13 : le 2026-10-04,
+quarante minutes d'étape 2 sans une ligne).
+
+**`python -u` est obligatoire** sur tout travail lancé en arrière-plan, quelle
+que soit la forme.
+
 ## Reprise de travail
 
 `REPRISE.md` porte l'état du projet, les décisions arrêtées, les contrôles et la discipline de travail attendue. **À lire entièrement avant d'agir.** Il est tenu à jour dans le dépôt, et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la même fragilité que les chiffres d'un bac à sable.
