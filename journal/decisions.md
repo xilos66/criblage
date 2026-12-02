@@ -6784,3 +6784,234 @@ entrée. Les trois appartiennent à **Djamal Lasri, datées au journal, hors de 
 **Aucune des trois n'est corrigée ici, rien n'est relancé, et le gel ne bouge pas.** Le §9 n'est ni
 réécrit ni annoté : une entrée de journal ne modifie pas `REPRISE.md`, et c'est la décision (ii) —
 elle seule — qui le ferait.
+
+---
+
+## 2026-12-02 — Étape J20 : les deux autres groupes. Le balayage de `m` TIENT, le filtre tient à moitié
+
+**Gel** : 0.15.0, empreinte `bd313079…`, statut `gele`. **Inchangé, pas un octet.** **Lecture seule** :
+aucune correction, aucun lancement, aucun verdict réédité, rien dans `REPRISE.md`. `noyau.py` intact.
+**La simulation du filtre n'a pas été recalculée** — le motif est au point 1.B.
+Les trois décisions ouvertes restent non tranchées, et cette entrée **n'en ouvre aucune quatrième**.
+
+Même méthode qu'à J19 : l'arithmétique d'abord, puis recherche **par chemin explicite** (la règle
+inscrite à J19), `git log --all -S` toutes branches, `--diff-filter=D` pour **exclure** « calculé puis
+perdu » au lieu de le supposer, les sorties non-JSON incluses, le compte des sources distingué par
+chemin d'écriture et par exécution, et aucune correspondance fortuite d'un jeu d'entrée tiers acceptée
+comme provenance.
+
+### 1. LES DEUX VERDICTS — séparés, et ils ne se fusionnent pas
+
+#### 1.A — LE BALAYAGE DE `m` : REPRODUCTIBLE. 8 chiffres sur 11
+
+**C'est l'inverse du §9, et cela se dit aussi nettement que l'inverse.**
+
+Les cinq écarts de l'entrée décisive du **2026-09-29** sont les soustractions exactes du tableau d'AUC
+du même document — et **ce tableau concorde avec les artefacts, chacune de ses six valeurs avec son
+propre `auc_reglage.json`** :
+
+| `m` | document | `data/balayage_marge/esr1/sous_echantillon_3_1/m_*/auc_reglage.json` | |
+|---|---|---|---|
+| 3,5 | 0,786852 | `0.786852` | **CONCORDE** |
+| 5,0 | 0,790672 | `0.790672` | **CONCORDE** |
+| 5,75 | 0,796993 | `0.796993` | **CONCORDE** |
+| **6,5** | **0,798352** | **`0.798352`** | **CONCORDE** |
+| 7,25 | 0,793147 | `0.793147` | **CONCORDE** |
+| 8,0 | 0,784118 | `0.784118` | **CONCORDE** |
+
+Six sur six, à la sixième décimale. Là où le §9 portait deux AUC démenties par quatre fichiers, le
+balayage n'en porte **aucune**.
+
+Les cinq autres chiffres reproductibles : `0,00168` et `0,00169` sont les soustractions de deux
+colonnes **toutes deux artefactées** — la colonne 1 529 vit dans
+`resultats/balayage_marge/esr1/20260929T010157Z-8da6b1c5/rapport.json`, la colonne 1 532 dans les
+`auc_reglage.json` ; `0,03380` est `121,68 / 3600`, les 121,68 cœur-s étant au `MANIFESTE.json` du
+balayage ; et `0,00075` / `0,00106` **ne relèvent pas du balayage** — ce sont les bornes du pire cas de
+l'entrée du 2026-09-28 sur l'agrégation, `22/20663 = 0,0010647` et `8/10692 = 0,0007482`, les deux
+effectifs étant artefactés dans 6 et 3 fichiers.
+
+> **Une finesse trouvée en vérifiant, et elle n'est pas un défaut.** La passe 1 consigne une étendue de
+> **0,0143** quand le tableau corrigé donne 0,0142. `0,800092 − 0,785796 = 0,014296` : c'est la
+> soustraction de la colonne **1 529**, celle d'avant la correction du §5. La passe 2 écrit 0,0142, sur
+> la colonne 1 532. **Les deux sont exactes, sur deux populations différentes, et les deux populations
+> sont artefactées.**
+
+**Les intervalles, en revanche : rien.** Les **37** clés distinctes de tous les artefacts du balayage
+n'en comportent **aucune** évoquant un IC, un bootstrap, un écart ou un appariement — `auc_reglage.json`
+porte 18 clés, dont `auc` seule et pas une borne. Les deux journaux `execution.log` et
+`execution_passe2.log` : zéro occurrence de `apparié`, `bootstrap`, `IC 95`, `intervalle`, `réplicat`,
+et aucune des bornes. Les correspondances trouvées par chemin explicite sont **toutes fortuites** —
+verdicts du protocole 08 de décembre, verdict de l'étape 7, rapport d'amarrage, `essai_equivalence` ;
+aucun fichier du balayage. `--diff-filter=D` reste vide sur tout le dépôt, donc « calculé puis perdu »
+est **exclu**. Et le code n'existe pas : établi à J19 sur toute l'histoire, un bootstrap apparié n'a
+jamais existé ici.
+
+#### 1.B — LA POMPE DU FILTRE : 10 sur 18 VÉRIFIÉS EXACTS, 8 irreproductibles par construction
+
+Ce groupe diffère des deux autres, et c'est ce qui le rend instructif : **le code existe**,
+`src/criblage/filtrage/artefact.py:44`, `auc_artefactuelle_si_regime_a`. La question n'était donc pas
+« a-t-il jamais été calculé » mais « la fonction, lue sans l'exécuter, peut-elle produire la table ».
+
+**Elle peut en produire une partie, et exactement laquelle.** Elle calcule `formule_generale`,
+`AUC = (1 − g)[(1 − f)A + f] + 0,5 g f` (ligne 86), et `bareme_du_gain`, `taux × (1 − A)` (ligne 94).
+Trois entrants lui suffisent — `auc_base`, `f_leurres`, `g_actifs` — et **les trois existent** :
+`auc_base = 0,798352` est dans `auc_reglage.json`, les taux sont les constantes de la table.
+
+Évalué **à la main**, sans exécuter le module :
+
+| bloc consigné | n | résultat |
+|---|---|---|
+| colonne « formule (1−f)·A + f », entrée du 2026-09-30 | 5 | **5/5 exactes** à A = 0,798352 |
+| grille `g × f`, entrée « inférence inversée » | 12 | **12/12 exactes** à A = 0,798352 |
+| table `f = g` | 3 | **3/3 exactes** : −0,0567, −0,1074, −0,2238 |
+
+**Ce que la fonction ne peut pas produire, et sa docstring le dit.** Les colonnes « AUC obtenue » et
+« AUC » des deux autres tables sont des **simulations** : « tirage au hasard parmi les leurres,
+**quarante répétitions par taux** », puis « en faisant varier **quels** leurres le filtre rejette ». Le
+module n'a ni générateur aléatoire, ni tirage, ni répétition — « Ce module ne calcule que le terme
+artefactuel ». Et **aucun code du dépôt** ne fait ce tirage : les trois usages de
+`random.Random(graine).sample` servent l'échantillonnage de concordance, le sous-échantillon 3:1 et le
+`StratifiedKFold` des lignes de base.
+
+La sortie du module **est** artefactée, dans 5 fichiers dont
+`data/filtrage/esr1/sous_echantillon_3_1/MANIFESTE.json` — mais à `f = 0` (régime C), donc
+`gain_artefactuel = 0.0`, et son barème est calculé à `auc_de_base = 0.794627`, une **autre** AUC.
+**L'artefact ne porte donc pas la table consignée**, même s'il porte la fonction qui la redonne.
+
+> **Pourquoi la simulation n'a PAS été recalculée.** Une recalculation trancherait, et c'est
+> précisément pourquoi elle ne m'appartient pas. Faute de graine consignée, elle ne reproduirait pas les
+> chiffres mais en produirait **d'autres** : elle **changerait un chiffre consigné**, ce qui est la
+> question de frontière réservée à Djamal Lasri. Les entrants nécessaires sont au dépôt — 1 530
+> fichiers de scores sous `data/balayage_marge/.../m_6.5/amarrage/resultats/` — donc l'opération est
+> possible ; elle n'est pas faite.
+
+### 2. CE QUI DÉPEND DES CHIFFRES NON SOUTENUS — et cela joue dans LES DEUX SENS
+
+#### Pour `m` : le réglage tient, ses deux commentaires ne tiennent pas
+
+**Le gel de `m` = 6,5 NE dépend PAS des intervalles.** La décision consignée est : « Maximum observé du
+balayage, retenu parce que c'est la seule issue qui n'introduit aucun critère après les résultats. »
+Elle repose sur le tableau d'AUC, concordant avec six artefacts. **Le réglage que le pipeline applique
+encore aujourd'hui est soutenu par ce qui est inscrit au dépôt.**
+
+Deux affirmations secondaires en dépendent, et elles tirent en sens contraires :
+
+| affirmation | repose sur | sens |
+|---|---|---|
+| « `m` = 6,5 domine 3,5, 5,0 et 8,0 de façon distinguable du bruit » | trois IC excluant zéro | **POUR** le réglage |
+| « **Plateau de `m`** : 6,5 ne se distingue ni de 5,75 ni de 7,25. Le choix dans cet intervalle n'est pas soutenu par la mesure » — `REPRISE.md` §10, **limite déclarée** | deux IC contenant zéro | **CONTRE** le réglage |
+
+> **Une limite déclarée mais non mesurée est un défaut au même titre qu'une affirmation flatteuse, et
+> le §12 de `REPRISE.md` l'écrit déjà** : « *une limite excessive n'est pas du côté sûr.* Elle n'avance
+> rien de faux au crédit du résultat, donc elle paraît sans coût ; son coût est ailleurs. **Une limite
+> infondée use la crédibilité de celles qui sont justes** — un lecteur qui vérifie une limite et la
+> trouve infondée cesse de vérifier les suivantes. » Le même tiret pose la distinction qui s'applique
+> ici mot pour mot : « une limite **qu'on a cherché à lever sans y parvenir** se déclare ; une limite
+> **qu'on déclare sans avoir cherché** est un aveu d'ignorance présenté comme une précaution. » La
+> limite du plateau est peut-être vraie. Elle est présentée comme **mesurée**, et elle ne l'est pas.
+
+#### Pour le filtre : la jambe qui suffit tient, celle qu'on dit la plus forte ne tient pas
+
+`REPRISE.md` §7, décision « Filtrage en régime C », a deux jambes :
+
+- **la jambe arithmétique** — « 20 % de rejets portent l'AUC d'`esr1` de 0,798 à 0,838 », soit 0,8387,
+  **vérifiée exacte**. Elle **suffit seule** à justifier le régime C, et elle est démontrable au
+  tableau sans aucune donnée ;
+- **la jambe de concentration** — « le gain se concentre là où l'amarrage échoue : rejeter les leurres
+  aux meilleurs scores gagne +0,110, aux pires scores +0,004 » : chiffres de simulation, **non
+  reproductibles**.
+
+> Or l'entrée du 2026-09-30 titre cette seconde jambe « **L'argument plus fort, et il est ailleurs** ».
+> **L'argument que le dossier déclare le plus fort est celui qui n'est pas reproductible ; celui qui
+> l'est suffit pourtant à la décision.** Le régime C ne tombe donc pas — mais sa justification
+> principale au dossier n'est pas établie, et c'est l'inverse de l'ordre dans lequel le dossier les
+> présente.
+
+### 3. DEUX CORRECTIONS À MON COMPTE DE J19 — et elles vont en sens opposés
+
+**(a) Le 57 SURESTIME, et le mécanisme est que le test mesurait le STOCKAGE, non la
+reproductibilité.** Sur les **29** chiffres examinés ici, **18 sont reproductibles**, dont 10 vérifiés
+exacts à la main. Un chiffre **dérivé n'est jamais stocké** — seules ses opérandes le sont — donc la
+question « un fichier non-document porte-t-il ce nombre ? » ne pouvait pas le voir. Ma réserve de J19
+disait « *aucun artefact ne le porte n'est pas il est faux* » ; ces deux groupes montrent plus fort :
+*la plupart de ces chiffres sont des dérivés, et le test était aveugle à la dérivation.*
+
+**(b) Le 57 SOUS-ESTIME la classe des IC, et le mécanisme est l'appariement fortuit des formes
+courtes.** Les deux entrées du balayage contiennent **16 bornes d'IC** non reproductibles — 6 à la
+passe 1, 10 à la passe 2. **Trois seulement** figuraient dans mes 57. Les treize autres ont été
+comptées « portées » parce qu'une forme à quatre décimales comme `0.0070` **apparie fortuitement un
+flottant plus long** ailleurs au dépôt : `0.00701…`, `0.0070123…`, ou un fragment de valeur sans
+rapport.
+
+> **Ce mécanisme de faux « portés » affecte l'ENSEMBLE du chiffrage, pas seulement ce groupe**, et il
+> est d'autant plus actif que la forme écrite est courte. **Il ne se répare pas en relançant le même
+> test** : il faudrait apparier la **forme écrite entière** — borne de nombre à gauche et à droite,
+> longueur exacte — et non une sous-chaîne, puis traiter séparément l'arrondi d'affichage, qui pousse
+> dans l'autre sens.
+
+**Aucun nouveau compte global n'est avancé ici.** **57 n'est ni un majorant ni un minorant fiable** :
+il surestime par (a), puisqu'il compte comme non portés des dérivés parfaitement vérifiables ; il
+sous-estime par (b), puisqu'il compte comme portés des chiffres qu'aucun fichier ne porte. Les deux
+biais existent simultanément et **leurs amplitudes ne sont pas mesurées**, donc leur somme n'a pas de
+signe connu. Un chiffrage honnête de la classe demanderait un autre test que celui de J19, et il n'est
+pas fait.
+
+### 4. LA CINQUIÈME CATÉGORIE, écrite comme une RÈGLE
+
+Les quatre cas de J19 — calculé puis perdu, calculé jamais sauvegardé, jamais calculé, dérivé d'un
+chiffre contredit — n'en couvraient pas un cinquième, que ces deux groupes imposent : **dérivé d'un
+chiffre qui CONCORDE avec les artefacts.** Et la différence entre le quatrième et le cinquième n'est
+pas d'étiquette, elle est de régime :
+
+> **RÈGLE. Un chiffre dérivé est SAIN si sa source concorde avec les artefacts, et EMPOISONNÉ si sa
+> source est démentie. Comme un dérivé est TOUJOURS exact par rapport à sa source, le recalcul de la
+> dérivation ne distingue jamais les deux cas : le seul test est de REMONTER À LA SOURCE et de la
+> confronter aux artefacts.**
+
+C'est exactement ce qui sépare le balayage du §9. Les deux portent des soustractions d'un tableau du
+même document ; les deux soustractions sont exactes. Dans un cas les six valeurs du tableau concordent
+avec six artefacts ; dans l'autre, deux valeurs sur quatre sont démenties par quatre fichiers sur trois
+chemins d'écriture et deux exécutions. **Vérifier la soustraction aurait validé les deux.**
+
+**Ce qu'un contrôle futur doit tester** n'est donc pas la cohérence interne d'un tableau, ni l'exactitude
+d'un écart : c'est que **toute valeur dont un document dérive un autre chiffre soit appariée à
+l'artefact qui la porte**, et que l'absence d'un tel artefact soit elle-même un refus. C'est la même
+exigence que `champ_sans_objet_rendu_a_null` du gel 08, et que la règle du point 0 de J17 — un champ non
+évalué ne doit jamais entrer dans un compte — portée cette fois aux **sources d'une dérivation**.
+
+### 5. LA CAUSE STRUCTURELLE, PRÉCISÉE
+
+La cause inscrite à J19 tient : rien dans le pipeline n'émet une **comparaison versionnée**, ni
+**l'incertitude d'une comparaison**. Ces deux groupes en précisent la portée, et le partage est net :
+
+> **Les écarts se rattrapent par soustraction ; les intervalles et les simulations, jamais.**
+
+Un écart non stocké reste vérifiable, à une condition — que ses opérandes soient artefactées — et c'est
+pourquoi 18 des 29 chiffres examinés ici tiennent. Un intervalle, lui, dépend d'un rééchantillonnage des
+vecteurs de scores : rien ne le redonne par arithmétique. Une simulation dépend en plus d'une graine, et
+sans elle **elle ne se redonne pas même en relançant**. **C'est la seconde moitié de la cause —
+l'incertitude d'une comparaison — qui fait tout le dégât**, et la première n'en fait presque aucun.
+
+### 6. UNE IMPRÉCISION D'ÉTIQUETTE, et c'en est une
+
+L'entrée du 2026-09-30 annonce « Table complète, **à A = 0,798** ». À cette valeur, **une seule cellule
+sur douze** tombe juste. À `A = 0,798352` — l'AUC artefactée — les **douze** tombent exactement, ainsi
+que les trois de la table `f = g`.
+
+**C'est un défaut de libellé, pas de chiffre**, et la distinction est entière : le calcul a utilisé la
+valeur complète, les quinze résultats sont exacts, et rien de ce que la table établit ne bouge. Ce qui
+est en défaut est l'étiquette, qui annonce un arrondi là où le calcul ne l'était pas — et un lecteur qui
+voudrait refaire la table sur l'étiquette échouerait sur onze cellules et croirait avoir trouvé une
+erreur. Consigné pour qu'il ne le croie pas.
+
+### 7. CE QUE CET EXAMEN N'ÉTABLIT PAS
+
+Il n'établit pas que les IC du balayage sont faux, ni que le plateau n'existe pas. Il n'établit pas que
+`m` = 6,5 est le bon choix — seulement que le choix consigné découle de chiffres vérifiables, et les
+deux entrées disent elles-mêmes que « ce bootstrap est un diagnostic d'ordonnancement, non l'IC du gel ».
+Il n'établit pas que les chiffres de simulation du filtre sont faux : ils sont probablement justes, le
+mécanisme étant arithmétique et le sens de l'effet évident — **mais « probablement juste » n'est pas
+« mesuré »**, et c'est la seule chose que ce dépôt refuse de confondre. Il ne dit rien de la question de
+savoir si 40 répétitions suffisaient, aucune dispersion n'étant consignée. Et il ne porte que sur ces
+deux groupes : les trois autres recensés à J19 — écarts d'alertes du 08, projections déclarées, et le
+§9 lui-même — ne sont pas rejugés ici.
