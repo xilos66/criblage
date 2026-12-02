@@ -5849,3 +5849,667 @@ deux témoins de R1 dont l'écart dépasse le seuil — `longueur_sequence` 0,03
 `fraction_aromatique` 0,0107 — ne figurent **pas** au registre d'alertes : leur signalement vit au
 verdict, sous le champ 36 `lignes_base_triviales`, et le choix de ne pas les redoubler est celui
 inscrit à J11.
+
+---
+
+## 2026-12-02 — Étape J17 : clôture du protocole 08 — et un SIXIÈME DÉFAUT trouvé en l'écrivant
+
+**Gel** : `08_validation_externe.gel.json` **0.15.0**, empreinte
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`, statut `gele`. **Inchangé, pas
+un octet.** Protocole `08_validation_externe.md`, empreinte `739287bd…`, inchangé.
+
+**Cette étape ne lance rien.** Aucune exécution, aucun `verdict.json` nouveau, aucun verdict
+antérieur réédité, aucune entrée de journal réécrite — ajout seul, comme l'exige l'en-tête de ce
+registre. Tous les chiffres ci-dessous sont **relus des artefacts du dépôt**, non recalculés.
+
+Entrée de clôture : elle est écrite pour qu'un lecteur reprenant le dossier dans trois semaines
+n'ait rien à reconstruire. Les étapes J8 et J12 — les deux premiers lancements qui ont rendu un
+verdict — n'ont **pas** d'entrée dans ce registre : leurs constats vivent dans les messages de
+commit `ca04984` et `0c3adb7`, et les passages correspondants au registre `journal/evaluations.md`.
+C'est une irrégularité de tenue, consignée ici plutôt que réparée par réécriture.
+
+**L'étape J17 était formulée sur la prémisse « plus rien à établir, plus rien de corrigeable sous le
+gel ». La seconde moitié de cette prémisse est FAUSSE, et c'est la vérification des chiffres du
+point 4 qui l'a établi.** Le défaut est exposé au point 0, avant tout le reste, et il n'est **ni
+corrigé ni relancé** à cette étape.
+
+### 0. UN SIXIÈME DÉFAUT, trouvé en vérifiant les chiffres de cette clôture
+
+**Le compte de substitution de R1 est faux de 1, et il compte une colonne qui n'a pas d'AUC
+évaluable.**
+
+Le verdict de référence de R1 rapporte
+`r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable: 2`. **Le chiffre juste est 1.** Relu
+colonne par colonne sur le verdict J16 : une seule des 26 colonnes a une AUC ponctuelle supérieure à
+0,6769 — `vdw_mean@classeur`, **0,6942**. La seconde unité comptée est
+`desolv_best_par_residu@classeur`, **la colonne bloquée pour incohérence de signe**, dont l'AUC vaut
+**0,5043** — très au-dessous du seuil.
+
+**Mécanisme**, `scripts/08_valider_externe.py:1724` :
+
+```python
+au_dessus = sum(1 for c in colonnes if not c["auc_sous_le_seuil_detectable"])
+```
+
+La colonne bloquée porte `auc_sous_le_seuil_detectable: None`, le champ n'étant pas évalué pour
+elle — comme `ic95_bas`, `ic95_haut` et `depasse_la_meilleure_ligne_base_triviale`, tous `null`.
+Et **`not None` est vrai** : le test compte donc le `null` comme un dépassement. Un champ non évalué
+est lu comme un champ évalué à « non ».
+
+**Ce que le gel dit, lu sans le code** — `puissance.regime_de_r1_sans_verdict.ce_que_r1_rapporte_en_plus` :
+
+> « Le nombre de colonnes de R1 dont **l'AUC PONCTUELLE depasse 0,677**, place AU VERDICT A COTE de
+> l'esperance de 1,30 franchissement fortuit, avec la mention explicite que CE COMPTE N'EST PAS
+> INFORMATIF. »
+
+L'AUC ponctuelle de la colonne bloquée **est connue et vaut 0,5043** : elle ne dépasse pas 0,677, et
+aucune lecture du gel ne la fait entrer dans ce compte. Le gel décrit donc déjà le comportement visé,
+ce qui est le test de `frontiere_du_gel.comment_trancher_un_cas_douteux` : **c'est un bogue, et sa
+correction serait permise.**
+
+**Pourquoi il n'est pas corrigé ici, et pourquoi la qualification n'est pas tranchée seule.** La
+correction **changerait un chiffre rapporté**, de **2 à 1**, et deux clauses de la même frontière se
+tendent sur ce point :
+
+| clause | ce qu'elle dit |
+|---|---|
+| `comment_trancher_un_cas_douteux` | le gel décrit déjà le comportement visé ⇒ **bogue**, correction permise |
+| `ce_que_cette_frontiere_n_autorise_pas` | « Elle n'autorise pas a qualifier de bogue une correction qui **change un chiffre rapporte**. Si une correction d'implementation modifie une AUC, un effectif ou un verdict deja consigne, elle est datee au journal **AVEC l'ancien et le nouveau chiffre**, et l'ancien n'est pas efface » |
+
+La seconde phrase décrit une **procédure** pour une telle correction, la première de ses phrases en
+**refuse la qualification**. Les deux lectures sont défendables, et
+`comment_trancher_un_cas_douteux` impose dans ce cas le **refus par défaut** : « En cas de doute
+persistant, le cas est traite comme un AMENDEMENT ». **Je ne tranche donc pas**, et je ne touche ni
+au script ni au gel : la décision appartient à Djamal Lasri, hors de toute exécution, comme à J10.
+
+**Ce que le défaut n'atteint pas, et c'est vérifié :**
+
+- **aucune AUC, aucune borne, aucun verdict de colonne.** Le champ est un **compte de report**,
+  calculé après coup à partir des enregistrements de colonnes ;
+- **R2 n'est pas touché** : sur le régime `VERDICT_PAR_COLONNE`, `franchissements_observes` est obtenu
+  par `verdicts.count("SEPARATION_ETABLIE")`, qui ne lit pas ce champ. **Les 16 de R2 sont justes**,
+  et les 6 colonnes bloquées de R2 — qui portent le même `null` — n'entrent dans aucun compte ;
+- **les quatre verdicts portent le même chiffre**, le défaut étant antérieur à J11 ; il n'est donc pas
+  un effet des corrections de J11 ou de J14 ;
+- le gel se garde par ailleurs de la lecture que ce chiffre pourrait induire : le compte est
+  **déclaré non informatif** et n'est rapporté qu'à côté de l'espérance de 1,30. **Le sens du constat
+  ne change pas** — 1 contre 1,30 attendue sous H₀ se lit comme 2 contre 1,30 : R1 ne distingue rien.
+  Mais **un chiffre faux reste faux**, et il est faux dans le sens qui flatte le tour.
+
+> **Ce que ce défaut dit de la méthode, et c'est le plus instructif.** Il a été trouvé en
+> **recalculant à la main un chiffre que le verdict affichait déjà**, pour écrire une entrée de
+> clôture — pas par un contrôle. Aucun des cinq vérificateurs, aucun des 267 refus bloquants, aucune
+> épreuve de contrôle ne le voyait : il est de la **troisième forme du §12 de `REPRISE.md`** — compter
+> la bonne chose sur la mauvaise population — et cette forme « ne se corrige que par une question
+> qu'on ne pense pas à poser : *sur quoi ce compte porte-t-il ?* ». C'est la question que la rédaction
+> de cette clôture a forcée.
+
+### 1. LE DISPOSITIF EST CLOS — avec la réserve du point 0
+
+Il n'y a **plus rien à établir** sous ce gel. Il reste **une** chose corrigeable, et une seule : le
+compte du point 0.
+
+- `en_attente` du gel vaut **`[]`** : aucun point en attente de levée.
+- Les **deux tours** ont tourné sous le script portant **toutes** les corrections de conformité
+  connues à J16 (J11, J14), et chacun a rendu un verdict : R2 à J15, R1 à J16. Aucun tour ne reste à
+  relancer **pour les corrections déjà faites**.
+- Les cinq bogues trouvés depuis le gel ont été corrigés et éprouvés par exécution ; le dernier, le
+  signalement du cas unilatéral inverse, a tiré pour la première fois à J15. **Le sixième est ouvert.**
+- **Tout autre défaut connu est un amendement**, donc interdit par
+  `frontiere_du_gel.la_distinction`. Les cinq sont énumérés au point 7, chacun avec le texte qui en
+  interdit la réparation. Aucun de ces cinq n'est un bogue : aucun ne se corrige en rendant le script
+  conforme à ce que le gel dit déjà.
+
+> **Conséquence.** Sous le gel 08, les seules actions encore disponibles sont : **relancer à
+> l'identique**, désormais sans objet puisque le déterminisme est établi (point 6) ; ou **trancher le
+> point 0**, et si la correction est retenue, relancer R1 une troisième fois sous nouvelle
+> déclaration, ce qui produirait un **cinquième verdict** dont le seul écart substantiel attendu
+> serait ce compte, 2 → 1. Toute autre action est un amendement.
+>
+> **La clôture est donc prononcée sous cette réserve, et non sans elle.** C'est le seul sens dans
+> lequel elle est honnête : un dispositif qu'on déclare clos le jour où l'on trouve un chiffre faux
+> dedans ne l'est pas tout à fait, et l'écrire autrement aurait fait réacquérir au dépôt une
+> affirmation fausse — le défaut corrigé le 2026-11-30, puis le 2026-12-01 en sens inverse.
+
+### 2. LES QUATRE VERDICTS
+
+Quatre `verdict.json` existent sous `resultats/validation_externe/adaptyv_egfr/`. Les quatre sont
+conservés ; aucun n'est effacé ni amendé.
+
+| # | tour | chemin | empreinte SHA-256 | taille | ce que c'est |
+|---|---|---|---|---|---|
+| 1 | **R1** | `…/R1/20261201T190455Z-bd313079/verdict.json` | `2d7c9b79bab23188…` | 351 019 o | **J8** — produit **avant** les corrections de J11 et J14. Ni signalement du désaccord des bornes basses pour les colonnes, ni `classement_inverse_signale`. **Périmé comme verdict de référence**, conservé comme artefact |
+| 2 | **R2** | `…/R2/20261201T201653Z-bd313079/verdict.json` | `ec5dacdf263fa37f…` | 1 325 268 o | **J12** — produit **après** J11 mais **avant** J14. Pas de `classement_inverse_signale` ; `auc_sensibilite_majorite_cas_b` en `null` nu sur les 6 colonnes bloquées. **Périmé comme verdict de référence** |
+| 3 | **R2** | `…/R2/20261201T210109Z-bd313079/verdict.json` | `3bf08854f36601bd…` | 1 334 748 o | **J15** — **VERDICT DE RÉFÉRENCE POUR R2.** Conforme : porte les deux corrections de J14 et rien d'autre |
+| 4 | **R1** | `…/R1/20261201T210935Z-bd313079/verdict.json` | `0bf3a99ddc2586b3…` | 352 177 o | **J16** — **VERDICT DE RÉFÉRENCE POUR R1.** Conforme : porte les trois corrections de J11 et J14 |
+
+> **Verdict de référence : J15 pour R2, J16 pour R1.** Les deux premiers ne sont pas faux — aucun
+> chiffre n'a bougé d'une décimale entre un tour et sa relance (point 6) — ils sont **incomplets**
+> au sens du gel, et c'est la seule raison de ne pas les opposer.
+
+Les quatre portent le même code retour **5 `CONFORMITE` avec verdict écrit** : une colonne bloquée
+pour incohérence de signe sur R1, six sur R2. **Le couple « code non nul + verdict présent » est le
+cas normal prévu par le gel**, pas un résultat manquant.
+
+### 3. LE RÉSULTAT DE R2 — 16 colonnes sur 50, les 16 au-dessus de la meilleure barre triviale
+
+Relu du verdict de référence J15. R2 est le seul tour où `regle_decision` s'applique :
+`regime_du_tour` = `VERDICT_PAR_COLONNE`, `statut_de_puissance_du_tour` = `PORTE_L_EXERCICE`, AUC
+minimale détectable **0,5707**.
+
+| | |
+|---|---|
+| colonnes évaluées | **50** |
+| **SEPARATION_ETABLIE** | **16** |
+| NON_ETABLIE | **28** |
+| bloquées pour incohérence de signe | **6**, nommées au verdict |
+| règle appliquée | borne inférieure de l'IC 95 % **strictement supérieure à 0,5** |
+| franchissements observés / attendus sous H₀ | **16 contre 2,50** — les deux rapportés ensemble, comme le gel l'exige |
+| population d'évaluation | 380 designs, 55 positifs, 325 négatifs ; **53 liants** et 318 à 325 non-liants par colonne, selon les manquants |
+
+**Les 16 établies dépassent toutes la meilleure des cinq lignes de base triviales**, et aucune des 28
+non établies ne la dépasse. La barre est `fraction_aromatique`, statistique sans orientation
+**0,5959** en valeur ponctuelle. Les 16 reçoivent donc la lecture `RESULTAT_FORT` du gel — « dépasse
+une barre conservatrice, gonflée deux fois » : par la statistique `max(AUC, 1 − AUC)` et par le
+maximum sur cinq témoins.
+
+**La coïncidence des deux comptes n'est pas mécanique**, et il faut le dire pour qu'elle ne soit pas
+lue comme une tautologie : les deux critères portent sur des objets différents — une **borne basse**
+contre une **valeur ponctuelle** — et sur des barres différentes, 0,5 contre 0,5959. Qu'ils se
+recouvrent exactement ici tient à ce que la barre triviale tombe juste au-dessus de l'AUC de la plus
+faible établie : `evoef2_ref_total_per_aa@destress_binder_with_egfr`, AUC 0,5991, marge **+0,0032**.
+
+**La tête**, et c'est le seul chiffre de ce protocole qui se détache :
+
+> **`esm_pll_par_residu@result` — AUC 0,7308, IC 95 % [0,6631 ; 0,7935]**, écart à la meilleure barre
+> triviale **+0,1349**.
+
+Les quatre suivantes : `fident_pdb@foldseek` 0,6767 [0,5991 ; 0,7451] ; `ttmscore_pdb@foldseek`
+0,6738 [0,5964 ; 0,7470] ; `alntmscore_pdb@foldseek` 0,6633 [0,5838 ; 0,7394] ; `plddt@result`
+0,6558 [0,5802 ; 0,7273].
+
+**Les 16 ne sont pas 16 résultats indépendants : elles se ramènent à QUATRE FAMILLES EFFECTIVES.**
+
+| famille | n | colonnes |
+|---|---|---|
+| pseudo-vraisemblance d'un modèle de langage | **1** | `esm_pll_par_residu@result` |
+| alignement structural Foldseek **contre PDB** | **6** | `fident_pdb`, `ttmscore_pdb`, `alntmscore_pdb`, `qtmscore_pdb`, `prob_pdb`, `bits_pdb` |
+| confiance du modèle de complexe prédit | **3** | `plddt@result`, `iptm@result`, `pae_interaction@result` |
+| énergies de champ de force (DEStrESS) | **6** | `evoef2_interD_total_per_aa`, `evoef2_total_per_aa`, `evoef2_ref_total_per_aa`, `budeff_steric_per_aa`, `rosetta_total_per_aa@destress_binder_only`, `rosetta_total_per_aa@destress_binder_with_egfr` |
+
+**Statut de ce regroupement : c'est une LECTURE de clôture, pas une mesure.** Il est fait sur la
+**source du fichier** et la **nature de la statistique**, non sur une corrélation entre colonnes :
+**aucune corrélation inter-colonnes n'a été calculée**, et le gel n'en demande aucune. La seule
+redondance mesurée au verdict porte sur les **designs** — 144 des 380 ont un voisin à similarité
+≥ 0,5, proportion 0,379, médiane de similarité maximale 0,376 — ce qui est une tout autre grandeur.
+Les six colonnes Foldseek sont six statistiques du **même alignement contre la même cible**, et les
+six énergies trois variantes d'`evoef2` plus deux lectures du même total Rosetta : les traiter en
+seize éléments de preuve surestimerait le résultat. **Le gel se garde de cette lecture par
+construction** : `regle_decision.verdict_global` vaut `aucun`, et son motif dit que les colonnes
+« ne sont pas des hypotheses sur un meme objet mais des classeurs distincts ».
+
+### 4. R1 — SOUS-PUISSANT, déclaré tel AVANT le lancement, aucun verdict rendu
+
+| | |
+|---|---|
+| `statut_de_puissance_du_tour` | **`SOUS_PUISSANT`** |
+| `regime_du_tour` | **`SANS_VERDICT`** |
+| positifs | **8** à la population d'évaluation ; 6 ou 7 par colonne selon les manquants |
+| non-liants | 119 établis ; 115 à 119 par colonne |
+| AUC minimale détectable | **0,6769** |
+| colonnes | 26 — **25 en `SANS_VERDICT`**, 1 bloquée (`desolv_best_par_residu@classeur`) |
+| `SEPARATION_ETABLIE` ou `NON_ETABLIE` | **aucune, sur aucune colonne** |
+
+**La sous-puissance est antérieure à toute mesure** : `puissance.regime_de_r1_sans_verdict` est
+inscrit au gel en **version 0.6.0, le 2026-11-29**, et `regle_decision.perimetre` restreint la règle
+à R2. Ce n'est donc pas un tour qui a échoué, c'est un tour dont le gel avait écrit d'avance qu'il ne
+rendrait pas de verdict. Un document sans verdict est ici le résultat correct.
+
+`franchissements_observes` vaut `null` **avec son motif** — aucun franchissement n'est défini là où
+aucune barre n'est franchie — et l'information de substitution est rapportée : **2 colonnes** dont
+l'AUC ponctuelle dépasse 0,677, **contre 1,30 attendue sous H₀**, avec la mention que ce compte
+**n'est pas informatif**. Les deux nombres sont rapportés ensemble ou pas du tout.
+
+> **Ce « 2 » est le chiffre faux du point 0.** Le compte juste est **1** — `vdw_mean@classeur`,
+> 0,6942 — la seconde unité étant la colonne bloquée, dont l'AUC vaut 0,5043. Le chiffre est reproduit
+> ici **tel que les quatre verdicts le portent**, et non corrigé en silence : l'ancien n'est pas
+> effacé. Le constat qu'il sert à établir est inchangé dans les deux lectures, 1 ou 2 contre 1,30.
+
+La meilleure barre
+triviale de R1, `longueur_sequence` à **0,8114** sans orientation, n'est dépassée par **aucune** des
+25 colonnes résolues.
+
+### 5. L'OBSERVATION MÉTHODOLOGIQUE — le désaccord des bornes basses dépend de l'effectif
+
+Le signalement câblé à J11 n'avait **jamais tiré** avant J16. Mis côte à côte, les deux tours
+donnent la mesure la plus instructive de ce protocole, et elle ne porte pas sur le jeu :
+
+| | R1 (J16) | R2 (J15) |
+|---|---|---|
+| positifs | **8** | **55** |
+| colonnes à bornes | **25** (la 26ᵉ est bloquée, sans bornes) | **44** (6 bloquées) |
+| **alertes de désaccord** | **18**, soit **72 %** | **0** |
+| plage des écarts | **0,010804 à 0,024638** | — |
+| plus grands écarts | `vdw_best@classeur` 0,024638 ; `plddt@result` 0,020408 ; `bsa_mean_par_residu@classeur` 0,015978 | — |
+| écarts chez les cinq témoins | 0,000000 à **0,032812** ; 2 au-dessus du seuil | **0,000293 à 0,001847** ; aucun au-dessus du seuil |
+| borne retenue | BCa 7 fois, percentile 11 fois — **la plus basse dans tous les cas** | percentile 3 fois, BCa 2 fois chez les témoins |
+
+Seuil de signalement : **0,01**, hérité verbatim du gel 07. Les 18 alertes sont consignées à
+`journal/alertes.md`, qui passe de 4 à 22 lignes, et le bandeau les a imprimées **en tête de
+sortie, avant le verdict**.
+
+> **Deux méthodes d'intervalle qui s'accordent à la quatrième décimale sur 44 colonnes à 55 positifs
+> se séparent de plus de 0,01 sur 18 colonnes sur 25 à 8 positifs.** L'écart entre percentile et BCa
+> n'est pas un bruit de calcul : c'est une mesure de ce que l'effectif ne permet plus de trancher. À
+> 8 positifs, le choix de méthode déplace la borne de décision de jusqu'à 0,0246 — à comparer au
+> seuil de décision lui-même, 0,5, et à l'écart qu'une colonne doit creuser pour l'atteindre.
+
+**Et zéro BCa non calculable.** Les 18 alertes empruntent **toutes** la branche « désaccord
+chiffré », **aucune** la branche « BCa non calculable » — compté sur le texte des lignes du registre.
+Or `arbitrer_bornes` force `ecart_signale` à vrai **inconditionnellement** quand le BCa n'est pas
+calculable : toute colonne dans ce cas produirait donc une alerte, de l'autre texte. **18 alertes, 18
+du texte « désaccord », 0 de l'autre ⇒ aucune des 25 colonnes de R1 n'a de BCa non calculable.** Les
+cinq témoins le confirment directement, seules séries dont le verdict écrit le détail : `calculable:
+true` pour les cinq, accélérations de −0,0299 à +0,0089, `degenere: false`.
+
+### 6. LE DÉTERMINISME — deux comparaisons champ par champ, et les flottants coïncident
+
+Chaque relance a été comparée à son tour d'origine **par chemin et par valeur**, listes de
+dictionnaires indexées par identifiant pour que le résultat ne dépende pas de l'ordre. L'ensemble des
+champs volatiles a été **construit** — onze candidats confrontés un par un — et non reçu : un champ
+n'est volatile que s'il **peut** légitimement différer. Aucun champ d'horodatage n'existe dans le
+document ; l'horodatage ne vit que dans le nom du répertoire.
+
+| | R2 : J12 → J15 | R1 : J8 → J16 |
+|---|---|---|
+| chemins différents | **8** | **4** |
+| volatiles | **1** : `git.commit` | **3** : `git.commit`, `git.arbre_propre`, `git.n_fichiers_modifies` |
+| **écarts substantiels** | **7** | **1** |
+| ensemble exact | `classement_inverse_signale` **ajouté** ; `auc_sensibilite_majorite_cas_b` **motivé** sur les 6 colonnes bloquées — et les 6 modifiées sont **exactement** les 6 bloquées, par égalité d'ensembles | `classement_inverse_signale` **ajouté**, avec `sans_objet_sur_ce_tour` et `n_colonnes_signalees: null` |
+
+Les deux volatiles supplémentaires de R1 sont la **trace datée d'une règle adoptée en cours de
+route** : à J8 l'arbre était sale (`false` → `true`, `4` → `0`) parce que la déclaration n'avait pas
+encore été commitée avant son lancement. La règle — déclaration écrite **puis commitée**, rien entre
+les deux — n'a été adoptée qu'à J12, et elle a été tenue à J12, J15 et J16.
+
+**Rien d'autre n'a bougé.** Aucune AUC, aucune borne, aucun effectif, aucune métrique secondaire,
+aucun contrôle de distribution, aucune mesure de redondance, aucun témoin. Les 50 colonnes × 24
+champs, les 38 champs de tour, les 5 témoins et les blocs de structure sont identiques. **Contre-
+épreuve sur les grandeurs les plus exposées au hasard** — le bootstrap à 10 000 réplicats —
+en comparaison de flottants **exacte et non arrondie** :
+
+| tour | colonne | `auc` | `ic95_bas` | `ic95_haut` |
+|---|---|---|---|---|
+| R2 | `esm_pll_par_residu@result` | 0,7307982583454281 | 0,6631172413246065 | 0,7934978229317852 |
+| R2 | `evoef2_ref_total_per_aa@destress_binder_with_egfr` | 0,5990711175616836 | 0,510711175616836 | 0,682965166908563 |
+| R2 | `hydrophobic_fitness_per_aa@destress_binder_with_egfr` | 0,34037735849056605 | 0,26995645863570394 | 0,41486357039187227 |
+| R1 | `vdw_mean@classeur`, `plddt@result`, `bsa_mean_par_residu@classeur` | identiques | identiques | identiques |
+
+> **C'est la propriété que le gel visait en fixant la graine et sa dérivation par colonne** : deux
+> exécutions séparées rendent les mêmes chiffres au dernier bit. Elle n'avait jamais été éprouvée
+> avant J15, le corps n'ayant tourné qu'une fois par tour. **Elle l'est désormais sur les deux
+> tours.** Conséquence directe : relancer à l'identique ne produirait aucune information, et c'est
+> une des raisons pour lesquelles le dispositif est clos.
+
+### 7. LES LIMITES CONSIGNÉES, chacune avec le texte du gel qui en interdit la réparation
+
+Cinq. Les quatre premières sont **ouvertes et non réparables sous ce gel** ; la cinquième est
+**résolue** et figure ici pour qu'on ne la cherche pas.
+
+**(a) Les deux lectures de sensibilité ne sont pas calculées.**
+`auc_sensibilite_seuil_kd_strict` vaut **`null` nu** sur les 26 colonnes de R1 **et** sur les 50 de
+R2 — vérifié sur les deux verdicts de référence. `auc_sensibilite_majorite_cas_b` vaut **`null` nu**
+sur les 26 colonnes de R1 ; sur R2 il vaut `null` **avec son motif**, le cas b y étant vide. La
+réintégration majoritaire du cas b **n'existe nulle part dans le dépôt**.
+
+> **Sur R1, ce `null` n'est PAS un `null` sans objet, et rien au verdict ne le distingue d'un tel
+> `null`.** Le cas b y compte **20 designs**, et
+> `sensibilite_declaree_cas_b.effectifs_sous_la_variante` chiffre la variante : « **R1** : classe
+> negative portee de 119 a 139 designs […] population d'evaluation portee de 127 a 147 ». La variante
+> **a un objet sur R1**, et elle n'est pas calculée. Le champ sort `null` pour la **bonne raison
+> technique** — `sans_objet()` ne trouve aucun cas nommé pour R1, `cas_nommes` ne déclarant ce champ
+> sans objet que **sur R2** — et pour la **mauvaise raison de fond**. Les deux ne se confondent pas,
+> et un lecteur du seul verdict ne peut pas les séparer : c'est, dans ce cas précis, le défaut même
+> que `champ_sans_objet_rendu_a_null.motif` voulait fermer — « rien ne distingue au verdict un champ
+> qu'on a omis d'un champ qu'on a oublié de calculer ».
+
+Ce qui interdit la réparation : la forme du champ est une **valeur opérationnelle**, et
+`frontiere_du_gel.ce_que_le_gel_fige` range explicitement les « **champs de sortie** » parmi ce qui
+est figé — « Les changer apres le gel est INTERDIT ». Ajouter un cas nommé à `cas_nommes` est une
+écriture dans le gel. Ce sont les décisions **(a)** et **(c)** demandées et refusées à J10 ; leurs
+motifs y sont intacts, dont celui-ci : la (c) est « la décision la plus proche d'être un bogue, et
+c'est pourquoi elle est la plus dangereuse à traiter comme tel ».
+
+**(b) `sha256_code` est aveugle à `scripts/`.**
+Le champ vaut `empreinte_arborescence("src/criblage", "*.py")`, **40 fichiers**, agrégat
+`79b75fc80f4c89d3…` — aucun fichier de `scripts/`. **Démontré par deux artefacts** à J15 : les
+verdicts J12 et J15 portent le **même** `sha256_code` alors que `cc386f3` avait modifié
+`scripts/08_valider_externe.py`, et que c'est ce changement qui produit les 7 écarts.
+
+> **Comparer le `sha256_code` de deux verdicts NE PROUVE PAS que le code qui les a produits est
+> identique.** Il prouve que `src/criblage/**/*.py` est identique. Le seul rattachement complet est
+> `git.commit`, et il ne vaut que si l'arbre est propre au lancement — ce que `git.arbre_propre` dit,
+> et qui est `true` pour les deux verdicts de référence.
+
+Ce qui interdit la réparation : étendre le périmètre changerait la valeur d'un champ déclaré dans
+`sorties.champs`, que `ce_que_le_gel_fige` range parmi les valeurs figées. C'est un amendement.
+
+**(c) Le remède affiché par le contrôle de signe est de la prose héritée du gel 07.**
+Pour `desolv_best_par_residu@classeur`, le détail affirme : « la convention de signe est inversée
+quelque part. Le score de classement est l'opposé de l'**affinité Vina** […] l'**agrégation « max »**
+du gel porte sur ce score de classement ». **Ni l'un ni l'autre n'existe dans le protocole 08** :
+`traitement.agregation` vaut `"aucune"`, et les deux seules occurrences de « Vina » au gel 08 servent
+à dire qu'« il n'y a pas d'amarrage Vina de petite molecule ». Le texte vient du champ `remede` de
+`verifier_coherence_de_signe`, `src/criblage/validation/noyau.py:272`.
+
+Ce qui interdit la réparation : c'est la **couche héritée du gel 07**, gelée depuis le **2026-09-25**,
+et `heritage.regle` dit que « le present gel ne modifie ni le gel 07, ni 07_validation.md, ni leur
+.sha256, ni aucun module de src/criblage/ ». Le corriger exigerait d'amender le gel 07.
+**Sans effet sur un chiffre** : le contrôle a bloqué la bonne colonne, seul son libellé est
+inapplicable — et le blocage lui-même n'atteste aucune inversion, moyennes orientées −0,210 contre
+−0,206 pour une AUC de 0,5043, soit moyenne et rang qui se contredisent sur un effet nul.
+
+**(d) La ventilation de l'incertitude est absente des colonnes.**
+Cinq champs — `bornes_retenues`, `ic95_percentile`, `ic95_bca`, `tirage_bootstrap`,
+`coherence_de_signe` — sont **calculés** par `evaluer_colonne` mais ne figurent pas dans les 62 de
+`sorties.champs`. Les **témoins** les portent, parce qu'un témoin est écrit comme le dictionnaire
+entier rendu par `evaluer_temoin` : **l'asymétrie vient du chemin d'écriture, pas d'une exigence du
+gel.** Conséquence mesurable au point 5 : `ic95_bca.calculable` n'est écrit pour aucune colonne, et la
+réponse « zéro non calculable » ne s'obtient que par **déduction sur le texte des alertes**, non par
+lecture directe.
+
+Ce qui interdit la réparation : même clause que (b) — les « champs de sortie » sont figés. Le compte
+passerait de **62 à 67** ; il reste à 62. C'est la décision **(d)** refusée à J10, dont le motif
+reconnu solide était déjà chiffré : la règle de désaccord avait joué deux fois chez les témoins de R1
+et restait invérifiable sur les colonnes. **Elle est désormais vérifiée autrement**, par le registre
+d'alertes de J16 — ce qui ne lève pas la limite, mais en réduit la portée.
+
+**(e) Le signalement du cas unilatéral inverse — RÉSOLU, et consigné comme tel.**
+Classé **à tort** amendement à J13, faute d'avoir examiné la troisième issue : une clé de **document**
+hors de `sorties.champs`, voie que le dépôt avait déjà empruntée six étapes plus tôt (`edf773c`,
+`resolution_des_colonnes`). J14 l'a requalifié **bogue** et corrigé ; il a tiré pour la première fois
+à J15 : **8 colonnes signalées sur R2**, exactement les 8 établies à J13, chacune avec sa phrase ; et
+sur R1 le bloc `sans_objet_sur_ce_tour`, `regle_decision.perimetre` restreignant la clause à R2.
+`verifier_champs` reste à **62 = 62**.
+
+### 8. CE QUE LE GEL A PRÉDIT ET QUI EST TOMBÉ
+
+`frontiere_du_gel.exemple_d_amendement`, inscrit en version 0.13.0 **avant** le gel :
+
+> « Le script ne peut pas calculer l'intervalle BCa parce que **le jackknife est degenere a 8
+> positifs** : le gel exige BCa en controle, et s'en passer exigerait de changer le bloc d'incertitude
+> herite verbatim de 07. C'est un amendement, donc le lancement s'arrete. »
+
+**L'exemple est faux, et il l'est maintenant deux fois.**
+
+1. **Premier démenti, du 2026-12-01 :** le cas est **traité** par l'implémentation. `ic_bca` rend
+   `{"calculable": False, "motif": …}` quand la dégénérescence survient, et `arbitrer_bornes` retombe
+   sur la borne percentile en signalant l'absence du BCa. Le gel exige le BCa en contrôle ; la couche
+   honore l'exigence **en déclarant son échec** plutôt qu'en s'arrêtant. Le lancement ne s'arrêterait
+   donc pas.
+2. **Second démenti, de J16 — et celui-là est mesuré :** le cas **ne se présente même pas**. À
+   **8 positifs**, sur les **25 colonnes** à bornes de R1, le BCa est **calculable partout** (point 5).
+
+> J'avais annoncé cette dégénérescence comme l'amendement probable depuis l'étape I, **sans l'avoir
+> vérifiée** — défaut du §12 de `REPRISE.md`, premier tiret. L'exemple était doublement mal choisi,
+> et c'est désormais mesuré et non plus supposé.
+
+**Et il reste en place.** Le corriger est un amendement du **protocole**, pas un bogue — donc interdit
+sur un gel gelé, par `la_distinction` et par `commentaire_statut` (« un amendement, desormais
+interdit »). **L'exemple demeure au §11, avec cette entrée et celle du 2026-12-01 pour le démentir.**
+C'est le traitement que le dépôt a déjà appliqué deux fois : un défaut connu, reconnu, laissé en place
+et démenti au journal.
+
+### 9. CE QUI ROUVRIRAIT — un protocole 09, et non un amendement du 08
+
+Rien, dans ce qui précède, ne se répare par un amendement du gel 08. **L'amendement n'est pas
+seulement interdit, il est impossible à écrire** : `garde_d_immuabilite` ne se déclenche que sur
+`statut == "gele"`, et le seul moyen de la contourner — changer `statut` — est lui-même l'édition
+interdite ; aucun statut intermédiaire n'est défini ; une empreinte nouvelle devrait s'inscrire dans
+une entrée de journal passée, que l'en-tête de ce registre interdit de réécrire. Le cercle est fermé
+**par construction**.
+
+> **La voie qui rouvre est un PROTOCOLE 09 SUCCESSEUR, héritant des décisions du 08 comme le 08 a
+> hérité du 07** — par `heritage`, avec `gel_source`, `gel_source_version` et `gel_source_sha256`,
+> blocs importés verbatim et vérification par **égalité simple d'objets JSON**, sans exception. C'est
+> la seule forme d'héritage que ce dépôt pratique, et elle a la propriété qui compte : **épingler
+> l'empreinte du gel source rend tout écart détectable au lieu d'ajustable en silence.**
+
+Un tel protocole 09 porterait **les quatre décisions demandées et refusées à J10**, reprises telles
+quelles, leurs motifs étant reconnus solides et consignés intacts :
+
+| | décision | motif du refus à J10 |
+|---|---|---|
+| **(a)** | les deux lectures de sensibilité prennent la **forme d'une AUC avec intervalle**, même machinerie que la lecture principale, tirage bootstrap partagé sur les designs communs | la forme du champ est une valeur opérationnelle figée |
+| **(b)** | la **cohérence de signe sous une lecture de sensibilité** s'applique, et son échec bloque cette seule lecture | `sens_des_scores.ordre_de_la_verification` ne règle que la lecture principale ; étendre sa portée est une réinterprétation |
+| **(c)** | la **sensibilité d'une colonne bloquée** sous la règle principale est `null` **avec motif** | `cas_nommes` ne nomme que deux cas ; en ajouter un est une écriture dans le gel |
+| **(d)** | les **cinq champs de ventilation** entrent dans `sorties.champs` | les « champs de sortie » sont figés ; 62 → 67 |
+
+Il aurait aussi à reprendre, hors des quatre, ce que cette clôture ajoute : le **périmètre de
+`sha256_code`** ; un **libellé de contrôle de signe propre au protocole** plutôt que le remède hérité
+du 07 ; et la règle générale que le point 0 fait apparaître — **un champ non évalué ne doit jamais
+pouvoir entrer dans un compte**, ce qui est la même exigence que
+`champ_sans_objet_rendu_a_null`, portée des champs rapportés aux champs **agrégés**.
+
+**Le point 0, lui, n'attend pas un protocole 09.** Il est tranchable sous le gel 08, et c'est la seule
+chose qui l'est : soit il est qualifié de bogue et corrigé, R1 relancé une troisième fois sous
+nouvelle déclaration, l'ancien chiffre conservé au journal ; soit il est qualifié d'amendement et
+**laissé en place, démenti par la présente entrée** — le traitement que le dépôt a déjà appliqué à
+l'exemple du §11 (point 8) et au remède hérité du 07 (point 7c). Les deux issues sont régulières ;
+seule la seconde est disponible sans décision datée.
+
+**Ce qui déclencherait l'ouverture du 09** : une décision de **Djamal Lasri**, datée au journal,
+**hors de toute exécution**. Et une condition de forme, que J10 avait déjà posée et qui vaut
+identiquement ici : écrire d'abord la **procédure manquante** — quel statut porte un gel en cours de
+succession, où l'empreinte nouvelle s'inscrit sans réécrire une entrée passée, dans quel ordre le
+`.md` et le `.sha256` se régénèrent. **Tant que cette procédure n'est pas écrite, rien ne s'improvise.**
+
+**Ce que la clôture ne dit pas.** Elle ne dit pas que les 16 colonnes de R2 établissent un apport du
+pipeline : le protocole 08 est **hors étalonnage** (`hors_etalonnage: true`), il ne touche ni `aces`
+ni `casp3`, et il ne déplace **aucune** des deux barres du §1 de `REPRISE.md`. Elle ne dit pas non
+plus que R1 a échoué : il n'a rien jugé, parce que le gel avait écrit d'avance qu'il ne le pourrait
+pas. Ce qu'elle dit est plus étroit, et c'est tout ce qu'elle dit : **sous un gel opposable, sur un
+jeu identifiable, le dispositif a rendu les quatre sorties qu'il pouvait rendre, a consigné celles
+qu'il ne pouvait pas, et a trouvé un sixième chiffre faux le jour où il se fermait.**
+
+---
+
+## 2026-12-02 — Étape J18 : balayage de la classe du point 0. UN SEUL cas, et il est déjà connu
+
+**Gel** : 0.15.0, empreinte `bd313079…`, statut `gele`. **Inchangé, pas un octet.** `git diff` vide
+sur `protocoles/`, `src/criblage/` **et** `scripts/`. **Lecture seule** : aucune correction, aucun
+lancement, aucun verdict réédité. `noyau.py` intact.
+
+**La classe balayée.** Un champ non évalué — `null` pour une colonne bloquée, ou pour toute autre
+raison — ne doit jamais pouvoir entrer dans un compte. Le défaut du point 0 de J17 vient de
+`not c["auc_sous_le_seuil_detectable"]`, où **`not None` vaut vrai**. C'est la même exigence que
+`sorties.champ_sans_objet_rendu_a_null`, portée des champs **rapportés** aux champs **agrégés**.
+
+> **Résultat du balayage, annoncé d'abord : le défaut du point 0 est le SEUL de sa classe dans
+> `scripts/08_valider_externe.py`.** Aucune autre agrégation ne lit un champ nullable par véracité.
+> La décision du point 0 porte donc sur **un cas isolé**, et non sur un motif répandu dans le script.
+
+### 1. Le recensement — 74 agrégations, une seule exposée
+
+Recensé exhaustivement : **74 occurrences** de `sum`, `len`, `any`, `all`, `min`, `max` et `.count`
+(plus une en docstring, écartée) — **59 `len(…)`** et **15 autres**. Les voici, par traitement du
+`null`.
+
+**(i) La seule qui lit un champ nullable PAR VÉRACITÉ — le défaut :**
+
+| ligne | agrégation | champ | traitement du `null` |
+|---|---|---|---|
+| **1724** | `sum(1 for c in colonnes if not c["auc_sous_le_seuil_detectable"])` | `auc_sous_le_seuil_detectable` | **AUCUN. Lu par véracité** : `not None` est vrai, le `null` est compté comme un dépassement |
+
+**(ii) Celles qui portent sur un champ nullable mais le gardent EXPLICITEMENT :**
+
+| ligne | agrégation / filtre | champ | garde |
+|---|---|---|---|
+| 2013 | `if haut is None or haut >= seuil: continue` | `ic95_haut` | `is None` testé **en premier**, avant la comparaison |
+| 1919 | `if not bornes or not bornes.get("ecart_signale")` | `bornes_retenues` | `bornes` à `None` pour une colonne bloquée ⇒ aucun signalement émis |
+| 1922 | `if ecart is None` | `ecart_bornes_basses` | branche nommée « BCa non calculable », texte distinct |
+| 1102, 1104 | `if kd_par_nom.get(n) is not None and …` | `kd` | `is None` avant la comparaison au seuil |
+| 1335, 1339 | `if valeur is None: continue` / `if not longueur: continue` | valeur de cellule, longueur de séquence | la valeur manquante est écartée de la colonne ; `not 0.0` écarte aussi la division par zéro, ce qui est voulu |
+| 524, 537, 561 | `if not tries` / `n == 0` | séries de quantiles, populations du contrôle de distribution | cas vide rendu à `null` **avec motif** |
+| 613 | `if not scores_liants or not scores_non_liants` | classes vides | refus en `CONFORMITE`, aucune AUC sans sens |
+
+**(iii) Celles qui portent sur des valeurs QUI NE PEUVENT PAS être nulles :**
+
+| lignes | agrégation | porte sur |
+|---|---|---|
+| 1721, 1726 | `verdicts = [c["verdict_colonne"] …]`, `verdicts.count(…)` | une **chaîne** posée par `_nommer` sur **toutes** les branches |
+| 2147, 2151, 2154 | `bloquees`, `len(bloquees)` | égalité de **chaînes** |
+| 1122-1124, 1127, 1411 | comptes par classe | des étiquettes de classe, chaînes |
+| 2128 | `max(temoins.values(), key=…)` | `statistique_sans_orientation`, posée inconditionnellement par `evaluer_temoin` — mais voir le point 5 |
+| 370-375 | fractions de séquence | comptages de caractères |
+| 1730, 1745, 1755 | taux et écart de non-expression | des **entiers** d'effectifs |
+| 1453, 467-476, 1110-1119, 1281-1315, 1546-1567, 2036, 2187 | les `len(…)` | des listes et dictionnaires **construits localement** |
+
+**(iv) Et une propriété générale qui explique pourquoi la liste (i) est si courte** :
+**`len(None)` lève `TypeError`, il ne ment pas.** Les 59 `len(…)` du script ne peuvent donc pas
+produire un chiffre faux en silence : au pire elles font échouer le lancement, ce qui est le
+comportement voulu par la règle « un échec silencieux est un bug ». De même, `all(entree.get(k) == v …)`
+à la ligne **1879** — l'appariement de la déclaration préalable — rend `False` sur un champ absent,
+donc **refuse** : le `null` y joue dans le sens conservateur. **Le piège n'existe que pour les tests de
+véracité**, `not x` et `if x`, et il n'y en a qu'un sur un champ nullable : la ligne 1724.
+
+### 2. Les champs `null` d'une colonne bloquée — liste exacte, et qui les agrège
+
+Établie **sur les verdicts**, et non par lecture du code : les champs à `null` sont **identiques sur
+les 7 colonnes bloquées** des deux verdicts de référence (1 sur R1, 6 sur R2), vérifié par égalité
+des ensembles de clés nulles.
+
+| champ `null` sur une colonne bloquée | qui l'agrège |
+|---|---|
+| **`auc_sous_le_seuil_detectable`** | **ligne 1724 — le défaut, et le seul agrégateur** |
+| `ic95_bas` | lu en 1664 (branche non bloquée, jamais `null`) et 2019 (après la garde de 2013). **Aucune agrégation** |
+| `ic95_haut` | lu en 1665 (branche non bloquée) et 2012 **avec garde**. **Aucune agrégation** |
+| `metriques_secondaires` | écrit en 1688, **relu nulle part** |
+| `meilleure_ligne_base_triviale` | écrit, **relu nulle part** |
+| `ecart_colonne_moins_meilleure_ligne_base` | écrit, **relu nulle part** |
+| `depasse_la_meilleure_ligne_base_triviale` | écrit, **relu nulle part** |
+| `auc_sensibilite_seuil_kd_strict` | écrit en 1697, **relu nulle part** |
+| `auc_sensibilite_majorite_cas_b` | `null` nu sur R1 ; sur R2 **non nul**, motivé — correction de J14, vérifiée ici sur les 6 bloquées. **Aucune agrégation** |
+
+**Deux précisions que la liste de la consigne demandait de corriger.**
+
+1. `auc_sensibilite_majorite_cas_b` **n'est plus `null` sur une colonne bloquée de R2** : les 6
+   portent le dictionnaire motivé, comme les 44 autres. Il reste `null` nu sur les 26 colonnes de R1,
+   bloquée comprise — limite (a) du point 7 de la clôture.
+2. `colonne_brute_associee` est `null` sur la colonne bloquée de R2, mais **pas parce qu'elle est
+   bloquée** : il l'est sur **41 des 44** non bloquées aussi, toute colonne non dérivée n'ayant pas de
+   brute. C'est un `null` **structurel**, non un champ non évalué, et il ne relève pas de la classe.
+   Ses deux seules lectures (1276, `verifier_colonnes_08.py:96`) portent sur les **entrées du gel**,
+   pas sur les enregistrements du verdict.
+
+**Hors du script** : les trois autres fichiers qui nomment `verdict.json` sont
+`declarer_evaluation.py` (n'en lit aucun), `src/criblage/validation/verdict.py` (étape **07**, autre
+protocole) et `scripts/verifier_populations_08.py`, qui **recalcule** les populations par le module au
+lieu d'agréger les champs du verdict : ses comptes portent sur des entiers toujours posés. **Aucun
+agrégateur de verdict hors du script principal.**
+
+### 3. Quels chiffres sont faux, et dans quels verdicts — vérifié sur les quatre
+
+Reproduit la ligne 1724 sur chaque verdict, et comparé au recalcul direct `auc > seuil_detectable` :
+
+| verdict | tour | champ rapporté | recalcul `auc > seuil` | reproduction de 1724 |
+|---|---|---|---|---|
+| `…T190455Z…` (J8) | R1 | **2** | **1** | 2 |
+| `…T210935Z…` (J16, référence) | R1 | **2** | **1** | 2 |
+| `…T201653Z…` (J12) | R2 | `null` + motif | 17 | *(23)* |
+| `…T210109Z…` (J15, référence) | R2 | `null` + motif | 17 | *(23)* |
+
+- **Les deux verdicts de R1 portent le chiffre faux, et le même : 2 au lieu de 1.** L'écart est de
+  **+1**, exactement le nombre de colonnes bloquées du tour.
+- **Aucun chiffre faux sur R2**, et le mécanisme est net : en régime `VERDICT_PAR_COLONNE` la branche
+  de la ligne 1724 **n'est pas prise**, et le champ est rendu `null` avec son motif par `sans_objet`.
+  **Mais la reproduction chiffre la latence** : si R2 avait emprunté cette branche, le compte aurait
+  valu **23 au lieu de 17**, soit **+6** — ses six colonnes bloquées. L'erreur est donc
+  **proportionnelle au nombre de colonnes bloquées**, et ce qui protège R2 n'est pas une garde mais
+  son régime.
+- **Aucun autre chiffre n'est atteint, dans aucun des quatre verdicts.** C'est la conséquence directe
+  du point 2 : les huit autres champs `null` d'une colonne bloquée ne sont agrégés nulle part.
+
+### 4. Les 16 de R2 et les 8 du cas unilatéral sont SÛRS — par quel mécanisme
+
+Pas « ils sont justes » : voici pourquoi ils ne peuvent pas être atteints.
+
+**Les 16 `SEPARATION_ETABLIE`** — `franchis = verdicts.count(gel["regle_decision"]["verdict_si_franchi"])`, ligne 1726 :
+
+1. le compte porte sur **`verdict_colonne`**, pas sur un champ numérique nullable ;
+2. ce champ est posé par `_nommer` sur **toutes** les branches de `verdict_de_colonne` et vaut
+   toujours une **chaîne** — vérifié sur les quatre verdicts : **0 `verdict_colonne` nul sur 152
+   enregistrements de colonne** ;
+3. une colonne bloquée est traitée par une branche **antérieure** (`if mesure.get("bloquee")`, ligne
+   1626) qui lui donne la chaîne **distincte** `BLOQUEE_INCOHERENCE_DE_SIGNE` : elle ne peut donc pas
+   être comptée comme franchissement, et elle n'est pas non plus omise ;
+4. `.count` teste une **égalité**, non une véracité : un `null` y rendrait `False`, c'est-à-dire
+   **n'entrerait pas** dans le compte — le sens inverse du défaut de 1724 ;
+5. la valeur cherchée est **lue du gel** (`verdict_si_franchi`), non recopiée en littéral.
+
+La même chaîne de raisons protège `bloquees` (ligne 2147) et donc le code retour non nul.
+
+**Les 8 du cas unilatéral inverse** — `signaler_classement_inverse`, lignes 2011-2036 :
+
+1. la boucle **écarte le `null` en premier** : `if haut is None or haut >= seuil: continue`. L'ordre
+   compte doublement — il évite le comptage fautif **et** le `TypeError` qu'une comparaison
+   `None < 0.5` lèverait ;
+2. le compte est `len(signalees)` sur une **liste construite**, et non un filtre par véracité : il
+   compte ce qui a été **ajouté**, non ce qui n'a pas été écarté ;
+3. le bloc est écrit **même quand la liste est vide**, avec `mention_si_aucune` — une clé absente se
+   lirait comme un contrôle non fait.
+
+**Conséquence de la garde, consignée** : une colonne **bloquée** ne peut jamais être signalée comme
+classant à l'envers, n'ayant pas d'intervalle. Ce n'est pas un chiffre faux, c'est le régime du gel —
+`echec_bloque_la_colonne` : « aucun intervalle n'est calcule ». Pour la seule colonne concernée du
+dépôt, `desolv_best_par_residu@classeur` à AUC 0,5043, la question est de surcroît vide.
+
+### 5. Un cas voisin, NON RÉALISÉ et non tranché : le témoin bloqué
+
+Trouvé en balayant la ligne 2128, et il n'est **pas** de la classe du point 0 — aucun `null` n'y
+entre — mais il en est le pendant : **un enregistrement non évaluable entrant dans une agrégation.**
+
+`evaluer_temoin` appelle `evaluer_colonne`, puis pose `statistique_sans_orientation = max(auc, 1 − auc)`
+**inconditionnellement**, y compris sur le dictionnaire de blocage. Deux conséquences si un témoin
+était un jour bloqué pour incohérence de signe :
+
+1. il entrerait dans `max(temoins.values(), key=…)` et pourrait **devenir la barre** à laquelle les 50
+   colonnes sont comparées, alors qu'aucun intervalle n'a été calculé sur lui ;
+2. il ne serait pas compté par `bloquees` (ligne 2147), qui ne parcourt que les **colonnes** : le
+   **code retour resterait 0**, alors qu'une colonne bloquée fait sortir en `CONFORMITE`.
+
+**Non réalisé, et vérifié sur les quatre verdicts** : les **20** enregistrements de témoins (5 × 4)
+portent `coherence_de_signe.verifiee: true`. **Aucun chiffre d'aucun verdict n'est atteint.**
+
+Qualification **non tranchée**, et le doute est réel : `lignes_base_triviales.traitement` dit que
+« Chacune des cinq lignes est traitee **exactement comme une colonne evaluee** », ce qui plaide pour
+que `echec_bloque_la_colonne` s'y applique — donc un bogue ; mais le même bloc ajoute qu'« Elles ne
+recoivent PAS de verdict […] ce ne sont pas des hypotheses a tester mais des temoins a depasser », et
+`echec_bloque_la_colonne` parle de « LA COLONNE ». Deux lectures tiennent ⇒
+`comment_trancher_un_cas_douteux` impose le **refus par défaut**, et je ne tranche pas.
+
+### 6. Qualification des deux cas
+
+| | cas | bogue ou amendement | changerait un chiffre rapporté ? |
+|---|---|---|---|
+| **1** | ligne 1724, `not None` compté | **Non tranché.** Le gel décrit le comportement visé — « le nombre de colonnes de R1 dont **l'AUC PONCTUELLE depasse 0,677** » — ce qui donne **bogue** par `comment_trancher_un_cas_douteux` ; mais `ce_que_cette_frontiere_n_autorise_pas` refuse de « qualifier de bogue une correction qui **change un chiffre rapporte** », tout en décrivant la procédure pour une telle correction. Tension inchangée depuis le point 0 de J17 | **OUI, et il est connu : 2 → 1**, dans les **deux** verdicts de R1 |
+| **2** | ligne 2128, témoin bloqué entrant dans le `max` | **Non tranché**, voir le point 5 : `traitement` assimile un témoin à une colonne, `echec_bloque_la_colonne` nomme « la colonne ». Refus par défaut | **NON.** Aucun témoin n'est bloqué dans aucun des quatre verdicts ; la correction ne changerait **aucun** chiffre consigné — ce qui, s'il fallait trancher un jour, la placerait du côté le plus simple |
+
+**Aucune des deux n'est corrigée ici, et rien n'est relancé.** Les deux décisions appartiennent à
+Djamal Lasri, hors de toute exécution, comme à J10.
+
+### 7. Ce que le balayage établit, et ce qu'il n'établit pas
+
+**Établi.** Dans `scripts/08_valider_externe.py`, **une seule** agrégation lit un champ nullable par
+véracité, et c'est celle du point 0. Sur les **neuf** champs `null` d'une colonne bloquée, **un seul**
+est agrégé. Les deux comptes qui portent le livrable — les 16 de R2 et les 8 du cas unilatéral — sont
+sûrs **par mécanisme** et non par chance : l'un compte des chaînes par égalité, l'autre écarte le
+`null` avant toute comparaison. **Le point 0 est un cas isolé**, et c'est ce que l'étape J18 voulait
+savoir.
+
+**Non établi, et il faut le dire.** Ce balayage porte sur **les agrégations**, pas sur toutes les
+lectures : il n'établit pas que le script est exempt d'autres classes de défaut, et il ne rejuge
+aucun chiffre que le point 3 n'a pas recalculé. Il ne dit rien non plus de `src/criblage/`, non
+balayé ici — intact et hors du périmètre de cette étape. **Et il ne diminue pas le défaut du point 0 :
+un cas isolé reste un chiffre faux dans les deux verdicts de R1.** Ce qu'il change est l'étendue de la
+décision, non sa nature.
