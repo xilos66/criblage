@@ -341,6 +341,19 @@ primitives.
   l'étendue, donc les marges diffèrent d'une face à l'autre. **Et surtout : la
   boîte décrit l'espace de recherche, non l'enveloppe des poses** — 2,15 % des
   poses d'`esr1` en sortent, jusqu'à 1,112 Å.
+  **Examen du 2026-12-02, étape J20 du journal — ce qui tient d'abord.** Le choix
+  de `m` = 6,5 **est soutenu par ce qui est inscrit au dépôt** : la décision
+  consignée est le *maximum observé du balayage*, et les **six** AUC du tableau
+  qui le donnent concordent **exactement, à la sixième décimale, chacune avec son
+  propre `auc_reglage.json`**. Le réglage que le pipeline applique n'est pas en
+  cause. En revanche, les **deux commentaires secondaires** du balayage reposent
+  sur un bootstrap apparié **jamais calculé** — aucun artefact ne porte ses
+  bornes, et le code n'a jamais existé — et ils **tirent en sens contraires** :
+  « `m` = 6,5 domine 3,5, 5,0 et 8,0 de façon distinguable du bruit » (journal du
+  2026-09-29, absent d'ici) joue **pour** le réglage, et la limite du plateau du
+  **§10 de ce document** joue **contre**. **Aucun des deux n'est établi, et aucun n'est démenti** :
+  « non mesuré » n'est pas « faux ». Détail et preuves à l'entrée J20 ; rien n'est
+  effacé ici.
 - **Conformère unique** par molécule, ETKDG + MMFF, graine 20260927 passée **à
   chaque molécule** et non avancée d'appel en appel : indépendance à l'ordre et
   au parallélisme.
@@ -381,6 +394,39 @@ primitives.
   conservateur pour un **échec**, il devient une **pompe** pour un **rejet
   délibéré**. Et le gain se concentre là où l'amarrage échoue : rejeter les
   leurres aux meilleurs scores gagne +0,110, aux pires scores +0,004.
+  **Examen du 2026-12-02, étape J20 — les deux jambes de ce motif ne sont pas
+  dans le même état, et la première est un RENFORCEMENT.** La **jambe
+  arithmétique** — les 20 % de rejets portant l'AUC de 0,798 à **0,8387** — est
+  **vérifiée exacte à la main** contre la `formule_generale` de
+  `src/criblage/filtrage/artefact.py:44`, à l'AUC artefactée 0,798352 : 12 cellules
+  sur 12 de la grille `g × f`, 5 sur 5 de la colonne formule, 3 sur 3 de la table
+  `f = g`. **Elle suffit seule à justifier le régime C**, et elle se démontre au
+  tableau sans aucune donnée. La **jambe de concentration** — les +0,110 et
+  +0,004 — est une **simulation Monte-Carlo à quarante répétitions par taux,
+  irreproductible par construction** : aucune graine n'est consignée, aucun code
+  du dépôt ne fait ce tirage, et une relance produirait d'autres chiffres au lieu
+  de retrouver ceux-là. **Elle n'est pas démentie, elle n'est pas soutenue** — le
+  mécanisme est arithmétique et le sens de l'effet évident, mais « probablement
+  juste » n'est pas « mesuré ». À noter, parce que cela inverse l'ordre réel :
+  l'entrée du 2026-09-30 titrait cette seconde jambe « **l'argument plus fort** ».
+  C'est la jambe vérifiée qui porte la décision.
+  **Et un MOTIF d'affichage, inscrit comme motif et non comme coquille : écrire
+  dans la prose une valeur raccourcie en calculant avec la valeur complète.** Deux
+  instances dans ce seul tiret, et c'est ce qui en fait un motif :
+
+  | écrit | valeur du calcul | mécanisme du raccourci |
+  |---|---|---|
+  | « 20 % de rejets portent l'AUC […] à **0,838** » | 0,838682 | **troncature** à trois décimales — l'arrondi correct serait **0,839** |
+  | « Table complète, **à A = 0,798** » (journal, 2026-09-30) | 0,798352 | **arrondi correct**, mais à une précision insuffisante : à 0,798 **une seule cellule sur douze** tombe juste, les douze tombent à 0,798352 |
+
+  Les deux raccourcis ne sont donc pas la même opération — l'un n'arrondit même
+  pas juste, l'autre arrondit juste mais trop court — et ils ont la **même
+  conséquence pour le lecteur** : refaire le calcul sur la valeur écrite donne un
+  résultat différent de celui consigné. **DÉFAUT D'AFFICHAGE, PAS DE CHIFFRE** :
+  la valeur calculée est juste dans les deux cas, c'est son écriture qui est
+  courte. Qui refait le gain à 20 % obtient **0,8387** et croira à un désaccord
+  avec le « 0,838 » ; qui refait la table à A = 0,798 échouera sur onze cellules.
+  Consigné pour que ni l'un ni l'autre ne soit pris pour une erreur de fond.
 
 ---
 
@@ -558,6 +604,21 @@ plus suspecte d'être un effet de jeu.
   réglage**, avec `post_hoc = true`.
 - **Plateau de `m`** : 6,5 ne se distingue ni de 5,75 ni de 7,25. Le choix dans
   cet intervalle n'est pas soutenu par la mesure.
+  **Annotation du 2026-12-02, étape J20 : CETTE LIMITE N'EST PAS MESURÉE.** Elle
+  repose sur deux intervalles d'un bootstrap apparié **jamais calculé** — aucun
+  artefact du balayage ne porte de borne, les 37 clés de ses artefacts n'en
+  comportent aucune, et le code n'a jamais existé dans l'historique. **Le plateau
+  existe peut-être ; rien au dépôt ne l'établit.** La limite est conservée telle
+  quelle, non effacée, et lue désormais comme *non mesurée* et non comme mesurée.
+  **Symétrie à ne pas perdre** : l'affirmation inverse — que 6,5 **domine** 3,5,
+  5,0 et 8,0 — repose sur les intervalles du **même** bootstrap et n'est pas
+  établie davantage. Annoter celle-ci ne crédite donc pas celle-là. Ce qui tient
+  est le tableau d'AUC lui-même, concordant avec six artefacts : voir la note du
+  **§7 de ce document**, au tiret sur la boîte, et l'entrée J20 pour les preuves.
+  **Pourquoi cette annotation compte autant qu'une correction de chiffre
+  flatteur** : le §12 l'écrit déjà — *une limite excessive n'est pas du côté sûr*,
+  et **une limite infondée use la crédibilité de celles qui sont justes.** Les
+  suivantes de cette liste ne sont pas levables ; celle-ci n'est pas mesurée.
 - **Conformère unique** : biais **conservateur**, qui pénalise les actifs
   (41,8 % de cycles saturés contre 24,9 % chez les leurres) et déprime donc
   l'AUC — il ne peut pas fabriquer une fausse réussite.
