@@ -6513,3 +6513,274 @@ aucun chiffre que le point 3 n'a pas recalculé. Il ne dit rien non plus de `src
 balayé ici — intact et hors du périmètre de cette étape. **Et il ne diminue pas le défaut du point 0 :
 un cas isolé reste un chiffre faux dans les deux verdicts de R1.** Ce qu'il change est l'étendue de la
 décision, non sa nature.
+
+---
+
+## 2026-12-02 — Étape J19 : les chiffres du §9 ne sont PAS reproductibles, et le motif derrière
+
+**Gel** : 0.15.0, empreinte `bd313079…`, statut `gele`. **Inchangé, pas un octet.** `git diff` vide sur
+`protocoles/`, `src/criblage/` et `scripts/`. **Lecture seule** : aucune correction, aucun lancement,
+aucun verdict réédité, aucune entrée réécrite — ajout seul. `noyau.py` intact. Rien n'est écrit dans
+`REPRISE.md` à cette étape.
+
+**Cette entrée consigne, elle ne tranche pas.** Elle porte sur le §9 de `REPRISE.md` — le bloc qui a
+justifié l'abandon de l'étape 6 — et sur la classe de défauts dont il relève. Le protocole 08 n'y est
+pour rien : il n'est touché qu'au point 4, et seulement comme l'un des cinq groupes recensés.
+
+### 1. LES CHIFFRES DU §9 NE SONT PAS REPRODUCTIBLES
+
+Le bloc en cause, écrit en deux endroits textuellement identiques — `journal/decisions.md:1986-1989`
+(entrée du **2026-10-04**, « Étape 5 : six constats ») et `REPRISE.md:444-447` :
+
+| différence | observée | IC 95 % |
+|---|---|---|
+| consensus (rangs) − vina | +0,00462 | [−0,00512, +0,01407] |
+| consensus (centrés) − vina | +0,00390 | [−0,00593, +0,01343] |
+| vinardo − vina | −0,01261 | [−0,03100, +0,00520] |
+| entre les deux variantes | +0,00072 | [−0,00060, +0,00211] |
+
+**(a) Le test qui l'établit : les quatre estimations ponctuelles sont les SOUSTRACTIONS du tableau
+d'AUC du §9**, à la cinquième décimale — et ce tableau diverge des artefacts.
+
+| différence | consignée | arithmétique du **tableau du §9** | arithmétique des **artefacts** |
+|---|---|---|---|
+| rangs − vina | +0,00462 | **+0,00462** ✓ | +0,00461 ✗ |
+| centrés − vina | +0,00390 | **+0,00390** ✓ | +0,00390 ✓ |
+| vinardo − vina | −0,01261 | **−0,01261** ✓ | −0,01266 ✗ |
+| entre variantes | +0,00072 | **+0,00072** ✓ | +0,00070 ✗ |
+
+La divergence est dans le tableau d'AUC lui-même, et elle est **dans le même commit `21667bd`** que
+les artefacts qui la démentent :
+
+| | documents (§9 et journal) | tout fichier du dépôt qui porte la grandeur |
+|---|---|---|
+| vinardo | **0,786087** | **0.786034** |
+| consensus, moyenne des rangs | **0,803317** | **0.803301** |
+
+**Les documents ne sont pas seulement non soutenus : ils sont CONTREDITS par tout ce qui, au dépôt,
+porte ces deux grandeurs.** Le compte exact :
+
+| | |
+|---|---|
+| fichiers portant `0.786034` **et** `0.803301` | **4** |
+| fichiers portant `0,786087` ou `0,803317` | **0** |
+
+Les quatre : `data/rescoring/esr1/sous_echantillon_3_1/graine_20260929/MANIFESTE.json` ;
+`resultats/rescoring/esr1/20260930T200825Z-4792e5d7/rapport.json` ;
+`resultats/rescoring/esr1/20261001T070025Z-4792e5d7/rapport.json` ; et
+`data/rescoring_execution.log`. Ils ne sont pas quatre copies d'une même écriture : ce sont **trois
+chemins d'écriture distincts** — manifeste, rapport, journal d'exécution — répartis sur **deux
+exécutions séparées** (`20260930T200825Z` et `20261001T070025Z`). La concordance est donc
+indépendante, et elle est exacte au dernier chiffre écrit.
+
+vina (0,798696) et centrés-réduits (0,802597) concordent, eux, avec les quatre. **Deux des quatre AUC
+du §9 sont donc démenties par quatre fichiers et soutenues par aucun**, et trois des quatre
+différences en héritent par soustraction.
+
+**(b) Les intervalles ne se dérivent d'aucune arithmétique, et rien ne les porte.**
+
+- `git log --all -S` sur `0.00462`, `0.00512`, `0.01407`, `0.00390`, `0.01261` : **zéro occurrence
+  dans tout l'historique, toutes branches.** Les seules correspondances sur `00462` sont la forme à
+  virgule, dans les deux documents.
+- **`git log --all --diff-filter=D` est vide** : *aucun fichier n'a jamais été supprimé de ce dépôt*.
+  L'hypothèse d'un artefact effacé est **exclue**, pas seulement non trouvée.
+- Les **24 916 JSON** de `data/` et `resultats/` fouillés, **ignorés compris** : deux correspondances,
+  fortuites, dans les verdicts R1 du protocole 08 — une accélération BCa `0.003945…` et une médiane
+  `70.0039777`.
+- Le **seul artefact de consensus** est `diagnostic_consensus` (rapport de l'étape 5, `20260930T200825Z`
+  et `20261001T070025Z`, identiques) et le `MANIFESTE.json` du rescoring. Il porte des AUC ponctuelles,
+  Spearman et Kendall — et **il le déclare lui-même**, champ `portee` : « AUC PONCTUELLE DE RÉGLAGE […]
+  n'est opposable à aucune référence : **ni bootstrap, ni intervalle de confiance**, ni ligne de base,
+  ni contrôle de biais. »
+
+**(c) Le code n'existe pas, et n'a jamais existé.**
+
+- Pas de `scripts/06_*` — les scripts passent de 05 à 07 ; `src/criblage/consensus/__init__.py` fait
+  **6 lignes** et ne définit aucune fonction. `05_rescorer.py` n'importe aucun bootstrap.
+- Les **deux seules** fonctions de bootstrap du dépôt, `incertitude.bootstrap_stratifie` et
+  `metriques_reglage.ic_bootstrap_pour_diagnostic`, ont la même signature
+  `(scores_actifs, scores_leurres, n_replicats, niveau, graine)` : elles rééchantillonnent les **deux
+  classes indépendamment** pour l'IC d'**une** AUC. Aucune ne prend deux vecteurs de scores sur les
+  mêmes parentes ; aucune ne renvoie une différence.
+- `git log --all -S` sur `def bootstrap_apparie`, `bootstrap_difference`, `difference_appariee`,
+  `n_replicats=2000` : **0 partout**. Les « apparié » du code portent sur le RMSD apparié par indice et
+  sur l'appariement leurres/actifs de DUD-E. **Un bootstrap apparié n'a jamais existé ici.**
+- « 2 000 réplicats » n'apparaît nulle part comme nombre de réplicats.
+
+**(d) Ce qui EST reproductible dans le même §9, et il faut le dire.** Spearman **0,83602**, Kendall
+**0,65046** et « même pose retenue dans **46,9 %** » ont du code (`05_rescorer.py:362-370`) et une
+sortie, et ils **concordent** avec les documents. Le §9 est **mixte** : ses chiffres de corrélation
+tiennent, ses chiffres de bootstrap ne tiennent pas.
+
+**(e) Et le pipeline émet DEUX des différences — dans un journal d'exécution non suivi.**
+`data/rescoring_execution.log`, 2026-09-30 22:08, **non suivi par git** (`git ls-files` : *did not
+match any file*), donc absent de tout clone :
+
+```
+     moyenne_des_rangs                  0.803301  (+0.004605 contre la meilleure fonction seule)
+     moyenne_des_scores_centres_reduits 0.802597  (+0.003901 contre la meilleure fonction seule)
+```
+
+Le log porte **+0.004605**, soit **+0,00461** — la valeur des artefacts, non le **+0,00462** des
+documents. Il ne porte **ni** la différence vinardo − vina, **ni** celle entre variantes, **ni aucun
+intervalle** (`bootstrap`, `IC 95`, `intervalle` : zéro occurrence).
+
+Les valeurs du log sont celles des artefacts. Le log est donc la **quatrième** source concordante du
+point (a), et la seule qui provienne d'un autre canal que l'écriture des fichiers de sortie. **Les
+0,786087 et 0,803317 des documents sont contredits par les quatre, et soutenus par aucun fichier du
+dépôt** — ce n'est pas une absence de trace, c'est un désaccord établi sur quatre fichiers, trois
+chemins d'écriture et deux exécutions.
+
+**(f) LE QUATRIÈME CAS, que les trois proposés ne couvraient pas.** Les trois étaient : calculé puis
+perdu ; calculé et jamais sauvegardé ; jamais calculé. Le constat se dédouble, et sa moitié lourde
+n'est aucun des trois :
+
+| | ce qu'il faut dire |
+|---|---|
+| « calculé puis perdu » | **exclu** — aucune suppression dans l'historique, aucun artefact à aucune date |
+| les **intervalles** | **jamais calculés** : aucune occurrence, et le code capable de les produire n'a jamais existé |
+| les **estimations ponctuelles** | **QUATRIÈME CAS : dérivé par arithmétique d'un chiffre lui-même contredit par trois sources.** Elles n'ont demandé aucun bootstrap — ce sont des soustractions — mais des soustractions de deux AUC que **quatre fichiers, sur trois chemins d'écriture et deux exécutions, démentent** |
+
+Le quatrième cas est le plus difficile à voir, parce qu'un chiffre dérivé **est** exact par rapport à
+sa source : l'erreur ne se trouve pas en recalculant la soustraction, seulement en remontant à la
+source. C'est la troisième forme du §12 de `REPRISE.md` appliquée à une dérivation.
+
+### 2. CE QUE LE CONSTAT PORTAIT — fait de dossier
+
+Le §9 conclut : « **Aucune des quatre différences n'est distinguable de zéro.** » Cette phrase est une
+lecture d'**intervalles** : elle dit que les quatre IC contiennent zéro. Elle ne se déduit d'aucune
+estimation ponctuelle, et aucune autre grandeur du dépôt ne la soutient.
+
+> **Le constat repose donc ENTIÈREMENT sur la partie jamais calculée.**
+
+Et ce constat porte une décision. Le §9 enchaîne : « L'étape 6 n'a donc pas d'objet démontré, et ce
+constat est consigné avant toute conception ». Le §6 de `REPRISE.md` inscrit l'étape 6 comme
+« **n'existe pas, et n'a pas d'objet démontré** (§9) ». La règle du §9 bis, déclarée le 2026-10-04,
+ne décide pas de l'abandon : elle le conditionne à une mesure sur le **jeu complet** qui, elle,
+n'a jamais tourné (entrée du 2026-12-02 sur `REPRISE.md` §11). Ce qui a tenu lieu de démonstration
+dans l'intervalle est le bloc du §9.
+
+**Ce que cette entrée NE dit PAS, et c'est délibéré.** Elle ne dit pas que l'abandon de l'étape 6 est
+erroné, ni que le consensus apporte quelque chose. Elle dit exactement ceci, et rien de plus :
+**l'abandon n'est pas justifié par ce qui est inscrit au dépôt.** Les quatre différences peuvent
+parfaitement être indistinguables de zéro — c'est même l'issue attendue, et le §9 bis prédisait un IC
+sous le seuil. Mais la prédiction n'est pas la mesure, et l'inverse non plus : *ce qu'on sait est
+qu'on ne le sait pas par le dépôt.*
+
+### 3. MON ERREUR DE MÉTHODE SUR `grep`, ET SA PORTÉE EXACTE
+
+**Le `grep` de ce shell n'est pas `grep`.** C'est une fonction qui enveloppe **ugrep 7.8.4** avec
+`--ignore-files`, option qui honore `.gitignore`. Comme `.gitignore` exclut `/data/**` et
+`/resultats/**` sauf quelques noms en liste blanche, une recherche récursive lancée **depuis la racine**
+ne voit que les fichiers suivis :
+
+| forme de la commande | fichiers JSON parcourus |
+|---|---|
+| `grep -r … --include="*.json" .` | **165** |
+| `grep -r … --include="*.json" data resultats` | **24 915** |
+
+**0,7 % du corpus.** Nommer le répertoire explicitement place la recherche hors de la portée du
+`.gitignore` de la racine, et c'est toute la différence.
+
+**C'est de la troisième forme du §12** — compter la bonne chose sur la mauvaise population — et elle
+s'est produite **dans la session qui recensait des défauts de cette forme**. La leçon est celle du
+tiret du §12 sur les essais : *un essai qui ne peut pas échouer ne valide rien*. Une recherche qui ne
+voit pas les artefacts ne peut pas trouver un artefact, et son silence ressemble exactement à une
+absence.
+
+**Les conclusions de cette session qui reposaient sur une recherche lancée depuis la racine, chacune
+revérifiée par chemin explicite :**
+
+| conclusion | état après revérification |
+|---|---|
+| « les chiffres du §9 n'existent dans aucun JSON du dépôt » | **SURVIT, mais n'était pas établie quand elle a été avancée.** Refaite sur les 24 916 JSON : deux correspondances fortuites seulement. C'est la revérification qui l'établit, non la recherche d'origine |
+| « aucun autre fichier ne renvoie au §11 de `REPRISE.md` » (commit `9bd7b2e`) | **SURVIT.** Refaite sur les 24 916 JSON de `data/` et `resultats/` : **0 fichier** contenant « REPRISE ». Le renvoi de `scripts/08_valider_externe.py:585` au §7 est inchangé |
+| « 59 nombres sur 310 qu'aucun fichier non-document ne porte » | **CORRIGÉE À 57.** Le test ne couvrait ni les `.log`, ni les `.csv`, ni les `.txt`. Repassé sur nos propres sorties non-JSON : **deux** des 59 y sont — `0.00390` dans `data/rescoring_execution.log`, et `0.791130`. Les correspondances dans `data/reference/adaptyv_egfr/r2/results/destress_binder_only.csv` sont **écartées comme fortuites** : c'est un jeu d'entrée tiers à des milliers de colonnes numériques, pas un artefact de ce pipeline |
+| « rien dans le pipeline n'émet une comparaison » | **AFFAIBLIE, et c'est le log qui la corrige.** Le pipeline émet **deux** différences, `+0.004605` et `+0.003901`, mais dans un journal d'exécution **non suivi**, et il n'émet **aucun** intervalle de différence. La forme juste est donc : *aucun artefact versionné ne porte de comparaison, et rien n'émet l'incertitude d'une comparaison* |
+
+**Conclusions de cette session qui ne reposaient PAS sur `grep` et restent intactes** : l'absence de
+`python` au système (`which`, `ls`), le tamponnage de `conda run` (mesuré), l'absence de
+`scripts/06_*` et le contenu de `src/criblage/consensus/` (`ls`, `wc`), les 6 354 poses (`ls | wc`),
+l'absence d'écriture entre le 2026-10-06 et le 2026-11-28 (`find`), l'absence de
+`data/rescoring/esr1/complet` (`ls`), et les valeurs lues des artefacts (lecture JSON directe).
+
+**Règle à tenir désormais, et elle est opposable** : dans ce dépôt, toute recherche qui doit atteindre
+`data/` ou `resultats/` **nomme le répertoire explicitement**. Une recherche depuis la racine est,
+par construction, une recherche sur les seuls fichiers suivis — ce qui est parfois exactement ce
+qu'on veut, et doit alors être dit.
+
+### 4. LE MOTIF, ET SA CAUSE STRUCTURELLE
+
+Méthode : les **310** nombres décimaux distincts à ≥ 3 décimales de `REPRISE.md` et
+`journal/decisions.md`, testés contre tout fichier non-document du dépôt — JSON (ignorés compris),
+gels, configurations, code, et nos journaux d'exécution.
+
+| | |
+|---|---|
+| portés tels quels par un fichier non-document | **201** |
+| portés à un chiffre près du dernier rang (arrondi d'affichage) | **+50** |
+| portés par un journal d'exécution non suivi | **+2** |
+| **qu'aucun fichier non-document ne porte** | **57**, soit ≈ **18 %** |
+
+Les 57 se répartissent en cinq groupes, et ils ont **tous la même forme** :
+
+| groupe | n | nature |
+|---|---|---|
+| bootstrap apparié du §9 | **12** | différences et IC de différences. Le treizième, `+0,00390`, est au log non suivi |
+| balayage de `m` | **11** | écarts entre deux valeurs de `m` et leurs IC. `auc_reglage.json` ne porte **qu'une AUC par `m`**, sans IC ni écart |
+| « pompe » du filtre, f = 10/20/50 % | **18** | AUC simulées sous rejet hypothétique. Le code existe — `src/criblage/filtrage/artefact.py:44`, `auc_artefactuelle_si_regime_a` — mais **aucun artefact ne porte la table** |
+| écarts d'alertes du protocole 08 | **7** | et celui-là est **déjà expliqué** : c'est la limite **(d)** de la clôture J17, la ventilation de l'incertitude absente des champs de colonne |
+| projections et formules déclarées telles | **9** | demi-largeur projetée, intégration numérique de `1 − (2Φ(x) − 1)^k`, débits |
+
+> **La cause est structurelle, et elle est unique.** Les artefacts de ce dépôt consignent des
+> **mesures ponctuelles d'un passage**. Rien dans le pipeline n'émet une **comparaison** versionnée, et
+> rien n'émet **l'incertitude d'une comparaison**. Dès qu'un chiffre est un écart, l'IC d'un écart ou
+> une simulation, il n'a nulle part où être écrit — et il finit dans la prose, où aucun contrôle ne le
+> relit. **Les 267 refus bloquants protègent les mesures ; ils ne protègent pas les comparaisons, qui
+> sont pourtant ce sur quoi les décisions se prennent.** Les trois décisions les plus lourdes du
+> projet — abandonner l'étape 6, figer `m` à 6,5, filtrer en régime C — reposent chacune sur un groupe
+> de cette liste.
+
+**Les deux réserves, portées telles quelles.**
+
+1. Le chiffrage porte sur les **décimales à ≥ 3 chiffres** ; il ignore les effectifs entiers, et son
+   extraction est textuelle, donc aveugle à toute autre notation.
+2. **« Aucun artefact ne le porte » n'est pas « il est faux ».** Une projection déclarée comme
+   projection n'a pas à avoir d'artefact. Le sous-ensemble qui compte est celui des chiffres
+   **présentés comme mesurés**, et **il n'est pas isolé ici** : le faire demanderait de lire les 57
+   contextes un par un. Tant qu'il ne l'est pas, 57 est un **majorant** de la classe des défauts, non
+   son compte.
+
+### 5. CE QUI N'EST PAS TRANCHÉ — TROIS décisions ouvertes, et non deux
+
+Les deux premières sont inchangées depuis J17 et J18 ; la troisième est ouverte par la présente
+entrée. Les trois appartiennent à **Djamal Lasri, datées au journal, hors de toute exécution**.
+
+| | cas | ce qu'elle changerait aux chiffres consignés |
+|---|---|---|
+| **1** | `scripts/08_valider_externe.py:1724`, `not None` compté | **OUI** : le compte de substitution de R1, 2 → 1, dans les deux verdicts de R1 |
+| **2** | `scripts/08_valider_externe.py:2128`, témoin bloqué entrant dans le `max` | **NON** : cas non réalisé sur les quatre verdicts |
+| **3** | **le sort du §9** | selon l'issue, voir ci-dessous |
+
+**Les issues du §9, énumérées sans qu'aucune soit choisie :**
+
+- **(i) Mesurer pour de vrai, à portée déclarée et moindre.** Un bootstrap apparié sur le
+  sous-échantillon **3:1** d'`esr1`, dont le rescoring **existe** au dépôt — 1 530 molécules,
+  26 524 poses-fonctions. Coût négligeable, aucun amarrage à relancer. Ce serait la seule issue qui
+  **ajoute** une mesure. Elle ne dirait rien du jeu complet à 54:1, ni de la règle du §9 bis, qui
+  exige 10 000 réplicats sur 21 046 parentes : sa portée devrait être déclarée avant, et déclarée
+  **moindre**. Elle demanderait du code qui n'existe pas, donc une décision sur **où** il vit — et le
+  §9 bis étant antérieur et déclaré, cette écriture ne doit pas pouvoir rouvrir la règle.
+- **(ii) Retirer le constat et écrire qu'il n'est pas mesuré.** Le §9 et le §6 cesseraient d'affirmer
+  « pas d'objet démontré » pour dire « objet non mesuré ». C'est la seule issue qui **n'ajoute aucun
+  chiffre** et ne laisse aucune affirmation non soutenue. Son coût : l'étape 6 redevient une question
+  ouverte, et le §9 bis redevient la seule chose qui la fermera.
+- **(iii) Le laisser en place et le démentir au journal** — le traitement que ce dépôt a **déjà
+  appliqué deux fois** : à l'exemple d'amendement du §11 du gel 08 (point 8 de J17) et au remède
+  hérité du 07 (point 7c). Cette entrée suffirait alors de démenti. C'est la seule issue disponible
+  **sans décision datée**, et aussi la seule qui laisse au dépôt une affirmation que le dépôt
+  démentit ailleurs.
+
+**Aucune des trois n'est corrigée ici, rien n'est relancé, et le gel ne bouge pas.** Le §9 n'est ni
+réécrit ni annoté : une entrée de journal ne modifie pas `REPRISE.md`, et c'est la décision (ii) —
+elle seule — qui le ferait.
