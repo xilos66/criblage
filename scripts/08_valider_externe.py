@@ -768,11 +768,34 @@ def evaluer_temoin(nom: str,
     """
     resultat = evaluer_colonne(nom, scores_liants, scores_non_liants, gel, graine)
     auc = resultat["auc"]
+    resultat["statistique_sans_orientation_sans_intervalle"] = True
+    resultat["verdict_colonne"] = "SANS_VERDICT"
+
+    # Gel, `lignes_base_triviales.traitement` : un témoin est traité « exactement
+    # comme une colonne evaluee ». C'est CETTE clause qui porte le contrôle de
+    # signe jusqu'au témoin, et non `sens_des_scores` seul — dont
+    # `motif_statistique_sans_orientation` dit qu'il « s'applique aux colonnes
+    # evaluees ». Le témoin n'échappe donc pas au blocage.
+    #
+    # Gel, `sens_des_scores.ordre_de_la_verification` : la vérification « precede
+    # tout INTERVALLE de confiance, tout VERDICT et tout REPORT au verdict », et
+    # `echec_bloque_la_colonne` : « aucune metrique secondaire n'est produite ».
+    # La statistique sans orientation est DÉRIVÉE de l'AUC et RAPPORTÉE au
+    # verdict : sur un témoin bloqué elle ne peut pas être produite. Rendue à
+    # null AVEC SON MOTIF (`sorties.champ_sans_objet_rendu_a_null` : « UN CHAMP
+    # SANS OBJET EST RENDU A null AVEC SON MOTIF, JAMAIS OMIS »).
+    if resultat.get("bloquee"):
+        resultat["statistique_sans_orientation"] = None
+        resultat["motif_statistique_sans_orientation_nulle"] = (
+            "témoin bloqué pour incohérence de signe : la statistique sans "
+            "orientation se dérive de l'AUC et se rapporte au verdict, ce que "
+            "`ordre_de_la_verification` interdit après un échec du contrôle"
+        )
+        return resultat
+
     # Gel, `deux_objets_deux_traitements` : la statistique sans orientation est
     # une valeur PONCTUELLE SEULE — le bootstrap de l'AUC n'est pas sa loi.
     resultat["statistique_sans_orientation"] = max(auc, 1.0 - auc)
-    resultat["statistique_sans_orientation_sans_intervalle"] = True
-    resultat["verdict_colonne"] = "SANS_VERDICT"
     return resultat
 
 
@@ -2095,6 +2118,8 @@ def principal() -> Conclusion:
     }
 
     total_bloquees = 0
+    total_temoins_bloques = 0
+    temoins_bloques_nommes: list[str] = []
     # Gel, `incertitude.regle_desaccord` : « ...et_signaler ». Voir
     # `signalement_du_desaccord` pour pourquoi ces alertes ne vont pas au
     # verdict — `sorties.champs` n'y ouvre aucun champ, et en ajouter un serait
@@ -2125,8 +2150,35 @@ def principal() -> Conclusion:
             mesure["nom"] = nom
             mesure["barre_sous_bruit_pur"] = barre_sous_bruit_pur(gel, tour)
             temoins[nom] = mesure
-        meilleur_temoin = max(temoins.values(),
+
+        # Gel, `lignes_base_triviales.traitement` + `echec_bloque_la_colonne` :
+        # un témoin bloqué ne porte PAS de statistique sans orientation, donc il
+        # n'entre pas dans le maximum. La barre ne peut pas se former sur une AUC
+        # dont le contrôle de signe a refusé — et le témoin PEUT être cette
+        # barre, puisque `regle_de_lecture` compare chaque colonne à « la
+        # MEILLEURE des cinq lignes de base triviales ».
+        #
+        # Le témoin bloqué est NOMMÉ AU VERDICT dans `lignes_base_triviales`,
+        # avec `bloquee` et son `detail_rendu_par_la_fonction` : aucun champ
+        # n'est ajouté pour le dire.
+        temoins_bloques_du_tour = sorted(
+            nom for nom, m in temoins.items() if m.get("bloquee"))
+        utilisables = [m for m in temoins.values() if not m.get("bloquee")]
+        if not utilisables:
+            raise ErreurConformite(
+                "%s : les cinq témoins sont bloqués pour incohérence de signe, "
+                "aucune barre de comparaison ne peut se former" % tour,
+                remede=("`regle_de_lecture` compare chaque colonne à la meilleure "
+                        "des cinq lignes de base triviales ; sans témoin "
+                        "utilisable le tour n'a pas de barre et le lancement "
+                        "s'arrête sans écrire de verdict"),
+                details={"tour": tour, "temoins_bloques": temoins_bloques_du_tour},
+            )
+        meilleur_temoin = max(utilisables,
                               key=lambda m: m["statistique_sans_orientation"])
+        total_temoins_bloques += len(temoins_bloques_du_tour)
+        temoins_bloques_nommes.extend(
+            "%s:%s" % (tour, n) for n in temoins_bloques_du_tour)
 
         # Point 9 — verdict par colonne, puis champs de tour.
         colonnes: list[dict[str, Any]] = []
@@ -2201,15 +2253,32 @@ def principal() -> Conclusion:
     # le verdict écrit n'est pas TRONQUÉ, il est COMPLET et porte le blocage en
     # toutes lettres. Un verdict tronqué serait un verdict où la colonne bloquée
     # manquerait en silence — c'est exactement ce que cette correction évite.
-    if total_bloquees:
+    #
+    # Un TÉMOIN bloqué entre ici au même titre, et le motif est plus fort encore :
+    # `jamais_de_resultat_partiel_silencieux` — « S'il ne peut pas conclure, le
+    # script sort en code retour NON NUL », propriété qui « vaut a tout instant
+    # de l'execution ». Un témoin bloqué retire une des cinq lignes du maximum
+    # que `regle_de_lecture` prescrit, et `asymetrie_de_lecture` chiffre le
+    # gonflement déclaré de la barre comme « le choix du MEILLEUR DES CINQ
+    # temoins, qui est un maximum sur cinq variables ». La barre formée sur
+    # quatre n'est donc plus celle que le gel décrit, et les quatre champs qui en
+    # dépendent — `meilleure_ligne_base_triviale`,
+    # `ecart_colonne_moins_meilleure_ligne_base`,
+    # `depasse_la_meilleure_ligne_base_triviale`,
+    # `lecture_de_la_comparaison_aux_temoins` — ne concluent plus sur AUCUNE
+    # colonne. Sortir en 0 ferait lire ce passage comme une conclusion.
+    if total_bloquees or total_temoins_bloques:
         raise ErreurConformite(
-            f"{total_bloquees} colonne(s) bloquée(s) pour incohérence de signe",
+            "%d colonne(s) et %d témoin(s) bloqué(s) pour incohérence de signe"
+            % (total_bloquees, total_temoins_bloques),
             remede=(
-                "le verdict EST écrit et nomme les colonnes bloquées ; le code "
-                "retour non nul est exigé par le gel, il ne signale pas un "
-                "résultat manquant"
+                "le verdict EST écrit et nomme les colonnes et les témoins "
+                "bloqués ; le code retour non nul est exigé par le gel, il ne "
+                "signale pas un résultat manquant"
             ),
             details={"verdict": str(ecrit), "n_colonnes_bloquees": total_bloquees,
+                     "n_temoins_bloques": total_temoins_bloques,
+                     "temoins_bloques_nommes": temoins_bloques_nommes,
                      "champs": champs, "graine": graine, **trace_desaccord},
         )
 

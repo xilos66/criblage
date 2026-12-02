@@ -7015,3 +7015,267 @@ mécanisme étant arithmétique et le sens de l'effet évident — **mais « pro
 savoir si 40 répétitions suffisaient, aucune dispersion n'étant consignée. Et il ne porte que sur ces
 deux groupes : les trois autres recensés à J19 — écarts d'alertes du 08, projections déclarées, et le
 §9 lui-même — ne sont pas rejugés ici.
+
+---
+
+## 2026-12-02 — J21. Décision 1 : le témoin bloqué est un BOGUE, corrigé. Décision 2 : le motif ne tient pas, elle n'est pas inscrite
+
+**Décidé par Djamal Lasri, hors de toute exécution.** Aucun lancement. Le gel ne bouge pas,
+`noyau.py` ne bouge pas, aucun verdict n'est réédité. Empreinte du gel inchangée :
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`.
+
+Cette entrée inscrit **une** décision sur les deux examinées. La seconde est rapportée et **non prise** :
+son motif ne résiste pas à la clause qu'il invoque, et la frontière du gel veut que cela soit écrit avant
+qu'une décision s'appuie dessus, non après.
+
+### 1. DÉCISION 1 — LE TÉMOIN BLOQUÉ, ligne 2128 : BOGUE, et le motif est établi sur le gel
+
+J18 n'avait pas pu trancher entre deux lectures, et il avait raison de ne pas forcer :
+`lignes_base_triviales.traitement` dit qu'un témoin est traité « exactement comme une colonne evaluee »,
+tandis que `echec_bloque_la_colonne` nomme « LA COLONNE ». Les deux lectures s'opposent **à armes égales
+sur ce terrain**, et aucune des deux ne gagne par la grammaire.
+
+**La question a donc été reposée ailleurs** : le gel permet-il qu'un lancement sorte en **code 0** quand
+un témoin ne porte pas de cohérence de signe vérifiée, alors que ce témoin **peut être la barre** à
+laquelle les colonnes sont comparées ? Ce n'est pas `sens_des_scores` qui répond, c'est
+`jamais_de_resultat_partiel_silencieux`. Clause citée en entier, dans la forme développée que le gel lui
+donne depuis la version 0.13.0 :
+
+> `"jamais_de_resultat_partiel_silencieux": { "nature": "propriete generale du point d'entree, NON un
+> controle ordonne", "regle": "S'il ne peut pas conclure, le script sort en code retour NON NUL et
+> n'ecrit AUCUN verdict.json, meme tronque. Cette propriete ne s'exerce pas a un rang de la liste : elle
+> vaut a tout instant de l'execution, et elle est assuree par l'enveloppe 'executer' de
+> src/criblage/erreurs.py, qui refuse toute sortie en 0 sans Conclusion explicite.",
+> "motif_du_deplacement": "La compter parmi les controles ordonnes laissait croire qu'elle etait
+> verifiee une fois, a un moment donne. Elle est structurelle, et c'est plus fort." }`
+
+Et la forme courte, au bloc `sorties`, qui dit la même chose :
+
+> `"jamais_de_resultat_partiel_silencieux": "Si le script ne peut pas conclure, il sort en code non nul
+> et n'ecrit pas de verdict.json tronque qui pourrait se lire comme un resultat."`
+
+**La clause l'interdit**, et voici la chaîne, chaque maillon cité :
+
+1. `lignes_base_triviales.regle_de_lecture` : « Une colonne in silico est comparee a la **MEILLEURE des
+   cinq** lignes de base triviales du meme tour, sur la statistique sans orientation. »
+2. `asymetrie_de_lecture.constat` chiffre le gonflement **déclaré** de cette barre : « Second gonflement
+   […] : le choix du **MEILLEUR DES CINQ** temoins, qui est un maximum sur **cinq** variables et non la
+   valeur d'une seule. »
+3. `sens_des_scores.ordre_de_la_verification.regle` : la vérification « porte sur l'AUC BRUTE et
+   **precede tout INTERVALLE** de confiance, **tout VERDICT** et **tout REPORT au verdict**. »
+4. `echec_bloque_la_colonne` : « aucun intervalle n'est calcule, **aucune metrique secondaire n'est
+   produite**, aucun verdict n'est rendu ».
+5. La statistique sans orientation `max(AUC, 1 − AUC)` est **dérivée de l'AUC** et **rapportée au
+   verdict**. Sur un témoin dont le contrôle a refusé, elle tombe donc sous (3) et (4) : elle ne peut pas
+   être produite.
+6. Un témoin sans statistique utilisable **retire une des cinq lignes du maximum** que (1) prescrit. La
+   barre se formerait alors sur **quatre**, ce qui n'est **pas** la barre dont (2) déclare le gonflement
+   avant tout calcul.
+7. **Quatre champs sur les 62 en dépendent, et sur CHAQUE colonne** :
+   `meilleure_ligne_base_triviale`, `ecart_colonne_moins_meilleure_ligne_base`,
+   `depasse_la_meilleure_ligne_base_triviale`, `lecture_de_la_comparaison_aux_temoins`.
+8. Donc le lancement **ne conclut plus sur aucune colonne**, et
+   `jamais_de_resultat_partiel_silencieux` exige le code non nul — propriété qui « vaut **à tout
+   instant** de l'exécution ».
+
+**C'est un BOGUE au sens de `la_distinction`** : « Une correction qui rend le script CONFORME au gel est
+un BOGUE. » Le gel, lu **sans le code** — le test de `comment_trancher_un_cas_douteux` — décrit déjà le
+comportement visé : il ne veut pas d'un 0 sur un passage qui ne conclut pas. Rien n'est ajouté, rien
+n'est retiré, aucune clause n'est réinterprétée.
+
+**Pourquoi la lecture par `traitement` est la conservatrice, et non un choix de commodité.** Il existe une
+lecture inverse, et il faut la nommer : `motif_statistique_sans_orientation` dit que la règle des témoins
+est « une regle **DIFFERENTE** de celle du bloc 'sens_des_scores', **qui s'applique aux colonnes
+evaluees** ». Prise au pied de la lettre, elle conduirait à ne **pas** appeler
+`verifier_coherence_de_signe` sur un témoin du tout. Cette issue a été écartée, et le motif est le gel
+lui-même : elle **retirerait une vérification**, ce que `comment_trancher_un_cas_douteux` règle d'avance
+— « En cas de doute persistant, le cas est traite comme un AMENDEMENT — le **refus par defaut** ». La
+lecture retenue ne retire rien et arrête le lancement là où le gel dit de l'arrêter. Et les deux lectures
+**convergent sur le point décidé** : sous l'une comme sous l'autre, un code 0 avec un témoin non vérifié
+dans le maximum n'est **aucun** état que le gel décrive.
+
+### 2. LA CORRECTION, et ce qu'elle ne touche pas
+
+Deux endroits, `scripts/08_valider_externe.py`, et rien d'autre :
+
+- **`evaluer_temoin`** — sur un témoin bloqué, `statistique_sans_orientation` est rendue à **`null` avec
+  son motif**, et non calculée. C'est la forme que `sorties.champ_sans_objet_rendu_a_null` impose : « UN
+  CHAMP SANS OBJET EST RENDU A null AVEC SON MOTIF, JAMAIS OMIS. » Avant la correction elle valait
+  `max(AUC, 1 − AUC)` sur une AUC dont le contrôle de signe avait refusé.
+- **la sélection de la barre** (ex-ligne 2128) — les témoins bloqués sont **exclus du maximum**, comptés,
+  et le compte fait **sortir en code non nul après l'écriture du verdict**, comme pour les colonnes
+  depuis le 2026-12-01 et pour la même raison : on ne nomme pas un témoin dans un document qui n'existe
+  pas. Si les **cinq** témoins sont bloqués, le tour n'a **aucune** barre : `ErreurConformite` est levée
+  **avant** toute écriture — le seul cas où le verdict n'est pas écrit, et c'est la lettre de la clause.
+
+**Aucun champ ajouté. 62 = 62** (24 par colonne, 38 par tour, mesuré). Le témoin bloqué est **nommé au
+verdict** par `lignes_base_triviales`, qui porte déjà `bloquee` et `detail_rendu_par_la_fonction` : aucun
+champ n'a été créé pour le dire. `src/criblage/validation/noyau.py` est **intouché** — la couche héritée
+du gel 07 est verrouillée par `.claude/settings.json` depuis le 2026-12-02 et elle doit le rester ;
+`verifier_coherence_de_signe` n'est pas modifiée, seul son refus est capté.
+
+**AUCUN CHIFFRE CONSIGNÉ NE CHANGE**, et ce n'est pas une estimation : les **dix** témoins des deux
+verdicts de référence portent `coherence_de_signe.verifiee = true`. Aucun n'est bloqué. La frontière
+`ce_que_cette_frontiere_n_autorise_pas` n'est donc **pas engagée** par cette correction. C'est le cas que
+J18 avait nommé « voisin **non réalisé** », et il l'était bien.
+
+### 3. L'ÉPREUVE, sans lancer — fonctions corrigées seules, vraies valeurs de R1
+
+Trois cas, sur les vecteurs de scores réels lus par `preparer_tour(gel, "R1")`. Aucune écriture, aucun
+`verdict.json`, aucun registre touché.
+
+| cas | appel | rendu | concordance |
+|---|---|---|---|
+| **colonne bloquée** `desolv_best_par_residu@classeur` | `evaluer_colonne` | AUC `0.5043478260869565`, `bloquee=True`, `motif_blocage='incoherence_de_signe'`, IC `None`/`None`, secondaires `None` | **AUC identique au verdict consigné** |
+| **colonne évaluée** `vdw_mean@classeur` | `evaluer_colonne` | AUC `0.6942028985507246`, `bloquee=None`, `ic95_bas=0.5057971014492754`, secondaires produites | **AUC et IC identiques au verdict consigné** |
+| **témoin porteur d'un dictionnaire de blocage** | `evaluer_temoin` | `bloquee=True`, `verdict_colonne='SANS_VERDICT'`, **`statistique_sans_orientation = None`** avec son motif | avant correction : `max(0.504348, 0.495652) = 0.504348` |
+
+Le témoin de blocage n'est pas inventé : c'est le **vecteur de scores réel** de la colonne bloquée de R1,
+présenté comme témoin. C'est le seul vecteur du dépôt qui fasse refuser le contrôle, donc le blocage est
+**mesuré et non simulé**.
+
+Et la sélection de la barre, sur les cinq témoins consignés de R1 plus ce témoin bloqué :
+
+- les cinq sains : `longueur_sequence` 0,811450 · `fraction_aromatique` 0,707983 ·
+  `fraction_chargee` 0,629202 · `fraction_hydrophobe` 0,599790 · `charge_nette_ph7` 0,525735 ;
+- barre sur les cinq sains = `longueur_sequence` à **0,811450**, **inchangée par la correction** ;
+- avec le témoin bloqué, **code corrigé** : exclu du maximum, barre `longueur_sequence` 0,811450,
+  `total_temoins_bloques = 1` → **la branche de sortie non nulle est prise** ;
+- cinq témoins bloqués : `utilisables = 0` → `ErreurConformite` **avant** toute écriture.
+
+**Une observation de l'épreuve, et il faut l'écrire parce qu'elle corrige une idée fausse que j'aurais pu
+laisser passer.** Sur **ces** valeurs-là, l'ancien code n'aurait **pas** retenu une mauvaise barre :
+0,504348 perd contre 0,811450. Le défaut n'était donc pas que la barre de R1 soit fausse — **elle ne
+l'est pas** — mais que rien n'empêchait qu'elle le soit, et que le code sortait en **0** dans les deux
+cas. Le cas qui mord est arithmétique et non mesuré, et il est dit ici comme **dérivation** : un témoin
+fortement inversé, d'AUC 0,15, échoue au contrôle **et** porte `max(0,15 ; 0,85) = 0,85` — il
+**deviendrait** la barre, au-dessus de 0,811450, sur une AUC dont le sens est refusé. Aucun témoin du
+dépôt n'est dans ce cas ; **c'est pourquoi la correction ne répare pas un chiffre, elle ferme une
+porte.**
+
+### 4. DÉCISION 2 — LIGNE 1724 : LE MOTIF NE TIENT PAS, ET ELLE N'EST DONC PAS INSCRITE
+
+Le motif proposé était que `ce_que_cette_frontiere_n_autorise_pas` énumère « une AUC, un effectif ou un
+verdict deja consigne », et que le compte de la ligne 1724 n'est **aucun des trois**. Clause citée en
+entier, **deux phrases, et c'est leur articulation qui décide** :
+
+> `"ce_que_cette_frontiere_n_autorise_pas": "Elle n'autorise pas a qualifier de bogue une correction qui
+> change un chiffre rapporte. Si une correction d'implementation modifie une AUC, un effectif ou un
+> verdict deja consigne, elle est datee au journal AVEC l'ancien et le nouveau chiffre, et l'ancien n'est
+> pas efface."`
+
+**L'argument tient contre la seconde phrase, et échoue contre la première.**
+
+Il tient contre la seconde, et il faut le créditer : « effectif » a bien dans ce dépôt le sens fixe des
+quatorze, que le gel pose lui-même en nommant ce qui est « verifiable **sans calculer** — les quatorze
+effectifs, les 26 et 50 colonnes resolues et orientees, les 63 champs ».
+`r1_n_colonnes_auc_ponctuelle_au_dessus_du_seuil_detectable` **dépend d'AUC** : il n'est par construction
+pas vérifiable sans calculer, donc il n'est pas un des quatorze. Ce n'est pas une AUC non plus, ni un
+verdict — `verdict_colonne` ne prend que `SEPARATION_ETABLIE`, `NON_ETABLIE`,
+`BLOQUEE_INCOHERENCE_DE_SIGNE`, `SANS_VERDICT`. **Les trois termes de l'énumération sont écartés
+correctement.**
+
+**Mais la première phrase ne comporte aucune énumération** : « Elle n'autorise pas a qualifier de bogue
+une correction qui change **un chiffre rapporte**. » Et c'est **elle**, non la seconde, qui porte
+l'interdiction de **qualification**. La seconde commence par « **Si** » : elle ajoute une obligation de
+tenue pour trois classes, elle ne restreint pas la portée de la première. Si la seconde définissait la
+première, elle serait écrite « c'est-à-dire » ou « à savoir ».
+
+Or le compte **est** un chiffre rapporté, sans discussion possible : il figure nommément dans les 62 de
+`sorties.champs`, il est écrit dans `verdict.json`, et il y vaut **2**. La correction le porterait à
+**1**. Elle change donc un chiffre rapporté, et la première phrase interdit de l'appeler un bogue.
+
+`comment_trancher_un_cas_douteux` tranche d'ailleurs le reste d'avance, et contre la correction : « En
+cas de doute persistant, le cas est traite comme un **AMENDEMENT** — le refus par defaut ». Et un
+amendement après le gel est interdit par `la_distinction`.
+
+**La décision 2 n'est donc pas inscrite, et la ligne 1724 n'est pas corrigée.** La prendre aurait été la
+prendre **contre le texte** du gel, et le dire après l'avoir prise n'aurait rien valu.
+
+### 5. CE QUE L'EXAMEN DE LA LIGNE 1724 ÉTABLIT QUAND MÊME, et qui n'est pas une décision
+
+Le refus porte sur la **correction**, pas sur le **constat**. Le constat, lui, est mesuré, et il se
+consigne sans rien changer au code :
+
+`puissance.regime_de_r1_sans_verdict.ce_que_r1_rapporte_en_plus` définit le champ en ces termes : « **Le
+nombre de colonnes de R1 dont l'AUC PONCTUELLE depasse 0,677** ». Mesuré sur le verdict de référence de
+R1, seuil `0.6769` :
+
+| lecture | valeur |
+|---|---|
+| compte **consigné** au verdict | **2** |
+| recalcul de la ligne 1724 **telle qu'elle est écrite** | **2** |
+| « AUC ponctuelle > seuil », **les mots du gel** | **1** |
+| champ évalué seulement, correctif proposé | **1** |
+
+Une seule colonne de R1 dépasse 0,6769 : `vdw_mean@classeur`, à 0,694203. La seconde que le compte
+retient est `desolv_best_par_residu@classeur`, **la colonne bloquée** : son
+`auc_sous_le_seuil_detectable` est à `null` — comme `champ_sans_objet_rendu_a_null` l'exige — et
+`not None` est vrai, de sorte qu'elle entre dans le compte **par véracité de Python et non par mesure**.
+Son AUC est 0,504348, **très au-dessous** du seuil.
+
+**Deux lectures indépendantes donnent 1, et aucune ne donne 2.** Les mots du gel et le correctif proposé
+convergent, et c'est ce qui rend le constat solide : le **2 consigné ne satisfait pas la définition que
+le gel donne lui-même du champ**. C'est inscrit ici, l'ancien chiffre et le nouveau côte à côte, et
+l'ancien n'est pas effacé — la forme même que la seconde phrase de la frontière prescrit, appliquée
+volontairement alors qu'elle n'y oblige pas.
+
+Il faut noter la limite de cette convergence, parce qu'elle n'est pas générale : les deux lectures
+**divergeraient** sur une colonne bloquée dont l'AUC dépasserait le seuil — les mots du gel la
+compteraient, le correctif ne la compterait pas. Ce cas **ne se présente pas** sur R1, et il n'est pas
+tranché ici.
+
+### 6. UNE DÉRIVE CONSTATÉE EN PASSANT, qui n'ouvre rien
+
+`ce_que_le_gel_ne_dit_pas` affirme « **52 fonctions definies, 52 atteignables** depuis `principal()` ».
+Le script en porte aujourd'hui **55**, toutes atteignables, zéro morte. Mesuré par commit : 52 au gel
+(`52223f4`, version 0.15.0), puis 53, 54, 55 au fil des quatre commits de correction de bogues du
+2026-12-01, tous déclarés comme tels. **La propriété tient** — aucune fonction morte, c'est ce que la
+phrase voulait garantir — **le nombre a dérivé**, et il ne peut pas être mis à jour puisque le gel est
+figé. La correction de ce jour n'ajoute **aucune** fonction : 55 avant, 55 après.
+
+C'est la classe de défaut recensée à J19 et J20, vue cette fois **dans le gel** et non dans les
+documents. **Ce n'est pas une quatrième décision** et ce n'en ouvre pas : c'est noté pour qu'un lecteur
+qui recompte ne croie pas avoir trouvé une incohérence du corps.
+
+### 7. CE QUI N'EST PAS TRANCHÉ
+
+**Trois décisions restaient ouvertes, il en reste UNE, et le compte mérite d'être dit exactement** :
+
+1. **Le témoin bloqué, ligne 2128** — **TRANCHÉE ce jour** : bogue, corrigée, éprouvée.
+2. **La ligne 1724** — **REFUSÉE ce jour**, et donc **fermée comme décision** : c'est un amendement, et
+   un amendement sur gel gelé est interdit. Ce qui subsiste n'est pas une décision mais une **réparation
+   hors de ce protocole** : le champ reste tel quel, démenti au journal comme ici, et sa remise en
+   conformité relève d'un **protocole 09 successeur** — la voie que
+   `ce_qui_cede_et_ce_qui_ne_cede_pas` prévoit, « c'est **le lancement** qui s'arrête, pas le gel qui
+   cède ».
+3. **Le sort du §9 de `REPRISE.md`** — **la seule décision encore ouverte**, inchangée, les trois issues
+   énumérées à J19 restant ouvertes sans qu'aucune soit choisie.
+
+**ET PAS DE RELANCE DE R1**, pour une raison qui est elle-même un résultat : la correction ne changeant
+aucun chiffre, un cinquième verdict ne différerait du quatrième que par `git.commit` — et il porterait
+le **même `sha256_code`**, puisque le périmètre de cette empreinte ne couvre pas `scripts/` (c'est la
+limite **(b)** de la clôture du 08), de sorte que créer deux verdicts **indiscernables par leur propre
+provenance** aggraverait cette limite pour rien. **Le verdict J16 reste la référence de R1.**
+
+Le §9 et le §6 de `REPRISE.md` ne sont pas touchés. Aucun verdict n'est réédité. Le prochain lancement
+de R1 relève d'une déclaration à écrire, et il n'est pas anticipé ici.
+
+### 8. VÉRIFICATIONS
+
+| contrôle | résultat |
+|---|---|
+| `verifier_gel_08.py` | **code 0** — 51 clés de premier niveau déclarées, toutes présentes |
+| `verifier_historique_gel_08.py` | **code 0** — 15 versions, aucune disparition non justifiée |
+| `verifier_colonnes_08.py` | **code 0** |
+| `verifier_populations_08.py` | **code 0** — tous les effectifs reproduits exactement, **les quatorze inchangés** |
+| `eprouver_controles.py --leger` | **code 0** — **22/22** contrôles se comportent comme prévu |
+| garde d'immuabilité | **verte** — le fichier de gel n'a pas changé depuis le gel |
+| empreinte du gel | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` — **identique** |
+| `verifier_champs` | **62 produits = 62 attendus**, 24 par colonne + 38 par tour |
+| graphe d'appels | **55 définies, 55 atteignables, zéro morte** |
+| `git diff -- protocoles/ src/criblage/` | **vide** |
+| `git diff -- src/criblage/validation/noyau.py` | **vide** |
+
+`eprouver_controles.py` a tourné en **mode léger** : le §6 et le §3 n'y sont **pas** éprouvés, et le dire
+fait partie du résultat.
