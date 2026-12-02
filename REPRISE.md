@@ -4,8 +4,8 @@ Document de reprise, à lire entièrement avant d'agir. Il vit **dans le dépôt
 et non dans une sortie de terminal : une synthèse qui vit hors du dépôt a la
 même fragilité que les chiffres d'un bac à sable.
 
-Dernière mise à jour : 2026-10-05, après l'arrêt de l'amarrage à 30 % et le
-premier passage de l'étape 7. **Voir le §0 pour reprendre.**
+Dernière mise à jour : 2026-12-02, à la clôture du protocole 08 — validation
+externe, **hors étalonnage**. **Voir le §0 pour reprendre.**
 
 Dépôt : `/home/xilos/criblage`. Environnement conda `criblage`, à activer avant
 tout lancement : `export PATH=~/miniforge3/envs/criblage/bin:$PATH`.
@@ -13,7 +13,131 @@ tout lancement : `export PATH=~/miniforge3/envs/criblage/bin:$PATH`.
 
 ---
 
-## 0. REPRISE APRÈS INTERRUPTION — à faire en premier
+## 0. ÉTAT AU 2026-12-02 — le protocole 08 est clos, deux décisions sont ouvertes
+
+Le **protocole 08** — `protocoles/08_validation_externe.md`, validation externe
+sur le jeu Adaptyv EGFR — est **clos**. Gel `08_validation_externe.gel.json`
+**0.15.0**, empreinte
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5`, statut
+`gele`, `en_attente` vide. Il est **hors étalonnage** (`hors_etalonnage: true`) :
+il ne touche ni `aces` ni `casp3`, et **il ne déplace aucune des deux barres du
+§1**.
+
+> **L'entrée de clôture est au journal, à la date du 2026-12-02 — étape J17 —
+> suivie du balayage de l'étape J18. Ce §0 y RENVOIE et ne la duplique pas** :
+> elle porte les chiffres, les empreintes, les motifs et les lectures, et une
+> seconde copie ici divergerait de l'original au premier écart de tenue. Lire
+> `journal/decisions.md` à ces deux entrées avant toute action sur le 08.
+
+**Les deux verdicts de référence** — quatre `verdict.json` existent, les quatre
+sont conservés, les deux premiers sont périmés comme références (incomplets au
+sens du gel, aucun chiffre démenti) et conservés comme artefacts :
+
+| tour | verdict de référence | étape |
+|---|---|---|
+| **R2** | `resultats/validation_externe/adaptyv_egfr/R2/20261201T210109Z-bd313079/verdict.json` | **J15** |
+| **R1** | `resultats/validation_externe/adaptyv_egfr/R1/20261201T210935Z-bd313079/verdict.json` | **J16** |
+
+Les quatre sortent en **5 `CONFORMITE` avec verdict écrit** : le couple « code
+non nul + verdict présent » est le cas **normal** prévu par le gel, non un
+résultat manquant.
+
+**Le résultat, en une ligne** : sur R2, **16 colonnes sur 50** en
+`SEPARATION_ETABLIE`, **les 16 au-dessus de la meilleure ligne de base triviale**
+(`fraction_aromatique`, 0,5959 sans orientation), tête
+**`esm_pll_par_residu@result` à AUC 0,7308**, IC 95 % [0,6631 ; 0,7935]. R1 n'a
+rendu **aucun** verdict de colonne : `SOUS_PUISSANT` et `SANS_VERDICT`, régime
+inscrit au gel le 2026-11-29, **avant** le lancement. Les 16 ne sont pas 16
+résultats indépendants — quatre familles effectives, et c'est une lecture, non
+une mesure : aucune corrélation inter-colonnes n'a été calculée.
+
+### 0.1 LES DEUX DÉCISIONS OUVERTES — ne pas les trancher en exécutant
+
+Les deux sont **non tranchées** par refus par défaut
+(`frontiere_du_gel.comment_trancher_un_cas_douteux` : « En cas de doute
+persistant, le cas est traite comme un AMENDEMENT »). Les deux appartiennent à
+**Djamal Lasri, datées au journal, hors de toute exécution**, comme à J10. Elles
+ne se tranchent **pas** en lançant quoi que ce soit.
+
+**(1) `scripts/08_valider_externe.py:1724` — `not None` compté comme un
+dépassement.**
+`sum(1 for c in colonnes if not c["auc_sous_le_seuil_detectable"])` compte la
+colonne bloquée de R1, dont le champ est `null` faute d'être évalué.
+→ **Changerait un chiffre consigné : le compte de substitution de R1 passe de
+2 à 1**, dans les **deux** verdicts de R1. Le chiffre juste est 1
+(`vdw_mean@classeur`, 0,6942) ; la seconde unité était
+`desolv_best_par_residu@classeur`, bloquée, AUC 0,5043.
+→ **N'atteint aucune AUC, aucune borne, aucun verdict de colonne, et pas R2** :
+les **16 de R2 sont sûres par mécanisme** (`.count` sur une chaîne, égalité et
+non véracité), et le défaut est le **seul de sa classe** dans le script —
+établi par le balayage exhaustif de J18, 74 agrégations recensées.
+→ Si la correction est retenue : R1 relancé une **troisième** fois sous
+**nouvelle déclaration**, cinquième verdict, ancien chiffre conservé au journal.
+
+**(2) `scripts/08_valider_externe.py:2128` — un témoin bloqué entrerait dans le
+`max`.**
+`evaluer_temoin` pose `statistique_sans_orientation` **inconditionnellement** :
+un témoin bloqué pour incohérence de signe pourrait **devenir la barre** sans
+qu'aucun intervalle ait été calculé sur lui, et ne serait pas compté par
+`bloquees` — **le code retour resterait 0**.
+→ **Ne changerait aucun chiffre consigné.** Le cas est **non réalisé** :
+vérifié sur les quatre verdicts, les **20** enregistrements de témoins portent
+`coherence_de_signe.verifiee: true`.
+
+**Sous ce gel, les seules actions disponibles sont** : relancer à l'identique —
+désormais sans objet, le déterminisme étant établi champ par champ sur les deux
+tours, flottants compris ; ou trancher ces deux points. **Toute autre action est
+un amendement**, et l'amendement n'est pas seulement interdit, il est
+**impossible à écrire** : `garde_d_immuabilite` ne se déclenche que sur
+`statut == "gele"`, et le seul moyen de la contourner est l'édition interdite.
+
+### 0.2 LES CINQ LIMITES CONSIGNÉES — réparables par un protocole 09 seulement
+
+Énumérées à l'entrée J17, chacune **avec le texte du gel qui en interdit la
+réparation**. Quatre sont ouvertes, la cinquième est résolue et figure pour
+qu'on ne la cherche pas :
+
+| | limite | ce qui interdit la réparation |
+|---|---|---|
+| **(a)** | les deux lectures de sensibilité ne sont **pas calculées** — `null` nu sur les 26 colonnes de R1, où le cas b compte pourtant **20 designs** et a donc un objet | la forme des **champs de sortie** est figée (`ce_que_le_gel_fige`) |
+| **(b)** | **`sha256_code` est aveugle à `scripts/`** : il n'empreinte que `src/criblage/**/*.py`, 40 fichiers. **Comparer deux `sha256_code` NE PROUVE PAS que le code est identique** — démontré par deux artefacts à J15. Le seul rattachement complet est `git.commit`, et il ne vaut que si l'arbre est propre au lancement | étendre le périmètre change la valeur d'un champ figé |
+| **(c)** | le remède affiché par le contrôle de signe est de la **prose héritée du gel 07** (affinité Vina, agrégation « max »), inapplicable au 08. Sans effet sur un chiffre | `heritage.regle` : le 08 ne modifie ni le gel 07 ni aucun module de `src/criblage/` |
+| **(d)** | la **ventilation de l'incertitude est absente des colonnes** : cinq champs calculés mais hors des 62 de `sorties.champs`. Les témoins les portent — asymétrie du chemin d'écriture, non exigence du gel | mêmes « champs de sortie » figés ; 62 → 67 |
+| **(e)** | *signalement du cas unilatéral inverse* — **RÉSOLU** à J14, a tiré à J15 : 8 colonnes sur R2 | — |
+
+> **La voie qui rouvre est un PROTOCOLE 09 SUCCESSEUR, pas un amendement du
+> 08** — héritant par `heritage`, avec `gel_source`, `gel_source_version` et
+> `gel_source_sha256`, blocs importés verbatim, vérification par égalité simple
+> d'objets JSON. Épingler l'empreinte du gel source rend tout écart
+> **détectable** au lieu d'ajustable en silence.
+
+Il porterait les **quatre décisions demandées et refusées à J10** (motifs
+reconnus solides, consignés intacts), plus ce que la clôture ajoute : le
+périmètre de `sha256_code`, un libellé de contrôle de signe propre au 08, et la
+règle générale que le point 0 fait apparaître — **un champ non évalué ne doit
+jamais pouvoir entrer dans un compte**. Condition de forme, posée dès J10 :
+écrire **d'abord** la procédure manquante — quel statut porte un gel en cours de
+succession, où s'inscrit l'empreinte nouvelle sans réécrire une entrée passée,
+dans quel ordre le `.md` et le `.sha256` se régénèrent. **Tant que cette
+procédure n'est pas écrite, rien ne s'improvise.**
+
+### 0.3 La frontière du gel est désormais dans l'outil
+
+`.claude/settings.json` datait du 2026-09-25 et autorisait l'édition de
+`protocoles/` et de `src/` — ce que le gel interdit. Depuis le 2026-12-02 il
+refuse `Edit(/protocoles/**)`, `Edit(/resultats/**)` et `Edit(/src/criblage/**)`,
+et met les deux scripts du protocole en `ask`. **Ce fichier ne fait pas partie du
+gel** : il ne décide rien du protocole, il contraint l'outil. La frontière est
+ainsi opposable à tout clone du dépôt, et non plus à la seule vigilance de
+l'opérateur.
+
+---
+
+## 0 bis. L'AMARRAGE D'`esr1` — toujours interrompu, protocole 07
+
+**Inchangé depuis le 2026-10-05** : rien n'a été relancé entre cette date et
+l'ouverture du protocole 08 le 2026-11-29, et les **6 354** poses sont toujours
+au disque. Ce qui suit reste la procédure de reprise.
 
 L'amarrage du jeu complet d'`esr1` a été **arrêté le 2026-10-05 à 12:29** à
 **6 354 / 21 058 ligands** (30,2 %), machine éteinte pour déplacement. Arrêt
@@ -103,6 +227,9 @@ verdict négatif documenté est un résultat livrable du projet.
 | `protocoles/07_validation.md` | protocole, **version 0.13.0**, gelé le 2026-09-25 |
 | `protocoles/07_validation.gel.json` | valeurs opérationnelles, version 0.9.0 |
 | `protocoles/07_validation.sha256` | empreinte du document |
+| `protocoles/08_validation_externe.md` | protocole **08**, validation externe hors étalonnage, empreinte `739287bd…` |
+| `protocoles/08_validation_externe.gel.json` | **version 0.15.0**, empreinte `bd313079…`, statut `gele` depuis le 2026-12-01 — **clos**, voir §0 |
+| `protocoles/08_validation_externe.sha256` | empreinte du document |
 
 Toute modification du document s'accompagne de la mise à jour de son empreinte
 **dans le même commit** (§0.4), et d'une entrée de journal datée.
@@ -507,6 +634,23 @@ Ce projet a une exigence inhabituelle, et elle est le cœur du travail :
 
 - **Ne jamais affirmer un chiffre sans l'avoir mesuré.** Six défauts de ce type
   ont été commis et consignés ; chacun avait la même forme.
+  **Un septième, daté du 2026-12-02, et il est instructif parce qu'il était
+  inscrit dans un gel.** J'avais annoncé, depuis l'étape I et jusque dans
+  `frontiere_du_gel.exemple_d_amendement` du gel 08 — version 0.13.0, écrite
+  **avant** le gel — que « le jackknife est degenere a 8 positifs » et que
+  c'était l'amendement probable. **Sans l'avoir vérifié.** L'étape J16 l'a
+  mesuré : à 8 positifs, sur les **25** colonnes à bornes de R1, le BCa est
+  **calculable partout** — zéro non calculable, les 18 alertes empruntant toutes
+  la branche « désaccord chiffré » et aucune la branche « BCa non calculable ».
+  L'exemple était faux **deux fois** : le cas était déjà traité par
+  l'implémentation, et il ne se présente même pas. **Il reste en place**, le
+  corriger étant un amendement du protocole : un défaut connu, reconnu, laissé
+  et démenti au journal — le traitement que ce dépôt a déjà appliqué deux fois.
+  *Le coût réel d'un chiffre non mesuré : celui-là a servi d'exemple canonique
+  de ce qu'est un amendement, dans le gel lui-même, jusqu'à ce qu'on le mesure.*
+  (Ce compteur est celui de ce tiret ; il ne se confond pas avec le « sixième
+  défaut » de l'étape J17, qui compte les défauts trouvés depuis le gel 08 et
+  qui est, lui, de la **troisième** forme ci-dessous.)
 - **Un essai de validation se dimensionne par le mode de défaillance cherché**,
   pas par la commodité. *Un essai qui ne peut pas échouer ne valide rien.*
   Exemples réels : 20 actifs triés par nom ne pouvaient pas révéler un biais de
