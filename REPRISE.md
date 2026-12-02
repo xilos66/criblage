@@ -114,8 +114,8 @@ qu'on ne la cherche pas :
 Il porterait les **quatre décisions demandées et refusées à J10** (motifs
 reconnus solides, consignés intacts), plus ce que la clôture ajoute : le
 périmètre de `sha256_code`, un libellé de contrôle de signe propre au 08, et la
-règle générale que le point 0 fait apparaître — **un champ non évalué ne doit
-jamais pouvoir entrer dans un compte**. Condition de forme, posée dès J10 :
+règle générale que le **point 0 de l'entrée J17** fait apparaître — **un champ
+non évalué ne doit jamais pouvoir entrer dans un compte**. Condition de forme, posée dès J10 :
 écrire **d'abord** la procédure manquante — quel statut porte un gel en cours de
 succession, où s'inscrit l'empreinte nouvelle sans réécrire une entrée passée,
 dans quel ordre le `.md` et le `.sha256` se régénèrent. **Tant que cette
@@ -600,30 +600,62 @@ plus suspecte d'être un effet de jeu.
 
 ## 11. Ce qui reste à faire
 
-1. **Décider si l'étape 6 a un objet.** La règle est déclarée (§9 bis) ; la
-   mesure qui l'applique est en production depuis le 2026-10-04 sur le jeu
-   complet d'`esr1`. **Ne pas rouvrir la règle au vu du résultat.**
-2. Produire les **jeux complets** de ligands (58 670 parentes, ≈ 1 672 cœur-h
-   d'amarrage, ≈ 5 jours sur 14 travailleurs). `esr1` en cours ; `aces` et
-   `casp3` restent à produire, et ne peuvent l'être qu'une fois les paramètres
-   des étapes 1 à 6 figés et empreintés (§10.2 du protocole).
-3. Écrire l'**étape 7**, qui exige tout ce que `metriques_reglage` n'a pas :
-   bootstrap stratifié, contrôle BCa, quatre lignes de base, métriques
-   secondaires, contrôles de biais, règle de décision, écart de déduplication.
-4. ~~Porter le **contrôle d'empreinte du §0.4**.~~ **Fait** le 2026-10-05
+1. **Trancher les deux décisions ouvertes du protocole 08** — la ligne 1724 et
+   le témoin bloqué de la ligne 2128, détaillées au **§0.1** avec ce que chacune
+   changerait ou non aux chiffres consignés. Ce sont les seules actions encore
+   disponibles sous le gel 08, et elles appartiennent à Djamal Lasri, **datées au
+   journal, hors de toute exécution**. Rien ne se tranche en lançant.
+2. **Décider si l'étape 6 a un objet.** La règle est déclarée (§9 bis) et ne se
+   rouvre pas au vu du résultat. **Mais la mesure qui l'applique n'a pas eu
+   lieu** : elle demandait le jeu complet d'`esr1`, et l'amarrage s'est arrêté à
+   **30,2 %** le 2026-10-05 (§0 bis). Elle reprend avec lui, pas avant.
+   *Correction du 2026-12-02.* Ce point annonçait « la mesure qui l'applique est
+   en production depuis le 2026-10-04 sur le jeu complet d'`esr1` ». **Aucun
+   artefact ne porte cette mesure, à aucune date et sur aucun jeu**, et elle n'a
+   pas d'implémentation : il n'existe pas de `scripts/06_*` — les scripts passent
+   de 05 à 07 — et `src/criblage/consensus/` ne contient qu'un `__init__.py`. Le
+   seul artefact de consensus du dépôt est `diagnostic_consensus`, dans le
+   rapport de l'étape 5, **sous-échantillon 3:1**, AUC ponctuelles, daté des
+   2026-09-30 et 2026-10-01 — un *diagnostic*, nommé tel, quand le §9 bis exige
+   le jeu complet, un bootstrap apparié et 10 000 réplicats. Ce qui était
+   effectivement en production le 2026-10-04 à 22:14 est **l'amarrage** du jeu
+   complet, premier prérequis de la mesure : arrêté le 2026-10-05 à 12:29 à
+   6 354 / 21 058, dernière écriture à 12:23, et **rien d'écrit sous `data/` ni
+   `resultats/` entre le 2026-10-06 et le 2026-11-28**. Le commit `44a53e7`, qui
+   consignait cet arrêt, n'a pas corrigé ce point.
+   **Le doute qui reste, nommé plutôt que levé** : si « en production »
+   désignait l'amarrage, la phrase était vraie à l'écriture (entrée en `bfa0fce`
+   le 2026-10-04) et devenue fausse le lendemain — un défaut de tenue ; si elle
+   désignait la mesure, elle était **aspirationnelle dès l'écriture**. Le texte
+   d'origine ne permet pas de trancher, et il n'est pas tranché ici.
+3. Produire les **jeux complets** de ligands (58 670 parentes, ≈ 1 672 cœur-h
+   d'amarrage, ≈ 5 jours sur 14 travailleurs). `esr1` **interrompu**, 6 354 /
+   21 058 ; `aces` et `casp3` restent à produire, et ne peuvent l'être qu'une
+   fois les paramètres des étapes 1 à 6 figés et empreintés (§10.2 du protocole).
+4. ~~Écrire l'**étape 7**.~~ **Fait le 2026-10-05** : écrite *et* exécutée de
+   bout en bout sur le sous-échantillon d'`esr1`, code 0, avec bootstrap
+   stratifié, contrôle BCa, quatre lignes de base, métriques secondaires,
+   contrôles de biais, règle de décision et écart de déduplication. Trois défauts
+   trouvés à ce passage, qu'aucune épreuve de refus ne révélait (§9 ter).
+   **Jamais exécutée sur un jeu complet**, dont le coût n'est pas mesuré.
+5. ~~Porter le **contrôle d'empreinte du §0.4**.~~ **Fait** le 2026-10-05
    (`validation/gel.py`), avec un cinquième contrôle de cohérence document/gel
    que le protocole ne prévoyait pas.
-5. Mesurer **σ d'amarrage sur `aces` et `casp3`**, sous-échantillon 3:1,
+6. Mesurer **σ d'amarrage sur `aces` et `casp3`**, sous-échantillon 3:1,
    dispositif entièrement déclaré au journal le 2026-10-04 — **après** la
    décision sur l'étape 6, pour rendre la question du §10.2 sans objet plutôt
    que discutable. Ne consomme pas le passage unique du §10.3 :
    `diagnostiquer_reproductibilite.py` n'écrit pas de `verdict.json`, et c'est
    structural. Inscription au registre `journal/evaluations.md` obligatoire.
-6. **Contrôle de cohérence document/gel**, point ouvert du 2026-10-04 : aucun
-   contrôle ne compare le protocole à son gel. Les empreintes protègent contre
-   une modification non déclarée, pas contre une incohérence interne — c'est
-   ainsi que le §13 a pu affirmer neuf jours durant un statut que le gel avait
-   quitté. À trancher avec le §0 de l'étape 7.
+7. ~~**Contrôle de cohérence document/gel**, point ouvert du 2026-10-04.~~
+   **Fait** : `controler_coherence_document_gel`,
+   `src/criblage/validation/gel.py:159`, cinquième contrôle du §0 — **le même que
+   celui du point 5**. Le §5 (tableau des modules de l'étape 7) et le §10 le
+   donnaient déjà fait, quand ce point le laissait « ouvert » et « à trancher » :
+   **contradiction interne au document, non simple doublon.** Les empreintes
+   protègent contre une modification non déclarée, pas contre une incohérence
+   interne : c'est ainsi que le §13 avait pu affirmer neuf jours durant un statut
+   que le gel avait quitté.
 
 ---
 
