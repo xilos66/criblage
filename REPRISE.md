@@ -305,7 +305,7 @@ primitives.
 | `incertitude.py` | bootstrap stratifié, IC percentile, **BCa par jackknife en forme exacte** (O(1) par valeur au lieu de 21 046 recalculs), arbitrage des deux bornes |
 | `metriques.py` | primaire et dix secondaires ; les **trois dénominateurs** de la décision du 2026-10-05 |
 | `lignes_base.py` | les quatre lignes du §8, dont la régression logistique hors-pli |
-| `biais.py` | §9 : asymétrie chimique exacte, grappes de Butina, AUC pondérée |
+| `biais.py` | §9 ter : asymétrie chimique exacte, grappes de Butina, AUC pondérée |
 | `discipline.py` | §10.6 et le **registre lisible par machine** `journal/evaluations.json` |
 | `verdict.py` | la règle du §7, et le refus d'écrire un verdict dont un champ n'est pas calculable |
 
@@ -321,9 +321,35 @@ primitives.
 | 3 — filtrage | **fait**, régime C, zéro rejet, artefact +0,000000. **Jeu complet d'`esr1` fait** le 2026-10-04 : 0 rejet sur 21 058 états, 0 sur 21 036 parentes, conforme à l'attente du gel |
 | 4 — amarrage | **fait comme outil**. Jeu complet d'`esr1` **interrompu à 6 354 / 21 058** le 2026-10-05 à 12:29 (voir §0). Graine 20260929, travail `data/amarrage/esr1/complet/m_6.5`, stable et reprenable. Cadence 451 ligands/h, 0,0310 cœur-h/ligand contre 0,0285 prédit. **Vina n'écrit pas ses poses atomiquement** : vérifier avec `verifier_poses.py` avant toute reprise |
 | 5 — rescoring | **fait sur le sous-échantillon**. Voir §9 |
-| 6 — consensus | **n'existe pas, et n'a pas d'objet démontré** (§9). La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
+| 6 — consensus | **n'existe pas, et son objet N'EST PAS MESURÉ** (§9 et note ci-dessous). La formule d'origine, conservée ici, disait « n'a pas d'objet démontré » — elle affirmait plus que ce qui est établi. La règle qui décidera de son sort est **déclarée depuis le 2026-10-04**, avant la mesure (§9 bis) |
 | 7 — validation | **écrite ET exécutée de bout en bout** le 2026-10-05, sur le sous-échantillon d'`esr1`, code 0. Trois défauts trouvés à ce premier passage, qu'aucune épreuve de refus ne révélait (voir §9 ter). 22/22 contrôles légers éprouvés ; le §6 et le §3 éprouvés séparément |
 | §8 — diagnostic | **fait**. σ(AUC) = 0,002626 contre demi-largeur d'IC 0,025718, rapport 10,2 %. Exhaustivité figée à **8** pour les trois cibles. Déterminisme vérifié : 1 530/1 530 scores identiques |
+
+> ### ⚠ NOTE DU 2026-12-03 sur la ligne « 6 — consensus ». Décision du 2026-12-02, issue (ii)
+>
+> La formule d'origine — « n'a pas d'objet démontré » — est **conservée dans la
+> ligne ci-dessus** et n'est pas effacée. Elle est annotée parce qu'elle affirmait
+> une absence, quand ce qui est établi est une **absence de mesure** : le constat
+> du §9 repose entièrement sur quatre intervalles de confiance **jamais calculés**,
+> dont le code n'existe pas. Établissement aux entrées **J19 et J20** de
+> `journal/decisions.md`, décision à l'entrée **J22**.
+>
+> **« NON MESURÉ » N'ENGAGE PAS À CONSTRUIRE L'ÉTAPE 6**, et c'est le point qu'une
+> lecture rapide inverserait. Les deux moitiés de la ligne sont **compatibles et
+> toutes deux vraies** :
+>
+> - **« n'existe pas »** est un fait de code, vérifié : il n'y a pas de
+>   `scripts/06_*`, et `src/criblage/consensus/__init__.py` ne contient aucune
+>   fonction. Ce fait n'est **pas** annoté — il tient.
+> - **« son objet n'est pas mesuré »** est un fait de dossier : rien dans le dépôt
+>   ne soutient ni l'utilité de cette étape, **ni son inutilité**.
+>
+> Ce que la note retire est donc une **justification**, pas une décision. La règle
+> du §9 bis reste la seule chose qui décidera du sort de l'étape 6, elle est
+> déclarée depuis le 2026-10-04, et **elle n'est pas rouverte ici** : la mesurer
+> pour de vrai relève d'un **protocole 09 successeur**, l'issue (i) de J19, qui
+> demande du code inexistant et porterait sur un jeu de portée déclarée moindre
+> que celle que le §9 bis exige.
 
 ---
 
@@ -497,6 +523,73 @@ pas d'objet démontré, et ce constat est **consigné avant toute conception** �
 c'est la seule chose qui empêchera plus tard de chercher la variante de
 consensus qui sauve le résultat.
 
+> ### ⚠ NOTE DU 2026-12-03 — CE CONSTAT N'EST PAS MESURÉ. Décision du 2026-12-02, issue (ii)
+>
+> Rien n'est effacé ci-dessus : le tableau, les quatre différences et la phrase
+> restent. Ce qui est retiré est leur **statut d'établi**. Établissement complet
+> aux entrées **J19 et J20 du 2026-12-02** de `journal/decisions.md`, et décision
+> à l'entrée **J22** ; les preuves ne sont pas dupliquées ici.
+>
+> **« NON MESURÉ » N'EST PAS « FAUX ».** Les quatre différences sont
+> peut-être indistinguables de zéro — **c'est même l'issue attendue**, le §9 bis
+> ci-dessous ayant porté *avant tout calcul* la prédiction d'un IC ≈ [+0,0020 ;
+> +0,0072], distinguable mais sous le seuil d'ampleur. Ce qui est établi est
+> qu'**aucun artefact du dépôt ne le soutient**.
+>
+> **Les quatre intervalles de confiance n'ont jamais été calculés.** Zéro
+> occurrence dans l'historique toutes branches, aucun fichier supprimé, et **le
+> code n'existe pas** : ni `src/criblage/validation/incertitude.py:163` ni
+> `src/criblage/validation/metriques_reglage.py:127` ne prennent deux vecteurs de
+> scores sur les mêmes parentes, et aucune ne rend une différence. Or **la phrase
+> en gras ci-dessus repose entièrement sur eux** — une différence observée ne dit
+> rien seule.
+>
+> **Deux des quatre AUC du tableau sont CONTREDITES, et non simplement non
+> soutenues** — par **quatre fichiers, sur trois chemins d'écriture et deux
+> exécutions** :
+>
+> | | écrit ci-dessus | artefacts | |
+> |---|---|---|---|
+> | vina | 0,798696 | 0.798696 | **concorde** |
+> | vinardo | 0,786087 | 0.786034 | **CONTREDITE** |
+> | consensus, moyenne des rangs | 0,803317 | 0.803301 | **CONTREDITE** |
+> | consensus, scores centrés-réduits | 0,802597 | 0.802597 | **concorde** |
+>
+> **Les quatre estimations ponctuelles sont les soustractions de ce tableau, et
+> le partage est INÉGAL — trois empoisonnées, une saine.** Par la règle inscrite
+> à J20 : un chiffre dérivé est sain si sa source concorde, empoisonné si sa
+> source est démentie.
+>
+> | différence | écrite | depuis les artefacts | |
+> |---|---|---|---|
+> | consensus (rangs) − vina | +0,00462 | +0,004605 | empoisonnée |
+> | consensus (centrés) − vina | +0,00390 | +0,003901 | **SAINE** |
+> | vinardo − vina | −0,01261 | −0,012662 | empoisonnée |
+> | entre les deux variantes | +0,00072 | +0,000704 | empoisonnée |
+>
+> La deuxième est mieux que dérivable : `data/rescoring_execution.log` l'émet
+> **littéralement**, à `+0.003901`. La première y figure aussi — mais à
+> `+0.004605`, c'est-à-dire **pas** la valeur écrite ci-dessus.
+>
+> **CE QUI TIENT DANS CE MÊME §9, et il ne faut pas lire la note plus largement
+> qu'elle ne porte : le §9 est MIXTE, pas faux en entier.** Spearman **0,83602**,
+> Kendall **0,65046** et les **46,9 %** ont du **code** —
+> `scripts/05_rescorer.py:337-373` — **et un artefact** qui les porte aux trois
+> valeurs exactes, `data/rescoring_execution.log`. **Ils concordent.** Deux des
+> quatre AUC concordent également, dont `vina`. La divergence entre les fonctions
+> de score, qui est ce que ce paragraphe établit de plus utile, **est mesurée**.
+>
+> **Ce que la note n'atteint pas** : le principe que la comparaison pertinente est
+> **appariée**, invoqué plus bas et cité par le protocole 08 gelé, est un argument
+> de méthode et ne dépend d'aucun de ces chiffres. En revanche l'**erreur type
+> marginale 0,0145** du dernier paragraphe n'est portée par aucun artefact — les
+> seules correspondances trouvées sous `data/` sont fortuites, dans des jeux
+> d'entrée tiers, et refusées comme provenance.
+>
+> **CE QUE LA NOTE N'ÉTABLIT PAS** : elle n'établit pas que l'abandon de l'étape 6
+> fût erroné. Elle établit qu'**il n'est pas justifié par ce qui est inscrit**, et
+> c'est tout ce qu'on sait.
+
 **Ce que le constat ne dit pas** : il ne dit pas que le consensus est inutile en
 général. Il dit qu'il n'apporte rien de distinguable **sur ce sous-échantillon de
 1 532 parentes à 3:1**. Le jeu complet d'`esr1` compte 21 068 états pour 21 046
@@ -574,7 +667,7 @@ pipeline − propriétés = **−0,0943**, négatif et non seulement faible. Le 
 écrit en toutes lettres qu'*une réussite éventuelle ne peut pas être attribuée à
 l'amarrage*. **Le rescoring n'apporte rien** : −0,0014 contre le score brut.
 
-Ce qui l'explique, mesuré au §9 : similarité au plus proche voisin **0,6775**
+Ce qui l'explique, mesuré à ce passage : similarité au plus proche voisin **0,6775**
 entre actifs contre **0,2003** des actifs aux leurres, écart **+0,4772**. C'est
 le biais topologique des leurres DUD-E, déclaré au §12.4 du protocole et
 désormais **mesuré sur nos données**. Et 383 actifs ne forment que **251

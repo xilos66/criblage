@@ -7279,3 +7279,163 @@ de R1 relève d'une déclaration à écrire, et il n'est pas anticipé ici.
 
 `eprouver_controles.py` a tourné en **mode léger** : le §6 et le §3 n'y sont **pas** éprouvés, et le dire
 fait partie du résultat.
+
+---
+
+## 2026-12-03 — J22. Décision du 2026-12-02 : le sort du §9 est tranché par l'ISSUE (ii), annoter comme non mesuré
+
+**Décidé par Djamal Lasri le 2026-12-02, hors de toute exécution.** Aucun lancement. Le gel ne bouge pas,
+`noyau.py` ne bouge pas, aucun verdict n'est réédité. Empreinte du gel inchangée : `bd313079…`.
+
+**Une note de tenue, parce que c'est la classe de défaut que ce registre corrige depuis J19 :** la
+décision est datée du **2026-12-02**, l'inscription et l'annotation sont faites le **2026-12-03**. Les
+deux dates sont portées plutôt que confondues, et les notes posées dans `REPRISE.md` portent la date de
+leur écriture, non celle de la décision qu'elles citent.
+
+### 1. LA DÉCISION
+
+Des trois issues énumérées à J19, c'est **(ii)** qui est retenue : **retirer au constat son statut
+d'établi et l'annoter comme non mesuré**, sans effacer ni les chiffres ni les phrases.
+
+### 2. LE MOTIF, et il porte sur ce qui distingue les trois issues
+
+**Pourquoi pas (iii) — laisser et démentir au journal seulement.** L'issue (iii) est le traitement
+réservé à ce qui **ne peut pas être corrigé**, et les trois précédents du dépôt le montrent : l'exemple
+du **§11 du gel**, où la clause contrariée est maintenue parce qu'un gel opposable ne se réécrit pas ; le
+**remède hérité du 07**, figé depuis le 2026-09-25 ; et la **ligne 1724**, refusée hier parce que la
+corriger serait un amendement sur gel gelé. Dans ces trois cas le démenti au journal est tout ce qui
+reste. **Le §9 n'est dans aucun de ces cas** : c'est de la prose éditable, dans un fichier qui n'est ni
+gelé ni opposable, et dont la discipline propre est d'annoter. Appliquer (iii) à un texte qu'on peut
+annoter serait emprunter à la contrainte une excuse qu'elle ne donne pas.
+
+**Et une raison qui n'existait pas avant hier.** Depuis l'annotation du **§7 et du §10** le 2026-12-02,
+laisser le §9 intact ne serait plus une abstention : ce serait produire **exactement la contradiction
+interne que J19 a retirée du §11**. Des affirmations non soutenues annotées d'un côté, **la plus lourde
+de toutes non annotée** de l'autre — celle qui a justifié l'abandon d'une étape entière. Cela se lirait
+comme une **annotation sélective**, et une annotation sélective est pire qu'aucune : elle fait croire que
+ce qui n'est pas annoté a été vérifié.
+
+**Pourquoi pas (i) — mesurer pour de vrai sur le sous-échantillon 3:1.** Cette issue ne se referme pas,
+elle **rejoint le protocole 09**. Elle demande du **code qui n'existe pas** — J19 l'a établi : ni
+`src/criblage/validation/incertitude.py:163` ni
+`src/criblage/validation/metriques_reglage.py:127` ne prennent deux vecteurs de scores sur les mêmes
+parentes, et aucune ne rend une différence. Et elle produirait une mesure de **portée déclarée moindre**
+que celle que le §9 bis exige : 1 532 parentes à 3:1 et 2 000 réplicats, là où la règle qui décide porte
+sur 21 046 parentes à 54:1 et 10 000 réplicats. Mesurer au rabais la grandeur dont dépend une décision
+déjà prise serait du travail dont le résultat ne pourrait rien conclure.
+
+### 3. CE QUI EST ÉTABLI, ET LE PARTAGE EXACT — le §9 est MIXTE
+
+C'est le point que l'annotation doit porter sans glisser, et il a été remesuré ce jour, par chemin
+explicite sous `data/` et `resultats/`.
+
+**Les quatre AUC du tableau : deux concordent, deux sont contredites.**
+
+| | document | artefacts | |
+|---|---|---|---|
+| vina | 0,798696 | 0.798696 | **CONCORDE** |
+| vinardo | 0,786087 | 0.786034 | **CONTREDITE** |
+| consensus, moyenne des rangs | 0,803317 | 0.803301 | **CONTREDITE** |
+| consensus, scores centrés-réduits | 0,802597 | 0.802597 | **CONCORDE** |
+
+Les valeurs d'artefact sont portées par **quatre fichiers, sur trois chemins d'écriture et deux
+exécutions** (J19). Les deux divergences ne sont donc pas « non soutenues » : elles sont **contredites**.
+
+**Les quatre estimations ponctuelles : TROIS empoisonnées, UNE saine.** Par la règle de la cinquième
+catégorie inscrite à J20 — un chiffre dérivé est sain si sa source concorde, empoisonné si sa source est
+démentie — et le partage est **inégal**, ce que J19 n'avait pas détaillé :
+
+| différence | écrite | depuis les artefacts | statut |
+|---|---|---|---|
+| consensus (rangs) − vina | +0,00462 | +0,004605 | **empoisonnée** (source `rangs` démentie) |
+| consensus (centrés) − vina | +0,00390 | +0,003901 | **SAINE** — les deux sources concordent |
+| vinardo − vina | −0,01261 | −0,012662 | **empoisonnée** (source `vinardo` démentie) |
+| entre les deux variantes | +0,00072 | +0,000704 | **empoisonnée** (source `rangs` démentie) |
+
+La deuxième est **mieux que dérivable** : `data/rescoring_execution.log` l'émet **littéralement**, à
+`+0.003901`. La première y figure aussi, mais à `+0.004605` — c'est-à-dire **pas** la valeur écrite au
+document, et l'écart est exactement celui qu'un tableau démenti produit.
+
+**Les quatre intervalles : jamais calculés.** Zéro occurrence dans l'historique toutes branches, aucun
+fichier jamais supprimé, aucun code n'existe. C'est la **troisième** catégorie, la seule qu'aucune
+arithmétique ne rattrape — et c'est sur eux **seuls** que repose « aucune des quatre différences n'est
+distinguable de zéro ».
+
+**Et ce qui TIENT dans le même §9, mesuré et concordant** : Spearman **0,83602**, Kendall **0,65046**,
+même pose retenue **46,9 %**. Le code existe — `scripts/05_rescorer.py:337-373`, `spearmanr`,
+`kendalltau`, `fraction_meme_pose_retenue` — et `data/rescoring_execution.log` les porte aux trois
+valeurs exactes. **Le §9 n'est pas faux en entier, et l'annotation ne doit pas le laisser croire.**
+
+**Deux chiffres du §9 qu'aucun artefact ne porte, et le motif du refus de provenance.** L'erreur type
+marginale **0,0145** et la similarité au plus proche voisin **0,6775** ne sont portées par aucune sortie
+du pipeline. Les seules correspondances trouvées sous `data/` sont **fortuites et refusées comme
+provenance**, au même titre que `destress_binder_only.csv` l'avait été à J20 : une colonne DeStress d'un
+jeu d'entrée tiers, un identifiant ChEMBL, des coordonnées de conformère. Une correspondance de chiffres
+dans un jeu qu'on n'a pas produit n'est pas une mesure.
+
+### 4. CE QUE LE GEL 08 PREND AU §9, et qui n'est pas touché
+
+Deux renvois externes entrent dans le §9, **tous deux dans le protocole 08 gelé** :
+`protocoles/08_validation_externe.gel.json:439` et `protocoles/08_validation_externe.md:417`. Ils y
+prennent **une seule chose** : « le gel 07 enseigne que la comparaison pertinente est alors **appariée** ».
+
+**C'est le principe d'appariement, et il n'est pas parmi les chiffres non soutenus.** Il ne dépend
+d'aucune des quatre différences ni d'aucun intervalle : c'est un argument de méthode, et le gel 08 s'en
+sert précisément pour **déclarer qu'il n'impose pas** de test apparié. L'annotation du §9 ne l'atteint
+donc pas, et **le gel n'a rien à réexaminer**. Ce qui serait atteint, si on allait plus loin, est la
+phrase voisine qui chiffre l'erreur type marginale à 0,0145 — non portée, voir ci-dessus — mais le gel
+**ne la cite pas**.
+
+Le troisième renvoi externe, celui de `protocoles/08_validation_externe.gel.json:398` et de
+`protocoles/08_validation_externe.md:347`, vise le **§9 ter** et non le §9 : il n'est pas concerné.
+
+### 5. CE QUE L'ANNOTATION N'ÉTABLIT PAS
+
+Elle n'établit pas que les quatre différences soient distinguables de zéro. **C'est même l'issue
+attendue** : le §9 bis portait avant tout calcul la prédiction d'un IC ≈ [+0,0020 ; +0,0072], donc
+distinguable mais sous le seuil d'ampleur, et le §12 interdit de confondre « non mesuré » avec « faux ».
+Elle n'établit pas que l'abandon de l'étape 6 fût erroné — **elle établit qu'il n'est pas justifié par ce
+qui est inscrit**, et c'est tout ce qu'on sait, comme J19 le disait déjà.
+
+Elle n'établit rien non plus sur le **§9 ter**, le **§10** et le **§9 bis** eux-mêmes, qui ne sont pas
+rejugés ici : le §9 bis **déclare** sa règle sans prétendre l'avoir mesurée, et cette déclaration-là est
+tenue.
+
+### 6. CE QUI RESTE
+
+**Aucune décision ouverte sur ce point.** Les trois de la clôture du 08 sont désormais toutes
+instruites : la ligne 2128 tranchée le 2026-12-02, la ligne 1724 refusée le même jour comme amendement,
+le sort du §9 tranché ici. Ce qui subsiste n'est plus une décision mais une **réparation hors de ce
+protocole** : la mesure appariée de l'issue (i) et la remise en conformité du champ de la ligne 1724
+relèvent l'une et l'autre d'un **protocole 09 successeur**, et ni l'une ni l'autre n'est engagée.
+
+Le **§7** et le **§10** restent tels qu'annotés le 2026-12-02. Aucun verdict n'est réédité, et le
+verdict J16 reste la référence de R1.
+
+### 7. CE QUI A ÉTÉ ÉCRIT DANS `REPRISE.md`, et deux renvois redressés au passage
+
+Les deux notes sont posées, l'une sous le tableau du §6 et l'autre dans le §9, et **rien n'est effacé** :
+la cellule « 6 — consensus » est remplacée mais **conserve mot pour mot** sa formule d'origine, « n'a pas
+d'objet démontré ». C'était nécessaire et non décoratif — **l'entrée J19 cite cette cellule verbatim**
+(`journal/decisions.md`, §2 de l'entrée du 2026-12-02 sur le §9), et l'effacer aurait fait glisser ce
+renvoi.
+
+Et **deux renvois internes, antérieurs à cette édition**, ont été redressés : ils pointaient vers le §9
+pour du contenu qui est au **§9 ter**. Dormants jusqu'ici, l'annotation du §9 les rendait nuisibles — un
+lecteur qui les suivait tombait sur une section annotée et pouvait croire l'annotation applicable aux
+sorties de `biais.py`, qui sont mesurées et concordantes.
+
+- La cellule `biais.py` de la table des modules de l'étape 7 : « §9 » → « **§9 ter** ». Les trois sorties
+  qu'elle nomme y sont toutes — AUC pondérée par grappe 0,782883, similarité au plus proche voisin
+  0,6775 / 0,2003 / +0,4772, et les 251 grappes de Butina pour 383 actifs.
+- La phrase du §9 ter « Ce qui l'explique, **mesuré au §9** » : le renvoi est **supprimé**, non
+  renuméroté, et remplacé par « mesuré à **ce passage** ». Le motif du choix : « §9 ter » aurait été un
+  renvoi d'une section vers elle-même, et surtout il aurait été **faux dans le même sens** — ces trois
+  chiffres ne sont établis nulle part ailleurs dans le fichier, ils n'apparaissent que dans cette phrase.
+  Aucune des deux sections ne les porte « ailleurs » ; c'est le **passage de l'étape 7** du 2026-10-05
+  que le §9 ter décrit qui les a produits, `biais.py` en étant un module. Le renvoi ne désignait donc
+  aucun lieu : la bonne forme était de ne pas en mettre.
+
+**Correction de renvoi seulement** : aucun chiffre ne change, aucune section n'est ajoutée, aucune
+numérotation ne bouge. Vérifié après édition, répertoires nommés explicitement : les quatre renvois
+internes vers le §9 nu désignent tous du contenu du §9, et **aucun** ne désigne du §9 bis ni du §9 ter.
