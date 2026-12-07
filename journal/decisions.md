@@ -6848,6 +6848,12 @@ jamais existé ici.
 
 #### 1.B — LA POMPE DU FILTRE : 10 sur 18 VÉRIFIÉS EXACTS, 8 irreproductibles par construction
 
+> **À quoi se rapporte chaque dénominateur.** Les **dix-huit** sont les chiffres du groupe
+> *qu'aucun artefact ne portait*, tel que le dénombre le tableau des cinq groupes de J19 ; et les
+> **vingt** cellules évaluées à la main ci-dessous — 5 + 12 + 3 — **ne sont pas toutes dans ces
+> dix-huit**. Dix et vingt ne se comparent donc pas, et leur somme ne se fait pas : sans cette
+> précision, 5 + 12 + 3 = 20 se lit comme un démenti du « 10 sur 18 » du titre.
+
 Ce groupe diffère des deux autres, et c'est ce qui le rend instructif : **le code existe**,
 `src/criblage/filtrage/artefact.py:44`, `auc_artefactuelle_si_regime_a`. La question n'était donc pas
 « a-t-il jamais été calculé » mais « la fonction, lue sans l'exécuter, peut-elle produire la table ».
