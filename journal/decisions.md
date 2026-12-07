@@ -6804,6 +6804,16 @@ comme provenance.
 
 #### 1.A — LE BALAYAGE DE `m` : REPRODUCTIBLE. 8 chiffres sur 11
 
+> **À quoi se rapporte chaque dénominateur.** Les **onze** sont les chiffres du groupe
+> *qu'aucun artefact ne portait* : le tableau des cinq groupes de J19, ci-dessus, définit celui du
+> balayage comme « **écarts entre deux valeurs de `m` et leurs IC** », et ajoute que
+> « `auc_reglage.json` ne porte **qu'une AUC par `m`**, sans IC ni écart ». **Les six AUC du tableau
+> ci-dessous sont donc hors des onze par la définition du groupe**, et non par une lecture de ma part :
+> elles sont précisément ce que les artefacts portaient. **Et les huit s'énumèrent** : les cinq écarts
+> de l'entrée du 2026-09-29, plus `0,00168`, `0,00169` et `0,03380`, détaillés au paragraphe qui suit
+> le tableau. Six et huit ne s'additionnent donc pas, et la coïncidence 6 + 5 = 11 ne doit pas se lire
+> comme un démenti du « 8 sur 11 » du titre.
+
 **C'est l'inverse du §9, et cela se dit aussi nettement que l'inverse.**
 
 Les cinq écarts de l'entrée décisive du **2026-09-29** sont les soustractions exactes du tableau d'AUC
