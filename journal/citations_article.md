@@ -41,13 +41,24 @@ verbatim qui ne dépende pas de la vigilance de celui qui écrit.
 | sujet du commit d'extraction | §9 et §6 annotés comme non mesurés : décision du 2026-12-02, issue (ii), inscrite le 2026-12-03 |
 | Commit de dernière vérification | `266949738d63eb3ad91fe46ba9bc87628dff6d0a`, 2026-12-07 20:27:38 +0100 |
 | sujet du commit de dernière vérification | J20, entrée 1.A : à quoi se rapporte chaque dénominateur, avec la raison |
-| arbre de travail | **NON PROPRE** — voir ci-dessous |
+| arbre de travail | **NON PROPRE** au commit d'extraction — description non consignée (voir ci-dessous) |
 
 Les deux commits sont **deux faits distincts** et l'en-tête les porte
 séparément. Le premier est celui dont les clauses ont été extraites, le
 2026-12-06 ; il ne change pas. Le second est celui contre lequel les
 empreintes et les numéros de ligne ont été recontrôlés, et c'est lui que
 nomme la colonne « vaut au commit » du tableau ci-dessous.
+
+La première rédaction de cet en-tête annonçait une description de
+l'arbre de travail par un renvoi « voir ci-dessous ». Ce renvoi ne
+pointait sur aucun texte : la description n'a jamais été écrite, ce qui
+a été établi le 2026-12-08 par recherche sur l'ensemble du fichier.
+Elle n'est pas reconstituée ici. L'état d'un arbre de travail à une
+date passée ne se retrouve pas depuis le dépôt, et l'écrire de mémoire
+dans un document de provenance serait le défaut même que ce document
+sert à éliminer. Le fait est donc consigné avec son motif, selon la
+règle du gel : un champ sans objet est rendu avec son motif, jamais
+omis.
 
 Empreintes SHA-256 des fichiers cités. **Chaque empreinte vaut au commit
 nommé sur sa ligne, et non dans l'absolu** : un fichier du dépôt bouge, et
