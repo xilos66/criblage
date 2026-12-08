@@ -85,6 +85,14 @@ non effacée : l'effacer ferait perdre la trace que le pont était exact à sa
 date. Les quatre autres fichiers cités sont inchangés entre `2dd9791` et
 `2669497`, vérifié par `git diff`.
 
+Ce pont est un relevé à des commits nommés, et non un miroir de l'arbre
+de travail. Vérifier une empreinte suppose donc de se placer au commit
+que porte sa ligne : `git checkout <commit>` puis `sha256sum`. Un
+fichier cité qui change après ce commit ne rend aucune ligne fausse et
+n'appelle aucun ré-épinglage — la ligne dit à quel commit elle vaut, et
+ce commit ne bouge plus. Le pont n'est mis à jour que lorsqu'on y
+ajoute des citations.
+
 L'empreinte du gel est celle que le protocole déclare et que la garde
 d'immuabilité vérifie. **Elle est reproductible par `sha256sum` sur le
 fichier**, sans outil du dépôt.

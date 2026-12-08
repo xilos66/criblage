@@ -7468,7 +7468,8 @@ fichier n'a jamais été supprimé.
 
 **Décision : ne pas les corriger.** Deux motifs, et le second est le contraignant.
 
-Le premier : le dépôt sera publié sous le nom de son auteur, avec son ORCID, et le courriel de
+Le premier : le dépôt sera publié sous le nom de son auteur, avec son ORCID
+`0009-0009-2375-5346`, et le courriel de
 l'auteur est porté par les 112 commits. Le nom d'utilisateur `xilos` ne divulgue donc rien de plus
 que la paternité du dépôt elle-même, qui est revendiquée et non subie.
 
