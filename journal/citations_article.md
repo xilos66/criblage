@@ -39,8 +39,8 @@ verbatim qui ne dépende pas de la vigilance de celui qui écrit.
 |---|---|
 | Commit d'extraction | `2dd97919a0f32e5fa39937782665a2256c2a92f7`, 2026-12-03 19:06:15 +0100 |
 | sujet du commit d'extraction | §9 et §6 annotés comme non mesurés : décision du 2026-12-02, issue (ii), inscrite le 2026-12-03 |
-| Commit de dernière vérification | `266949738d63eb3ad91fe46ba9bc87628dff6d0a`, 2026-12-07 20:27:38 +0100 |
-| sujet du commit de dernière vérification | J20, entrée 1.A : à quoi se rapporte chaque dénominateur, avec la raison |
+| Commit du dernier contrôle d'ensemble | `266949738d63eb3ad91fe46ba9bc87628dff6d0a`, 2026-12-07 20:27:38 +0100 |
+| sujet du commit du dernier contrôle d'ensemble | J20, entrée 1.A : à quoi se rapporte chaque dénominateur, avec la raison |
 | arbre de travail | **NON PROPRE** au commit d'extraction — description non consignée (voir ci-dessous) |
 
 Les deux commits sont **deux faits distincts** et l'en-tête les porte
@@ -92,6 +92,11 @@ fichier cité qui change après ce commit ne rend aucune ligne fausse et
 n'appelle aucun ré-épinglage — la ligne dit à quel commit elle vaut, et
 ce commit ne bouge plus. Le pont n'est mis à jour que lorsqu'on y
 ajoute des citations.
+
+Ce champ date un contrôle, il n'affirme pas un état : il dit qu'un
+contrôle d'ensemble des empreintes et des bornes a eu lieu à ce commit,
+non qu'il vaut encore. Il ne se met donc pas à jour, et les lignes du
+tableau se défendent par leur propre commit sans lui.
 
 L'empreinte du gel est celle que le protocole déclare et que la garde
 d'immuabilité vérifie. **Elle est reproductible par `sha256sum` sur le
