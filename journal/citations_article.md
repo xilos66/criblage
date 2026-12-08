@@ -37,19 +37,41 @@ verbatim qui ne dépende pas de la vigilance de celui qui écrit.
 
 | | |
 |---|---|
-| commit | `2dd97919a0f32e5fa39937782665a2256c2a92f7` |
-| sujet du commit | §9 et §6 annotés comme non mesurés : décision du 2026-12-02, issue (ii), inscrite le 2026-12-03 |
+| Commit d'extraction | `2dd97919a0f32e5fa39937782665a2256c2a92f7`, 2026-12-03 19:06:15 +0100 |
+| sujet du commit d'extraction | §9 et §6 annotés comme non mesurés : décision du 2026-12-02, issue (ii), inscrite le 2026-12-03 |
+| Commit de dernière vérification | `266949738d63eb3ad91fe46ba9bc87628dff6d0a`, 2026-12-07 20:27:38 +0100 |
+| sujet du commit de dernière vérification | J20, entrée 1.A : à quoi se rapporte chaque dénominateur, avec la raison |
 | arbre de travail | **NON PROPRE** — voir ci-dessous |
 
-Empreintes SHA-256 des fichiers cités :
+Les deux commits sont **deux faits distincts** et l'en-tête les porte
+séparément. Le premier est celui dont les clauses ont été extraites, le
+2026-12-06 ; il ne change pas. Le second est celui contre lequel les
+empreintes et les numéros de ligne ont été recontrôlés, et c'est lui que
+nomme la colonne « vaut au commit » du tableau ci-dessous.
 
-| fichier | SHA-256 |
-|---|---|
-| `protocoles/08_validation_externe.gel.json` | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` |
-| `protocoles/08_validation_externe.md` | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` |
-| `REPRISE.md` | `0f3ecf345ebdbbfe078251edf2a3d49eac88b78f2339e405c63a4f90ec0be807` |
-| `journal/decisions.md` | `c612785f15f5c7c538af4be776817ec0654d941a7d872bb86424b91ea81db2ab` |
-| `scripts/verifier_historique_gel_08.py` | `63fc4c12e4814aadb927221b30c944cc2f91340bca4880aa2352370a8bcf1857` |
+Empreintes SHA-256 des fichiers cités. **Chaque empreinte vaut au commit
+nommé sur sa ligne, et non dans l'absolu** : un fichier du dépôt bouge, et
+une empreinte sans commit a le même défaut qu'une étiquette qui se réécrit.
+C'est la raison pour laquelle le gel du protocole 08 épingle ses sources par
+commit et non par branche ni par étiquette ; la même règle s'applique ici.
+
+| fichier | SHA-256 | vaut au commit |
+|---|---|---|
+| `protocoles/08_validation_externe.gel.json` | `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` | `2dd9791`, inchangé à `2669497` |
+| `protocoles/08_validation_externe.md` | `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe` | `2dd9791`, inchangé à `2669497` |
+| `REPRISE.md` | `0f3ecf345ebdbbfe078251edf2a3d49eac88b78f2339e405c63a4f90ec0be807` | `2dd9791`, inchangé à `2669497` |
+| `journal/decisions.md` | `e6ee1fd367344839d467a4bb2542202e5b3a29f97bb45cb7bad7d708e6a76d29` | **`2669497`** — voir ci-dessous |
+| `scripts/verifier_historique_gel_08.py` | `63fc4c12e4814aadb927221b30c944cc2f91340bca4880aa2352370a8bcf1857` | `2dd9791`, inchangé à `2669497` |
+
+**`journal/decisions.md` a changé après l'extraction, et l'empreinte d'origine
+de ce pont est périmée.** Elle était juste quand ce fichier a été écrit : au
+commit d'extraction `2dd9791`, le registre portait
+`c612785f15f5c7c538af4be776817ec0654d941a7d872bb86424b91ea81db2ab`. Les deux
+entrées J20 du 2026-12-07 — `89950c1` puis `2669497` — l'ont fait passer à
+l'empreinte ci-dessus. L'ancienne valeur est conservée ici comme périmée, et
+non effacée : l'effacer ferait perdre la trace que le pont était exact à sa
+date. Les quatre autres fichiers cités sont inchangés entre `2dd9791` et
+`2669497`, vérifié par `git diff`.
 
 L'empreinte du gel est celle que le protocole déclare et que la garde
 d'immuabilité vérifie. **Elle est reproductible par `sha256sum` sur le
@@ -500,8 +522,20 @@ flatteur qu'il n'est.
 # IV. Titre d'entrée de `journal/decisions.md`
 
 **Fichier** : `journal/decisions.md`
-**SHA-256** : `c612785f15f5c7c538af4be776817ec0654d941a7d872bb86424b91ea81db2ab`
-**Ligne** : 1489
+**SHA-256** : `e6ee1fd367344839d467a4bb2542202e5b3a29f97bb45cb7bad7d708e6a76d29`
+**Commit auquel l'empreinte et la ligne valent** : `2669497`,
+2026-12-07 20:27:38 +0100
+**Ligne, au commit `2669497`** : 1489
+
+L'empreinte et le numéro de ligne ci-dessus valent **à ce commit nommé, et
+non dans l'absolu**. Le numéro seul ne désigne rien de stable : il ne vaut
+que rapporté au commit qui fixe le fichier, de la même façon que les sources
+du gel sont épinglées par commit. Au commit d'extraction d'origine `2dd9791`,
+l'empreinte était `c612785f…` et la ligne était déjà 1489 : les deux entrées
+J20 du 2026-12-07, `89950c1` et `2669497`, sont des insertions pures aux
+lignes 6807 et suivantes — 7441 lignes portées à 7457 — de sorte qu'elles ont
+changé l'empreinte **sans déplacer cette citation**. La borne est vérifiée
+retombée exactement sur le texte cité.
 
 **L'entrée du 2026-09-30 sur la jambe de concentration du filtre**, son titre
 tel qu'écrit :
