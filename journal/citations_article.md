@@ -57,7 +57,8 @@ Elle n'est pas reconstituée ici. L'état d'un arbre de travail à une
 date passée ne se retrouve pas depuis le dépôt, et l'écrire de mémoire
 dans un document de provenance serait le défaut même que ce document
 sert à éliminer. Le fait est donc consigné avec son motif, selon la
-règle du gel : un champ sans objet est rendu avec son motif, jamais
+règle du gel, `sorties.champ_sans_objet_rendu_a_null`, citée en section
+I.1 de ce pont : un champ sans objet est rendu avec son motif, jamais
 omis.
 
 Empreintes SHA-256 des fichiers cités. **Chaque empreinte vaut au commit
