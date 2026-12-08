@@ -7455,3 +7455,29 @@ sorties de `biais.py`, qui sont mesurées et concordantes.
 **Correction de renvoi seulement** : aucun chiffre ne change, aucune section n'est ajoutée, aucune
 numérotation ne bouge. Vérifié après édition, répertoires nommés explicitement : les quatre renvois
 internes vers le §9 nu désignent tous du contenu du §9, et **aucun** ne désigne du §9 bis ni du §9 ter.
+
+---
+
+## 2026-12-08 — Les 133 occurrences de `/home/xilos` ne sont pas corrigées, et le motif
+
+**Constat.** Un audit de l'historique complet avant publication — 112 commits, 497 blobs — relève
+133 occurrences du chemin absolu `/home/xilos` dans 45 fichiers suivis : `CLAUDE.md`, `REPRISE.md`,
+18 `MANIFESTE.json` et 24 `rapport.json`. L'ensemble des chemins de blobs de l'historique est
+exactement celui de `HEAD` : aucune de ces occurrences ne dort dans un commit ancien, et aucun
+fichier n'a jamais été supprimé.
+
+**Décision : ne pas les corriger.** Deux motifs, et le second est le contraignant.
+
+Le premier : le dépôt sera publié sous le nom de son auteur, avec son ORCID, et le courriel de
+l'auteur est porté par les 112 commits. Le nom d'utilisateur `xilos` ne divulgue donc rien de plus
+que la paternité du dépôt elle-même, qui est revendiquée et non subie.
+
+Le second : l'essentiel de ces occurrences est dans des fichiers **empreintés et cités** par
+`journal/citations_article.md` et par l'article en préparation. Les éditer invaliderait ces
+empreintes — c'est-à-dire échangerait une divulgation nulle contre la rupture de la chaîne de
+vérifiabilité que le pont existe pour tenir.
+
+**Ce que cette décision ne dit pas.** Elle ne porte que sur `/home/xilos`. L'audit n'a trouvé dans
+l'historique complet ni secret, ni jeton, ni courriel de tiers réel, ni fichier d'un autre projet.
+Elle ne porte pas non plus sur les identifiants de designs redistribués sous
+`resultats/validation_externe/adaptyv_egfr/`, dont `PROVENANCE.md` traite séparément.

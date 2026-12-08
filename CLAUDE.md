@@ -66,3 +66,4 @@ que soit la forme.
 - Les verdicts négatifs sont des résultats et se consignent comme tels.
 - Aucune donnée ni aucun fichier d'un autre projet n'entre ici.
 - Travail en français.
+- **Accents des textes collés.** Un texte collé pour être écrit dans un fichier du dépôt est sans accents parce qu'un collage accentué échoue dans le terminal, et non par choix de graphie. Une prose française du dépôt s'écrit donc accentuée ; le gel et les fichiers JSON restent sans accents parce qu'ils le sont. Restituer les accents n'est pas un écart, mais doit être **dit** plutôt que couvert par « à la lettre ».
