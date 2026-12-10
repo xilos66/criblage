@@ -24,7 +24,8 @@
       "Bash(git commit *)"
     ],
     "deny": [
-      "Edit(/protocoles/**)",
+      "Edit(/protocoles/07_*)",
+      "Edit(/protocoles/08_*)",
       "Edit(/resultats/**)",
       "Edit(/src/criblage/**)",
       "Bash(rm *)",

@@ -7482,3 +7482,36 @@ vérifiabilité que le pont existe pour tenir.
 l'historique complet ni secret, ni jeton, ni courriel de tiers réel, ni fichier d'un autre projet.
 Elle ne porte pas non plus sur les identifiants de designs redistribués sous
 `resultats/validation_externe/adaptyv_egfr/`, dont `PROVENANCE.md` traite séparément.
+
+---
+
+## 2026-12-10 — Procédure de succession d'un protocole gelé
+
+**Décision.** Une procédure générale de succession est écrite :
+`protocoles/00_succession.md`, version 1.0.0. Elle est tirée de la seule
+succession que ce dépôt ait exécutée, 07 vers 08, et généralisée.
+
+**Motif.** Aucun protocole 09 ne peut s'ouvrir sans elle. La succession 07
+vers 08 s'est faite sans règle écrite : la règle a été relue sur son
+résultat, après coup. Un deuxième successeur n'aurait pas eu ce
+résultat à relire.
+
+**Portée.** Le point 7 du §3 demande que les protocoles gelés
+entrent dans la liste de refus de l'outil au moment du gel. Les deux
+protocoles déjà gelés, 07 et 08, y sont entrés par une conversation du
+10 décembre 2026, pas par la procédure. Le point 7 ne vaut donc que
+pour les gels futurs : les deux protocoles gelés sont protégés en
+fait, non par la voie que la procédure institue.
+
+**Empreinte propre.** La procédure ne porte pas de fichier `.sha256`, à la
+différence d'un protocole gelé, et ce n'est pas un oubli : une
+empreinte que rien ne relit ne vaut pas mieux qu'une règle non écrite.
+Son empreinte est inscrite dans le gel de chaque successeur, où le
+vérificateur de ce successeur la relit. La version l'accompagne pour
+le lecteur sans être contrôlée : seule l'empreinte l'est.
+
+**Fichier de permissions local.** `.claude/settings.local.json` portait des
+règles que `.claude/settings.json` porte déjà. Elles en sont retirées.
+Un fichier local n'est pas opposable : il ne part pas avec le dépôt,
+il peut diverger en silence, et un lecteur qui compare les deux ne
+sait plus laquelle fait règle. Il reste une règle propre au poste.
