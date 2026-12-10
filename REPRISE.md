@@ -131,6 +131,32 @@ gel** : il ne décide rien du protocole, il contraint l'outil. La frontière est
 ainsi opposable à tout clone du dépôt, et non plus à la seule vigilance de
 l'opérateur.
 
+### 0.4 La procédure de succession EXISTE — à lire avant d'ouvrir un 09
+
+**Sans cette lecture, une session fraîche ouvrirait un 09 sans savoir que la
+procédure existe.**
+
+`protocoles/00_succession.md` est la procédure générale de succession d'un
+protocole gelé. Elle **se lit avant l'ouverture de toute succession**, et elle
+dit à quelles conditions une succession a le droit de commencer. Version
+**1.0.0**, empreinte
+`bb97b28a8041a3feb648a4b6e9c47903d98edf3bc0c9bc515f1b8e45d359034e`, **valable au
+commit `09e651c`**. Si le fichier a changé depuis, l'empreinte se recalcule :
+**c'est le fichier qui fait règle, pas cette ligne.** Entrée de journal du
+2026-12-10.
+
+> **OBLIGATION DIFFÉRÉE — au moment de GELER un protocole 09, ajouter `09_*` à
+> la liste de refus d'édition de `.claude/settings.json`.** Rien dans l'outil ne
+> le rappellera. Le **§3 point 7** de la procédure l'écrit, mais il se lit à
+> l'**ouverture** d'une succession, pas à son **gel** — et c'est au gel qu'il
+> faut agir. D'où son inscription ici, où elle sera relue.
+
+**Deux passages de ce §0 sont dépassés par là**, et ne sont pas réécrits :
+le dernier paragraphe du **§0.2** dit la procédure non écrite — elle l'est
+depuis le 2026-12-10 ; le **§0.3** énumère `Edit(/protocoles/**)` — ce refus est
+depuis le 2026-12-10 ramené à `Edit(/protocoles/07_*)` et `Edit(/protocoles/08_*)`,
+un refus général interdisant d'écrire `00_succession.md` lui-même.
+
 ---
 
 ## 0 bis. L'AMARRAGE D'`esr1` — toujours interrompu, protocole 07
