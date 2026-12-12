@@ -7515,3 +7515,100 @@ règles que `.claude/settings.json` porte déjà. Elles en sont retirées.
 Un fichier local n'est pas opposable : il ne part pas avec le dépôt,
 il peut diverger en silence, et un lecteur qui compare les deux ne
 sait plus laquelle fait règle. Il reste une règle propre au poste.
+
+---
+
+## 2026-12-11 — Inventaire de ce qu'un protocole 09 devrait déclarer (lecture seule)
+
+**Statut.** Lecture seule, aucune décision. `git diff` vide sur `protocoles/`,
+`src/criblage/` et `resultats/`. Le présent commit n'ajoute, hors journal, que le
+script de mesure cité plus bas.
+
+**Constat.** Les quatre limites ouvertes du §0.2 de `REPRISE.md`, la ligne 1724 et
+les décisions (b) et (c) refusées à J10 sont, pour la plupart, des silences du gel
+plutôt que des interdits : le gel nomme une chose sans l'avoir définie, ou deux de
+ses clauses se contredisent. Combler un silence après avoir vu les chiffres est le
+même acte que changer une décision, et la frontière du gel retient l'un comme
+l'autre. Un successeur les lève en les déclarant avant tout calcul.
+
+| ce qu'un 09 devrait faire | points |
+|---|---|
+| déclarer ce que le 08 tait | (a), (b), ligne 1724, J10 (b), J10 (c) |
+| allonger la liste des champs | (d), 62 → 67 noms, valeurs déjà portées par les témoins |
+| toucher un module hérité | (c), libellé du contrôle de signe dans `noyau.py` |
+| écrire un vérificateur qui exécute la règle d'héritage | §6 de `protocoles/00_succession.md`, absent du 08 |
+
+**La classe de `sha256_code` compte au moins deux champs.** Sur les 62 noms de
+`sorties.champs`, 47 n'apparaissent comme mot entier ni dans le gel hors de cette
+liste, ni dans `protocoles/08_validation_externe.md`. Ce compte se lit dans les deux
+sens : un nom cité n'est pas défini pour autant, et un nom absent peut désigner une
+grandeur que le gel définit sans la nommer. Vérifié : aucun bloc ne décrit ce que
+couvrent `sha256_code` et `versions_logiciels` — termes cherchés dans tout le gel
+hors de `sorties.champs`, sous-chaîne, casse ignorée, et écrits ici sans accents
+parce que c'est sous cette forme qu'ils ont été cherchés dans un gel sans accents :
+`logiciel` et `empreinte_arborescence` sont absents du gel ; `conda` y paraît 23
+fois, toutes à l'intérieur de « secondaire », aucune réelle ; `commits` une fois, à
+`gel_conditions_remplies.completude_etablie_contre_l_historique`, sur les treize
+commits du gel et non sur ceux d'une source ; `perimetre` quatre fois, dont deux à
+`regle_decision.perimetre`, aucune sur une empreinte ; `sha256` onze fois, dont
+aucune ne nomme `sha256_code` ; `environnement`, `paquet` et `bibliotheque` à
+`heritage.lecture_du_classeur_xlsx`, `lignes_base_triviales.dependances` et
+`redondance_du_jeu.mesure_ajoutee.definition`, qui contraignent l'environnement —
+« Bibliotheque standard uniquement. Aucune installation. » — sans dire quelles
+versions un champ enregistre ; `dependance` huit fois, toutes sur des dépendances
+entre colonnes ou entre lignes de base. Leur périmètre vit seulement dans le code.
+Pour `sha256_protocole` et `commits_sources`, la réserve ci-dessus joue : le gel
+définit la grandeur sans nommer le champ — le contrôle d'entrée de rang 3 pour
+l'un, `jeux.sources_autorisees` et `regle_epinglage` pour l'autre. Un 09 aurait
+quand même à les attacher à leur nom. Non vérifié : que les 43 autres soient tous
+définis en substance. Deux groupes l'ont été à titre d'exemple (`auc`, `ic95_bas`,
+`ic95_haut`, `verdict_colonne` ; `n_liants`, `n_non_liants`,
+`population_reelle_de_la_colonne`, les `redondance_*` et les `n_exclus_*`), pas un
+par un.
+
+**Le motif consigné pour (b) à J15 et J17 n'est pas le bon ; le refus tient.** J15
+et J17 refusent d'étendre le périmètre de `sha256_code` parce que cela
+« changerait la valeur d'un champ » figé. Or la valeur de `sha256_code` change
+légitimement chaque fois que `src/criblage` change : ce ne peut pas être elle que le
+gel fige. Le gel fige l'existence et le nom du champ ; son périmètre n'est écrit
+nulle part. Le refus tient pour une autre raison : fixer ce périmètre après coup
+serait l'écrire en voyant ce qu'il arrange.
+
+**Le motif consigné à J10 (c) est contredit par le texte du gel ; le refus tient.**
+J10 (c) refuse le `null` motivé parce que `cas_nommes` ne nomme que deux cas. Or
+`sorties.champ_sans_objet_rendu_a_null.vaut_pour_tout_champ_futur` écrit : « La
+regle vaut pour TOUT champ futur sans objet, et non pour les seuls cas nommes
+ci-dessous. » Le nom de la clé laisse un doute sur sa portée ; son texte exclut que
+`cas_nommes` soit exhaustif. Le refus tient pour une autre raison : savoir si la
+sensibilité d'une colonne bloquée est sans objet dépend de ce qu'est une lecture de
+sensibilité, que le gel ne dit pas.
+
+**Trois points dépendent d'une même question.** À quoi sert une lecture de
+sensibilité, et sur quel verdict porte-t-elle à chaque tour ? La réponse fixerait la
+forme de la lecture (a), la portée du contrôle de signe sous cette lecture
+(J10 (b)) et les cas où elle est sans objet (J10 (c)). J10 (b) en donne déjà un
+motif reconnu solide : « une lecture de sensibilité éprouve un verdict, elle n'en
+rend pas et n'en annule pas ».
+
+**Ce que la mesure suggère pour un 09.** Que son gel cite chaque nom de
+`sorties.champs` dans le bloc qui le définit, et que cette condition soit contrôlée
+avant le gel par le script ci-dessous : un nom à zéro occurrence y serait alors un
+défaut détecté, non un silence.
+
+**Réserve sur la ligne 1724.** Que ce défaut soit le seul de sa classe repose sur le
+recensement de J18, qui écrit « Recensé exhaustivement : **74 occurrences** de
+`sum`, `len`, `any`, `all`, `min`, `max` et `.count` » sans dire par quel moyen.
+Aucun script ne l'accompagne : le commit `f60f25f`, qui porte J17 et J18, ne touche
+que `journal/decisions.md`. Ce recensement n'est donc pas reproductible en l'état.
+L'inventaire compte la ligne 1724 comme un cas connu, non comme le seul.
+
+**Hors 09.** La relance de R1 sous le 08, que J15 laisse comme « une décision à
+part » : les corrections de J14 étant des bogues, elle relève du 08.
+
+**Mesure.** `scripts/compter_champs_non_definis.py`, d'empreinte
+`01237a35f0085e1aa8658db7ff233ac413c2459441fd5836a8ef6ae90abc7629`, ajouté par le
+présent commit, lecture seule, refus en code 2 si `sorties.champs` ne compte pas 62
+noms. Mesure faite sur le gel 08 d'empreinte
+`bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` et sur
+`protocoles/08_validation_externe.md` d'empreinte
+`739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe`.
