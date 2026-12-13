@@ -44,3 +44,6 @@ dist/
 .venv/
 env/versions.lock.tmp
 /.claude/settings.local.json
+
+# --- Brouillon de manuscrit, non publie ---
+/article_verification.md

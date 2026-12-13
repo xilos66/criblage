@@ -1,0 +1,53 @@
+version = 1
+SPDX-PackageName = "screening-provenance"
+SPDX-PackageSupplier = "Djamal Lasri <djamal.lasri@lasri.eu>"
+SPDX-PackageDownloadLocation = "https://github.com/xilos66/screening-provenance"
+
+# --- Code source : licence OSI ---
+[[annotations]]
+path = [
+  "src/**",
+  "scripts/**",
+  "tests/**",
+  "**.py",
+  "**.sh",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Djamal Lasri"
+SPDX-License-Identifier = "MIT"
+
+# --- Documentation, protocoles, metadonnees : CC-BY-4.0 ---
+[[annotations]]
+path = [
+  "README.md",
+  "docs/**",
+  "protocoles/**",
+  "**.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Djamal Lasri"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# --- Donnees produites par le projet : CC-BY-4.0 ---
+[[annotations]]
+path = [
+  "data/**",
+  "results/**",
+  "**.csv",
+  "**.json",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Djamal Lasri"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# --- Fichiers de configuration et metadonnees de depot ---
+[[annotations]]
+path = [
+  "CITATION.cff",
+  ".zenodo.json",
+  "REUSE.toml",
+  ".gitignore",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Djamal Lasri"
+SPDX-License-Identifier = "CC0-1.0"

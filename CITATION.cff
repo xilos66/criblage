@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "A virtual screening pipeline with per-run provenance and internal negative controls"
+abstract: "A reusable virtual screening pipeline in which every reported figure resolves to the run that produced it. Each run writes a timestamped manifest carrying the hashes of the scripts, the configuration and the inputs. Calibrated on acetylcholinesterase and caspase-3 using DUD-E and LIT-PCBA reference sets, with composition-matched negative controls and a declared detection floor."
+type: software
+authors:
+  - family-names: "Lasri"
+    given-names: "Djamal"
+    orcid: "https://orcid.org/0009-0009-2375-5346"
+    city: "Lattes"
+    country: "FR"
+    email: "djamal.lasri@lasri.eu"
+version: "1.0.0"
+date-released: "<<AAAA-MM-JJ>>"
+license: MIT
+repository-code: "https://github.com/xilos66/screening-provenance"
+keywords:
+  - virtual screening
+  - reproducibility
+  - provenance
+  - negative controls
+  - computational chemistry

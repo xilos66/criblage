@@ -1,0 +1,30 @@
+{
+  "title": "A virtual screening pipeline with per-run provenance and internal negative controls",
+  "description": "<p>A reusable virtual screening pipeline in which every reported figure resolves to the run that produced it. Each run writes a timestamped manifest carrying the hashes of the scripts, the configuration and the inputs. Calibrated on acetylcholinesterase and caspase-3 using DUD-E and LIT-PCBA reference sets, with composition-matched negative controls and a declared detection floor.</p>",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "version": "1.0.0",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Lasri, Djamal",
+      "orcid": "0009-0009-2375-5346"
+    }
+  ],
+  "keywords": [
+    "virtual screening",
+    "reproducibility",
+    "provenance",
+    "negative controls",
+    "computational chemistry"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "<<DOI RESERVE DU DEPOT DE DONNEES, ex 10.5281/zenodo.0000000>>",
+      "relation": "isSupplementTo",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    }
+  ]
+}
