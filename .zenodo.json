@@ -18,13 +18,5 @@
     "provenance",
     "negative controls",
     "computational chemistry"
-  ],
-  "related_identifiers": [
-    {
-      "identifier": "<<DOI RESERVE DU DEPOT DE DONNEES, ex 10.5281/zenodo.0000000>>",
-      "relation": "isSupplementTo",
-      "resource_type": "dataset",
-      "scheme": "doi"
-    }
   ]
 }

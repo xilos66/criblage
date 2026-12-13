@@ -11,7 +11,7 @@ authors:
     country: "FR"
     email: "djamal.lasri@lasri.eu"
 version: "1.0.0"
-date-released: "<<AAAA-MM-JJ>>"
+date-released: "2026-12-13"
 license: MIT
 repository-code: "https://github.com/xilos66/screening-provenance"
 keywords:
