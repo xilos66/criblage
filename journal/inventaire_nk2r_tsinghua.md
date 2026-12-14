@@ -84,3 +84,17 @@ Cette source n'entre pas dans l'etalonnage. L'etalonnage reste etabli sur
 l'acetylcholinesterase et la caspase-3 (DUD-E, LIT-PCBA), et la validation
 externe sur les donnees de la competition EGFR d'Adaptyv Bio, dont la
 provenance est consignee separement.
+
+Interrogation prealable de la revue
+-----------------------------------
+
+2026-12-14, 13h08 : courrier adresse a openscience@royalsociety.org, objet
+« Pre-submission queries: data availability model, repository licensing, APC
+waiver ». Son point 3 expose le traitement retenu pour cette source — citation
+par URL, date et heure d'extraction, archive web independante, empreintes
+SHA-256, aucune redistribution — et en demande confirmation.
+
+La politique de la Royal Society sur le partage des donnees prevoit une
+exception pour les donnees tierces soumises a restriction de reutilisation,
+a condition que l'auteur interroge l'equipe editoriale avant soumission.
+Cette date l'atteste. Reponse en attente a la date du present commit.
