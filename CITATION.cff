@@ -13,7 +13,7 @@ authors:
 version: "1.0.0"
 date-released: "2026-12-13"
 license: MIT
-repository-code: "https://github.com/xilos66/screening-provenance"
+repository-code: "https://github.com/xilos66/criblage"
 keywords:
   - virtual screening
   - reproducibility

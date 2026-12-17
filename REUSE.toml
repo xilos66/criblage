@@ -1,7 +1,7 @@
 version = 1
-SPDX-PackageName = "screening-provenance"
+SPDX-PackageName = "criblage"
 SPDX-PackageSupplier = "Djamal Lasri <djamal.lasri@lasri.eu>"
-SPDX-PackageDownloadLocation = "https://github.com/xilos66/screening-provenance"
+SPDX-PackageDownloadLocation = "https://github.com/xilos66/criblage"
 
 # --- Code source : licence OSI ---
 [[annotations]]
