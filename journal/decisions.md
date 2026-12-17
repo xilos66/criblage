@@ -7658,3 +7658,40 @@ supersède sans les toucher.
 **Mesure.** Aucune. La composition est lue dans un fichier du projet antérieur, hors
 de ce dépôt ; elle est citée et non redistribuée. Aucun script n'accompagne la
 présente entrée.
+
+## 2026-12-17 — Les métadonnées de citation publiées sous DOI pointaient vers un dépôt inexistant, et aucun contrôle en place ne pouvait le voir
+
+**Le défaut.** `CITATION.cff`, champ `repository-code`, et `REUSE.toml`, champ
+`SPDX-PackageDownloadLocation`, portaient `https://github.com/xilos66/screening-provenance`,
+nom de travail antérieur au renommage du dépôt en `criblage`. L'adresse rend 404 au
+2026-12-17. La correction existait dans la copie de travail sans avoir été committée ;
+sa date n'est pas établie. Les deux champs sont corrigés dans l'historique par le
+commit `0b943b1`.
+
+**Ce qui est archivé.** Le défaut figure dans la release `v1.0.0` du 2026-12-14, donc
+dans l'archive Zenodo de DOI de version `10.5281/zenodo.25162093`. Cette archive est
+immuable : une correction en branche ne l'atteint pas. Qui part de l'enregistrement
+Zenodo et suit le champ `repository-code` du fichier de citation n'atteint pas le
+code qu'il cite.
+
+**Pourquoi aucun contrôle ne pouvait le voir.** L'intégration GitHub-Zenodo lit
+`.zenodo.json` et connaît le dépôt d'origine par le crochet qui l'a déclenchée ; elle
+ne vérifie pas que les adresses inscrites dans les fichiers du dépôt désignent ce
+même dépôt. `.zenodo.json` ne porte aucun champ d'adresse, le bloc
+`related_identifiers` ayant été retiré avant la release faute d'un identifiant
+valide : aucune des deux sources ne pouvait donc contredire l'autre. Le `reuse lint`
+conduit avant publication contrôle la couverture des licences par chemin, pas la
+résolution des adresses qu'il lit. Et `CITATION.cff` est valide au sens de son
+schéma : `repository-code` y est une chaîne d'URL bien formée, que rien n'oblige à
+résoudre.
+
+**Ce que le cas vaut.** Ce dépôt a pour objet qu'un chiffre rapporté résolve vers la
+machinerie qui l'a produit. Il a publié sous DOI une citation qui ne résout pas,
+pendant quatre jours, sans qu'aucun de ses contrôles ne la voie — et le défaut a été
+trouvé à l'occasion d'un `git status` conduit pour autre chose, non par un contrôle.
+Il est conservé comme tel : la `v1.0.0` n'est pas retirée.
+
+**Mesure.** `curl -s -o /dev/null -w "%{http_code}" https://github.com/xilos66/screening-provenance`
+rend `404` au 2026-12-17. Le contrôle que ce cas appelle, et qui n'existe pas :
+résoudre, avant toute release, chaque adresse inscrite dans les fichiers de
+métadonnées du dépôt, et refuser la publication sur une réponse autre que 200.
