@@ -7612,3 +7612,49 @@ noms. Mesure faite sur le gel 08 d'empreinte
 `bd313079fd36d94ebaf78ef9b87c688c8b93c175d7ceaf5e2f77d4002ee024b5` et sur
 `protocoles/08_validation_externe.md` d'empreinte
 `739287bde15e61387cb308f1018b22a324d1c8591dd90bd46a41556fb5d898fe`.
+
+## 2026-12-17 — Le jeu de la référence héritée est identifié et non comparable : la prémisse de la ligne 20 tombe, le point ouvert de la ligne 132 est tranché
+
+**Ce qui est établi.** La table de curation du projet antérieur, fichier privé
+`manuscrit/manuscrit_curation_donnees.md` section 2.2.5, donne la composition du jeu
+sur lequel 0,695 et 0,490 ont été mesurés. Pour l'acétylcholinestérase : structure
+PDB 4EY7, 110 actifs et 106 inactifs, les uns et les autres extraits de ChEMBL sous
+les seuils de sa section 4.1, « sélectionnés par tirage aléatoire à graine fixée dans
+chaque classe d'activité, sans autre filtrage ». Pour la cruzaïne : PDB 1AIM, 115 et
+81, mêmes seuils.
+
+**Ce qui tombe.** La ligne 20 fonde le déclassement des deux références sur ce que
+« l'identité du jeu d'actifs et de leurres ayant servi à les produire n'est pas
+établie ». Cette prémisse ne tient plus.
+
+**Ce qui ne change pas.** Le verdict tient, et pour un motif plus fort que celui
+d'origine. Les négatifs du jeu hérité sont des composés dont l'inactivité est
+mesurée, en rapport proche de un pour un avec les actifs. Ceux que DUD-E distribue
+sont des leurres calculés pour présenter des propriétés voisines et une topologie
+différente, appariés à chaque actif par dizaines. Deux AUC établies sur des jeux
+ainsi constitués ne mesurent pas la même chose. Le statut `a_verifier`,
+`opposable: false` des deux cibles est donc conservé, mais il cesse de reposer sur
+une ignorance pour reposer sur une incompatibilité constatée.
+
+**Le point de la ligne 132, tranché.** Cette ligne demandait : « DUD-E annonce 80,67
+pour `aces`, quand la référence du pipeline antérieur est 0,695. Si le jeu est bien
+le même, le chiffre à battre pourrait être discuté. » Le jeu n'est pas le même :
+source, mode de constitution et nature des négatifs diffèrent tous les trois. La
+question de savoir si viser 0,695 reviendrait à viser bien en dessous de 80,67 ne se
+pose donc pas, les deux nombres ne portant pas sur le même jeu. Le point est clos.
+
+**Ce qui a été écrit.** La ligne 15 de `CLAUDE.md` affirmait que le jeu « n'est pas
+identifiable ». Elle est remplacée par un énoncé qui en donne la composition et le
+motif réel de non-comparabilité. Aucun autre fichier du dépôt n'affirmait l'inverse :
+`protocoles/07_validation.md` ligne 37 se borne à déclarer les valeurs abandonnées
+comme critère et conservées comme repères, ce qui reste exact.
+
+**Pourquoi les lignes 20 et 132 ne sont pas réécrites.** Elles consignent ce qui a
+été décidé à leur date et sur la base alors disponible. Les corriger sur place
+effacerait le fait qu'à cette date la composition du jeu n'avait pas été reprise, et
+ferait de ce journal un état courant plutôt qu'un registre. La présente entrée les
+supersède sans les toucher.
+
+**Mesure.** Aucune. La composition est lue dans un fichier du projet antérieur, hors
+de ce dépôt ; elle est citée et non redistribuée. Aucun script n'accompagne la
+présente entrée.

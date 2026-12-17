@@ -12,7 +12,7 @@ Actifs et leurres : DUD-E. Les deux références sont les AUC que DUD-E publie p
 Cible de développement, distincte et réservée au réglage des paramètres : `esr1`.
 
 ## Références historiques, non opposables
-Un pipeline antérieur, distinct de ce projet, avait obtenu AUC 0,695 sur AChE et 0,490 sur la cruzaïne. Ces chiffres sont abandonnés comme critère : le jeu sur lequel ils ont été mesurés n'est pas identifiable, et la cruzaïne est absente des sources autorisées. Ils sont mentionnés au verdict à titre de repère, jamais opposés au résultat.
+Un pipeline antérieur, distinct de ce projet, avait obtenu AUC 0,695 sur AChE et 0,490 sur la cruzaïne. Ces chiffres sont abandonnés comme critère. Le jeu sur lequel ils ont été mesurés est identifié — extraction ChEMBL sur PDB 4EY7, 110 actifs et 106 inactifs pour AChE, tirage aléatoire à graine fixée dans chaque classe d'activité — mais sa composition n'est pas comparable à celle que distribue DUD-E : les négatifs y sont des composés dont l'inactivité est mesurée, et non des leurres calculés, dans un rapport proche de un pour un et non de plusieurs dizaines pour un. Deux AUC établies sur des jeux ainsi constitués ne se confrontent pas. La cruzaïne est en outre absente des sources autorisées. Ces chiffres sont mentionnés au verdict à titre de repère, jamais opposés au résultat.
 
 ## Critère de réussite
 Défini avant les calculs : le pipeline doit dépasser ces deux AUC, et l'écart doit être établi avec un intervalle de confiance, pas sur un tirage unique. La barre est franchie lorsque la borne inférieure de l'IC 95 % dépasse la référence, sur les deux cibles à la fois.
