@@ -10,8 +10,8 @@ authors:
     city: "Lattes"
     country: "FR"
     email: "djamal.lasri@lasri.eu"
-version: "1.0.0"
-date-released: "2026-12-13"
+version: "1.0.1"
+date-released: "2026-12-17"
 license: MIT
 repository-code: "https://github.com/xilos66/criblage"
 keywords:
